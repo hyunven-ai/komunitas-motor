@@ -16,6 +16,7 @@ import {
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { LoadError } from "@/components/ui/notice";
 import { formatRupiah } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
@@ -42,21 +43,12 @@ interface BankAccountInfo {
 
 export default function MemberPaymentsPage() {
   const [invoices, setInvoices] = React.useState<InvoiceItem[]>([]);
+  // Never show an account number that did not come from the server
   const [bankAccounts, setBankAccounts] = React.useState<{
     bca: BankAccountInfo;
     mandiri: BankAccountInfo;
-  }>({
-    bca: {
-      bankName: "BANK CENTRAL ASIA (BCA)",
-      accountNumber: "8839-0192-81",
-      accountHolder: "Brotherhood Motorcycle Community",
-    },
-    mandiri: {
-      bankName: "BANK MANDIRI",
-      accountNumber: "133-00-29381-00",
-      accountHolder: "Brotherhood Community Kas",
-    },
-  });
+  } | null>(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [copiedBank, setCopiedBank] = React.useState<string | null>(null);
 
@@ -83,9 +75,13 @@ export default function MemberPaymentsPage() {
         if (json.data.bankAccounts) {
           setBankAccounts(json.data.bankAccounts);
         }
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
       }
     } catch (err) {
       console.error("Gagal memuat invoice:", err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -106,7 +102,7 @@ export default function MemberPaymentsPage() {
     switch (status) {
       case "paid":
         return (
-          <Badge variant="success" className="text-[10px] gap-1">
+          <Badge variant="success" className="text-xs gap-1">
             <CheckCircle2 className="h-3 w-3" />
             <span>LUNAS</span>
           </Badge>
@@ -115,7 +111,7 @@ export default function MemberPaymentsPage() {
         return (
           <Badge
             variant="outline"
-            className="text-[10px] text-amber-400 border-amber-500/40 bg-amber-950/20 gap-1"
+            className="text-xs text-amber-400 border-amber-500/40 bg-amber-950/20 gap-1"
           >
             <Clock className="h-3 w-3" />
             <span>MENUNGGU VERIFIKASI</span>
@@ -123,7 +119,7 @@ export default function MemberPaymentsPage() {
         );
       case "rejected":
         return (
-          <Badge variant="destructive" className="text-[10px] gap-1">
+          <Badge variant="destructive" className="text-xs gap-1">
             <AlertCircle className="h-3 w-3" />
             <span>BUKTI DITOLAK</span>
           </Badge>
@@ -132,7 +128,7 @@ export default function MemberPaymentsPage() {
         return (
           <Badge
             variant="outline"
-            className="text-[10px] text-red-400 border-red-500/40 bg-red-950/20"
+            className="text-xs text-red-400 border-red-500/40 bg-red-950/20"
           >
             MENUNGGU PEMBAYARAN
           </Badge>
@@ -166,6 +162,8 @@ export default function MemberPaymentsPage() {
                   <Loader2 className="h-8 w-8 text-muted-gold animate-spin" />
                   <p className="text-xs text-bone-muted">Memuat daftar tagihan event Anda...</p>
                 </div>
+              ) : loadFailed ? (
+                <LoadError what="daftar tagihan" onRetry={fetchInvoices} />
               ) : invoices.length === 0 ? (
                 <div className="p-10 text-center space-y-3">
                   <Receipt className="h-10 w-10 text-bone-muted mx-auto opacity-40" />
@@ -197,7 +195,7 @@ export default function MemberPaymentsPage() {
                         <span className="font-mono font-bold text-muted-gold text-xs">
                           {inv.invoiceNumber}
                         </span>
-                        <span className="text-[11px] text-bone-muted">&bull; Jatuh Tempo: {inv.dueDate}</span>
+                        <span className="text-xs text-bone-muted">&bull; Jatuh Tempo: {inv.dueDate}</span>
                       </div>
                       {getStatusBadge(inv.status)}
                     </div>
@@ -213,17 +211,17 @@ export default function MemberPaymentsPage() {
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/5">
                       <div>
-                        <span className="text-[10px] uppercase text-bone-muted block">Jumlah Tagihan</span>
+                        <span className="text-xs uppercase text-bone-muted block">Jumlah Tagihan</span>
                         <span className="text-base font-mono font-bold text-muted-gold">
                           {formatRupiah(inv.amount)}
                         </span>
                       </div>
 
                       <div>
-                        {inv.status === "unpaid" ? (
+                        {inv.status === "unpaid" || inv.status === "rejected" ? (
                           <Link href={`/member/payments/${inv.id}`}>
                             <Button size="sm" variant="gold" className="text-xs font-bold gap-1 shadow-md">
-                              <span>Bayar / Unggah Bukti</span>
+                              <span>{inv.status === "rejected" ? "Unggah Ulang Bukti" : "Bayar / Unggah Bukti"}</span>
                               <ArrowRight className="h-3.5 w-3.5" />
                             </Button>
                           </Link>
@@ -255,15 +253,22 @@ export default function MemberPaymentsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3.5 pt-4">
+              {!bankAccounts && (
+                <p className="text-xs text-bone-muted">
+                  {loading ? "Memuat nomor rekening..." : "Nomor rekening belum bisa ditampilkan. Jangan transfer sebelum nomor muncul di sini."}
+                </p>
+              )}
+              {bankAccounts && (
+                <>
               {/* BCA Account */}
               <div className="p-3.5 bg-charcoal rounded-md border border-white/5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] uppercase text-muted-gold font-mono font-bold">
+                  <p className="text-xs uppercase text-muted-gold font-mono font-bold">
                     {bankAccounts.bca.bankName}
                   </p>
                   <button
                     onClick={() => handleCopy("BCA", bankAccounts.bca.accountNumber)}
-                    className="text-[11px] text-bone-muted hover:text-muted-gold flex items-center gap-1 font-mono"
+                    className="text-xs text-bone-muted hover:text-muted-gold flex items-center gap-1 font-mono"
                   >
                     <Copy className="h-3 w-3" />
                     <span>{copiedBank === "BCA" ? "Tersalin!" : "Salin"}</span>
@@ -280,12 +285,12 @@ export default function MemberPaymentsPage() {
               {/* Mandiri Account */}
               <div className="p-3.5 bg-charcoal rounded-md border border-white/5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] uppercase text-muted-gold font-mono font-bold">
+                  <p className="text-xs uppercase text-muted-gold font-mono font-bold">
                     {bankAccounts.mandiri.bankName}
                   </p>
                   <button
                     onClick={() => handleCopy("MANDIRI", bankAccounts.mandiri.accountNumber)}
-                    className="text-[11px] text-bone-muted hover:text-muted-gold flex items-center gap-1 font-mono"
+                    className="text-xs text-bone-muted hover:text-muted-gold flex items-center gap-1 font-mono"
                   >
                     <Copy className="h-3 w-3" />
                     <span>{copiedBank === "MANDIRI" ? "Tersalin!" : "Salin"}</span>
@@ -299,7 +304,10 @@ export default function MemberPaymentsPage() {
                 </p>
               </div>
 
-              <div className="p-3 bg-charcoal/60 rounded-md border border-white/5 space-y-1 text-bone-muted text-[11px]">
+                </>
+              )}
+
+              <div className="p-3 bg-charcoal/60 rounded-md border border-white/5 space-y-1 text-bone-muted text-xs">
                 <p className="font-bold text-bone">Instruksi Pembayaran:</p>
                 <p className="leading-relaxed">
                   1. Lakukan transfer sesuai nominal tagihan yang tertera.

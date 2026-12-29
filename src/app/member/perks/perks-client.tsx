@@ -81,7 +81,7 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
           <div>
             <h3 className="font-display text-base font-bold text-white uppercase tracking-wide flex items-center gap-2">
               <span>Cara Klaim Diskon & Voucher Partner</span>
-              <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/40 text-[9px] font-mono">
+              <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/40 text-xs font-mono">
                 KHUSUS ANGGOTA AKTIF
               </Badge>
             </h3>
@@ -211,13 +211,13 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
                     )}
 
                     <div className="absolute top-2.5 right-2.5">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border bg-red-500/25 text-red-300 border-red-500/40 backdrop-blur-md">
+                      <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border bg-red-500/25 text-red-300 border-red-500/40 backdrop-blur-md">
                         {s.tier.toUpperCase()} PARTNER
                       </span>
                     </div>
                   </div>
 
-                  <p className="text-[11px] font-mono text-slate-400">{s.name}</p>
+                  <p className="text-xs font-mono text-slate-400">{s.name}</p>
                   <h3 className="font-display text-lg font-bold text-white uppercase group-hover:text-red-300 transition-colors mt-0.5">
                     {perk.title}
                   </h3>
@@ -239,7 +239,7 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
                   {perk.promoCode && (
                     <div className="mt-4 p-3 rounded-xl bg-[#0a0d14] border border-white/10 flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
+                        <span className="text-xs font-mono text-slate-400 uppercase tracking-wider block">
                           Kode Promo Online:
                         </span>
                         <span className="font-mono text-xs font-bold text-white tracking-widest">
@@ -271,7 +271,7 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
 
                 {/* Footer Action */}
                 <div className="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-slate-500">
+                  <span className="text-xs font-mono text-slate-500">
                     Berlaku s/d {s.endDate || "Akhir Tahun"}
                   </span>
 
@@ -280,7 +280,7 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
                       href={s.websiteUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-mono text-red-400 hover:text-red-300 hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-mono text-red-400 hover:text-red-300 hover:underline"
                     >
                       <span>Kunjungi Merchant</span>
                       <ExternalLink className="h-3 w-3" />

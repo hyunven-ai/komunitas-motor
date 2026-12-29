@@ -19,6 +19,8 @@ import { Html5Qrcode } from "html5-qrcode";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { NotConnectedNotice } from "@/components/ui/notice";
+import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { Input } from "@/components/ui/input";
 import { verifyAndCheckinAction, manualCheckinAction, type CheckinResultData } from "@/features/events/actions";
 
@@ -90,7 +92,7 @@ export default function EventAttendanceScannerPage() {
     data?: CheckinResultData;
   } | null>(null);
 
-  const [participants, setParticipants] = React.useState<ParticipantItem[]>(INITIAL_PARTICIPANTS);
+  const [participants, setParticipants] = React.useState<ParticipantItem[]>(IS_MOCK_MODE ? INITIAL_PARTICIPANTS : []);
   const [searchManual, setSearchManual] = React.useState("");
 
   const scannerRef = React.useRef<Html5Qrcode | null>(null);
@@ -242,12 +244,14 @@ export default function EventAttendanceScannerPage() {
         </div>
 
         {/* Attendance Counter Badge */}
+        {totalCount > 0 && (
         <div className="rounded-xl border border-muted-gold/40 bg-asphalt px-4 py-2 text-right">
           <p className="text-[10px] uppercase tracking-wider text-bone-muted">Kehadiran Peserta</p>
           <p className="text-xl font-mono font-bold text-emerald-400">
             {attendedCount} / {totalCount} Hadir
           </p>
         </div>
+        )}
       </div>
 
       {/* Mode Switcher Tabs */}
@@ -278,7 +282,7 @@ export default function EventAttendanceScannerPage() {
           }`}
         >
           <Users className="h-4 w-4" />
-          <span>Lookup Presensi Manual ({totalCount})</span>
+          <span>Presensi Manual</span>
         </button>
       </div>
 
@@ -330,7 +334,7 @@ export default function EventAttendanceScannerPage() {
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-6 bg-charcoal/90 space-y-3 z-10">
                   <QrCode className="h-16 w-16 text-muted-gold/60 animate-pulse" />
                   <p className="text-xs text-bone-muted max-w-xs">
-                    Posisikan kamera ponsel ke kode QR tiket peserta untuk mencatat kehadiran secara atomik.
+                    Posisikan kamera ponsel ke kode QR tiket peserta untuk mencatat kehadiran.
                   </p>
                   <Button
                     onClick={startScanner}
@@ -366,6 +370,7 @@ export default function EventAttendanceScannerPage() {
             )}
 
             {/* Quick Test Triggers (For testing on Laptop / Desktop without camera) */}
+            {IS_MOCK_MODE && (
             <div className="border-t border-white/5 pt-4 w-full max-w-sm">
               <p className="text-[10px] font-mono uppercase text-muted-gold mb-2 flex items-center justify-center gap-1.5">
                 <Sparkles className="h-3 w-3" /> Quick Simulate Check-In
@@ -389,6 +394,7 @@ export default function EventAttendanceScannerPage() {
                 </Button>
               </div>
             </div>
+            )}
           </Card>
         </div>
       )}
@@ -414,6 +420,13 @@ export default function EventAttendanceScannerPage() {
                 className="pl-9 text-xs"
               />
             </div>
+
+            {!IS_MOCK_MODE && (
+              <NotConnectedNotice>
+                Presensi manual belum terhubung ke daftar peserta yang sebenarnya. Gunakan kamera scanner QR untuk mencatat
+                kehadiran.
+              </NotConnectedNotice>
+            )}
 
             <div className="divide-y divide-white/5">
               {filteredManual.map((p) => (

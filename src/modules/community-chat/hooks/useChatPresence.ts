@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { ChatMemberPresence, ChatSenderProfile } from "../types/chat.types";
 import { subscribePresence, SAMPLE_ONLINE_MEMBERS } from "../services/presence.service";
 
 export function useChatPresence(currentUser?: ChatSenderProfile | null) {
-  const [members, setMembers] = React.useState<ChatMemberPresence[]>(SAMPLE_ONLINE_MEMBERS);
+  const [members, setMembers] = React.useState<ChatMemberPresence[]>(IS_MOCK_MODE ? SAMPLE_ONLINE_MEMBERS : []);
 
   React.useEffect(() => {
     if (!currentUser) return;

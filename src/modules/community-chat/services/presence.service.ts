@@ -1,3 +1,4 @@
+import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
 import { ChatMemberPresence } from "../types/chat.types";
 
@@ -98,7 +99,7 @@ export function subscribePresence(
         if (activeMembers.length > 0) {
           onSync(activeMembers);
         } else {
-          onSync(SAMPLE_ONLINE_MEMBERS);
+          onSync(IS_MOCK_MODE ? SAMPLE_ONLINE_MEMBERS : []);
         }
       })
       .subscribe(async (status: string) => {
@@ -119,7 +120,7 @@ export function subscribePresence(
     };
   } catch (err) {
     console.warn("[presence.service] Realtime presence unavailable, using fallback:", err);
-    onSync(SAMPLE_ONLINE_MEMBERS);
+    onSync(IS_MOCK_MODE ? SAMPLE_ONLINE_MEMBERS : []);
     return () => {};
   }
 }

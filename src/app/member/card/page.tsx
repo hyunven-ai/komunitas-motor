@@ -14,11 +14,12 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { LoadError } from "@/components/ui/notice";
 import { useMember } from "@/context/member-context";
 import { DigitalKtaCard, DigitalKtaCardBack } from "@/components/member/digital-kta-card";
 
 export default function DigitalCardPage() {
-  const { member, loading } = useMember();
+  const { member, loading, refreshMember } = useMember();
   const [qrDataUrl, setQrDataUrl] = React.useState<string>("");
   const [isFlipped, setIsFlipped] = React.useState<boolean>(false);
   const [copied, setCopied] = React.useState<boolean>(false);
@@ -55,6 +56,14 @@ export default function DigitalCardPage() {
     window.print();
   };
 
+  if (!member) {
+    return loading ? (
+      <p role="status" className="py-16 text-center text-sm text-bone-muted">Memuat KTA Anda...</p>
+    ) : (
+      <LoadError what="KTA Anda" onRetry={refreshMember} />
+    );
+  }
+
   return (
     <div className="space-y-8 max-w-4xl mx-auto py-4">
       {/* Page Header */}
@@ -82,14 +91,14 @@ export default function DigitalCardPage() {
             {/* FRONT OF THE CARD */}
             <div className="absolute inset-0 backface-hidden">
               <DigitalKtaCard
-                fullName={member?.fullName || "Anggota Brotherhood"}
-                memberNumber={member?.memberNumber || "BMC-2024-0012"}
-                motorcyclePlate={member?.motorcyclePlate || "-"}
-                motorcycleModel={member?.motorcycleModel}
-                joinedDate={member?.joinedDate || "Oktober 2024"}
-                photoUrl={member?.avatarUrl}
+                fullName={member.fullName}
+                memberNumber={member.memberNumber}
+                motorcyclePlate={member.motorcyclePlate || "-"}
+                motorcycleModel={member.motorcycleModel}
+                joinedDate={member.joinedDate || "-"}
+                photoUrl={member.avatarUrl}
                 qrDataUrl={qrDataUrl}
-                status={member?.status || "active"}
+                status={member.status}
                 priority
               />
             </div>
@@ -97,8 +106,8 @@ export default function DigitalCardPage() {
             {/* BACK OF THE CARD */}
             <div className="absolute inset-0 backface-hidden rotate-y-180">
               <DigitalKtaCardBack
-                memberNumber={member?.memberNumber || "BMC-2024-0012"}
-                verificationToken={member?.qrVerificationToken}
+                memberNumber={member.memberNumber}
+                verificationToken={member.qrVerificationToken}
               />
             </div>
           </div>

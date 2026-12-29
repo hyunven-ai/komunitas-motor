@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { LoadError } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { useMember } from "@/context/member-context";
 import { formatRupiah } from "@/lib/utils";
@@ -50,6 +51,8 @@ interface AttendanceTicketItem {
 export default function MemberAttendancePage() {
   const { member } = useMember();
   const [loading, setLoading] = React.useState(true);
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [reloadKey, setReloadKey] = React.useState(0);
   const [tickets, setTickets] = React.useState<AttendanceTicketItem[]>([]);
   const [history, setHistory] = React.useState<AttendanceTicketItem[]>([]);
   const [stats, setStats] = React.useState({
@@ -73,6 +76,7 @@ export default function MemberAttendancePage() {
         const res = await fetch("/api/member/attendance");
         const json = await res.json();
 
+        if (isMounted) setLoadFailed(!json.success);
         if (isMounted && json.success && json.data) {
           setTickets(json.data.tickets || []);
           setHistory(json.data.history || []);
@@ -82,6 +86,7 @@ export default function MemberAttendancePage() {
         }
       } catch (err) {
         console.error("Error loading attendance data:", err);
+        if (isMounted) setLoadFailed(true);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -92,7 +97,7 @@ export default function MemberAttendancePage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   // 2. Generate QR code for selected ticket
   React.useEffect(() => {
@@ -182,11 +187,11 @@ export default function MemberAttendancePage() {
         <Card className="border-white/10 bg-asphalt/50">
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-[10px] uppercase text-bone-muted tracking-wider">
+              <p className="text-xs uppercase text-bone-muted tracking-wider">
                 Touring Terdaftar
               </p>
               <p className="text-xl font-bold font-serif text-bone">
-                {stats.totalRegistered} Kegiatan
+                {loading || loadFailed ? "-" : stats.totalRegistered} Kegiatan
               </p>
             </div>
             <div className="h-9 w-9 rounded-lg bg-charcoal border border-muted-gold/40 flex items-center justify-center text-muted-gold">
@@ -198,11 +203,11 @@ export default function MemberAttendancePage() {
         <Card className="border-white/10 bg-asphalt/50">
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-[10px] uppercase text-bone-muted tracking-wider">
+              <p className="text-xs uppercase text-bone-muted tracking-wider">
                 Kehadiran Tuntas
               </p>
               <p className="text-xl font-bold font-serif text-emerald-400">
-                {stats.totalAttended} Kali Hadir
+                {loading || loadFailed ? "-" : stats.totalAttended} Kali Hadir
               </p>
             </div>
             <div className="h-9 w-9 rounded-lg bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
@@ -214,11 +219,11 @@ export default function MemberAttendancePage() {
         <Card className="border-white/10 bg-asphalt/50">
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-[10px] uppercase text-bone-muted tracking-wider">
+              <p className="text-xs uppercase text-bone-muted tracking-wider">
                 Tingkat Kehadiran
               </p>
               <p className="text-xl font-bold font-serif text-muted-gold">
-                {stats.attendanceRate}% On-Time
+                {loading || loadFailed || stats.totalRegistered === 0 ? "-" : `${stats.attendanceRate}%`}
               </p>
             </div>
             <div className="h-9 w-9 rounded-lg bg-charcoal border border-muted-gold/40 flex items-center justify-center text-muted-gold">
@@ -233,6 +238,8 @@ export default function MemberAttendancePage() {
           <Loader2 className="h-8 w-8 animate-spin text-muted-gold mx-auto" />
           <p className="text-xs font-mono text-bone-muted">Memuat data tiket dan riwayat presensi...</p>
         </div>
+      ) : loadFailed ? (
+        <LoadError what="data presensi" onRetry={() => setReloadKey((k) => k + 1)} />
       ) : activeTab === "tickets" ? (
         /* TAB 1: TIKET AKTIF & QR CHECK-IN */
         tickets.length === 0 ? (
@@ -318,7 +325,7 @@ export default function MemberAttendancePage() {
                       </div>
                     )}
                   </div>
-                  <p className="text-[11px] font-mono text-muted-gold mt-2 uppercase tracking-widest font-bold">
+                  <p className="text-xs font-mono text-muted-gold mt-2 uppercase tracking-widest font-bold">
                     TOKEN: {activeTicket.tokenHash}
                   </p>
                 </div>
@@ -418,11 +425,11 @@ export default function MemberAttendancePage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         {item.isAttended ? (
-                          <Badge variant="success" className="text-[10px]">
+                          <Badge variant="success" className="text-xs">
                             HADIR & TERVERIFIKASI
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-xs">
                             TERDAFTAR
                           </Badge>
                         )}
@@ -444,7 +451,7 @@ export default function MemberAttendancePage() {
                       <p className="font-mono font-bold text-bone">
                         {item.attendedAt ? formatTime(item.attendedAt) : item.isAttended ? "Terverifikasi" : "-"}
                       </p>
-                      <p className="text-[10px] text-bone-muted">
+                      <p className="text-xs text-bone-muted">
                         Metode: {item.checkinMethod === "qr_scan" ? "QR Scanner" : item.checkinMethod || "Presensi Panitia"}
                       </p>
                     </div>

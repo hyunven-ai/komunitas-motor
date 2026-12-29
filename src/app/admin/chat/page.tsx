@@ -23,10 +23,14 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { NotConnectedNotice } from "@/components/ui/notice";
+import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { DEFAULT_CHAT_ROOMS } from "@/modules/community-chat/services/room.service";
 import { SAMPLE_REPORTS } from "@/modules/community-chat/services/moderation.service";
 import { SAMPLE_ONLINE_MEMBERS } from "@/modules/community-chat/services/presence.service";
 import { ChatRoom, ChatReportItem } from "@/modules/community-chat/types/chat.types";
+
+const onlineMembers = IS_MOCK_MODE ? SAMPLE_ONLINE_MEMBERS : [];
 
 export default function AdminChatManagementPage() {
   const [activeTab, setActiveTab] = React.useState<
@@ -34,7 +38,7 @@ export default function AdminChatManagementPage() {
   >("overview");
 
   const [rooms, setRooms] = React.useState<ChatRoom[]>(DEFAULT_CHAT_ROOMS);
-  const [reports, setReports] = React.useState<ChatReportItem[]>(SAMPLE_REPORTS);
+  const [reports, setReports] = React.useState<ChatReportItem[]>(IS_MOCK_MODE ? SAMPLE_REPORTS : []);
   const [newRoomName, setNewRoomName] = React.useState("");
   const [newRoomCategory, setNewRoomCategory] = React.useState("COMMUNITY");
   const [newRoomDesc, setNewRoomDesc] = React.useState("");
@@ -134,6 +138,11 @@ export default function AdminChatManagementPage() {
         </div>
       </div>
 
+      <NotConnectedNotice>
+        Pengaturan di halaman ini belum terhubung ke chat yang sebenarnya. Perubahan channel, mute, laporan, dan batas belum
+        tersimpan.
+      </NotConnectedNotice>
+
       {/* Tabs Bar */}
       <div className="flex items-center gap-1 overflow-x-auto border-b border-white/5 pb-2">
         {[
@@ -194,7 +203,7 @@ export default function AdminChatManagementPage() {
                   Anggota Online
                 </span>
                 <div className="text-2xl font-black text-emerald-400">
-                  {SAMPLE_ONLINE_MEMBERS.filter((m) => m.status === "online").length}
+                  {onlineMembers.filter((m) => m.status === "online").length}
                 </div>
                 <div className="text-[11px] text-bone-muted">Terpantau aktif di presence engine</div>
               </CardContent>
@@ -423,7 +432,7 @@ export default function AdminChatManagementPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-bone">
-                {SAMPLE_ONLINE_MEMBERS.map((m) => (
+                {onlineMembers.map((m) => (
                   <tr key={m.user_id} className="hover:bg-white/[0.02]">
                     <td className="py-3 px-4 font-semibold">
                       <div>{m.full_name}</div>

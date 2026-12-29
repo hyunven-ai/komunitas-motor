@@ -170,7 +170,7 @@ export default async function MemberEventDetailPage({
         {/* Quick Info Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 text-xs text-bone-muted">
           <div className="space-y-1">
-            <span className="text-[10px] uppercase text-bone-muted">Status Pembayaran</span>
+            <span className="text-xs uppercase text-bone-muted">Status Pembayaran</span>
             <p
               className={`font-bold flex items-center gap-1.5 ${
                 isPaid ? "text-emerald-400" : isSubmitted ? "text-amber-400" : "text-bone"
@@ -195,14 +195,14 @@ export default async function MemberEventDetailPage({
           </div>
 
           <div className="space-y-1">
-            <span className="text-[10px] uppercase text-bone-muted">Nomor Invoice</span>
+            <span className="text-xs uppercase text-bone-muted">Nomor Invoice</span>
             <p className="font-mono font-bold text-muted-gold">
               {invoice?.invoice_number ? `#${invoice.invoice_number}` : isFree ? "GRATIS" : "-"}
             </p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[10px] uppercase text-bone-muted">Lokasi / Titik Kumpul</span>
+            <span className="text-xs uppercase text-bone-muted">Lokasi / Titik Kumpul</span>
             <p className="font-bold text-bone flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5 text-muted-gold shrink-0" />
               <span>{event.location_name || "Basecamp Brotherhood"}</span>
@@ -224,7 +224,7 @@ export default async function MemberEventDetailPage({
             <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
               <p className="font-semibold text-bone">Deskripsi Acara</p>
               <div
-                className="text-[11px] leading-relaxed text-bone-muted prose prose-invert max-w-none"
+                className="text-xs leading-relaxed text-bone-muted prose prose-invert max-w-none"
                 dangerouslySetInnerHTML={{
                   __html: event.description || "<p>Tidak ada rincian tambahan.</p>",
                 }}
@@ -232,7 +232,7 @@ export default async function MemberEventDetailPage({
             </div>
             <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
               <p className="font-semibold text-bone">Kelayakan BBM & Kendaraan</p>
-              <p className="text-[11px]">
+              <p className="text-xs">
                 Wajib tiba di meeting point dengan tangki bahan bakar terisi penuh (Full Tank) dan
                 kondisi ban serta rem optimal.
               </p>
@@ -251,12 +251,12 @@ export default async function MemberEventDetailPage({
             <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
               <p className="font-semibold text-bone">Sekretariat Brotherhood</p>
               <p className="text-muted-gold font-mono">+62 812-3344-5566</p>
-              <p className="text-[10px]">Pusat koordinasi dan informasi resmi kegiatan</p>
+              <p className="text-xs">Pusat koordinasi dan informasi resmi kegiatan</p>
             </div>
             <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
               <p className="font-semibold text-bone">Tim Safety Officer & Sweeper</p>
               <p className="text-muted-gold font-mono">+62 813-7788-9900</p>
-              <p className="text-[10px]">Sweeper penutup barisan & bantuan teknis darurat</p>
+              <p className="text-xs">Sweeper penutup barisan & bantuan teknis darurat</p>
             </div>
           </CardContent>
         </Card>

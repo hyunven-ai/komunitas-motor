@@ -26,7 +26,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useMember } from "@/context/member-context";
+import { LoadError } from "@/components/ui/notice";
 import { formatRupiah } from "@/lib/utils";
+import { isEventPast } from "@/lib/event-schedule";
 
 interface EventItem {
   id: string;
@@ -37,7 +39,7 @@ interface EventItem {
   fee: number;
   isRegistered: boolean;
   registrationStatus: string | null;
-  invoiceStatus: "none" | "unpaid" | "submitted" | "paid" | null;
+  invoiceStatus: "none" | "unpaid" | "submitted" | "paid" | "rejected" | null;
   invoiceId: string | null;
   invoiceNumber: string | null;
 }
@@ -85,6 +87,13 @@ function formatRelativeTime(dateStr?: string) {
   });
 }
 
+const MEMBER_STATUS_LABELS: Record<string, string> = {
+  active: "Aktif",
+  honorary: "Anggota Kehormatan",
+  inactive: "Tidak Aktif",
+  suspended: "Ditangguhkan",
+};
+
 function getTimeOfDayGreeting() {
   const hour = new Date().getHours();
   if (hour >= 4 && hour < 11) return "Selamat Pagi";
@@ -94,12 +103,18 @@ function getTimeOfDayGreeting() {
 }
 
 export default function MemberDashboardPage() {
-  const { member } = useMember();
+  const { member, loading: memberLoading } = useMember();
   const greetingTime = getTimeOfDayGreeting();
   const greetingName = member?.displayName || member?.fullName?.split(" ")[0] || "Rider";
-  const memberNumber = member?.memberNumber || "BMC-2026-MEMBER";
+  const memberNumber = member?.memberNumber || "-";
 
   const [loading, setLoading] = React.useState(true);
+  const [failed, setFailed] = React.useState<{ events: boolean; invoices: boolean; other: boolean }>({
+    events: false,
+    invoices: false,
+    other: false,
+  });
+  const [reloadKey, setReloadKey] = React.useState(0);
   const [events, setEvents] = React.useState<EventItem[]>([]);
   const [invoices, setInvoices] = React.useState<InvoiceItem[]>([]);
   const [latestTopics, setLatestTopics] = React.useState<ForumTopicSummary[]>([]);
@@ -120,28 +135,36 @@ export default function MemberDashboardPage() {
         ]);
 
         if (isMounted) {
+          let eventsOk = false;
+          let invoicesOk = false;
+          let forumOk = false;
+          let announcementsOk = false;
           if (evRes.status === "fulfilled" && evRes.value.ok) {
             const evJson = await evRes.value.json();
-            if (evJson.success && evJson.data?.events) {
-              setEvents(evJson.data.events);
+            if (evJson.success && Array.isArray(evJson.data)) {
+              setEvents(evJson.data);
+              eventsOk = true;
             }
           }
           if (invRes.status === "fulfilled" && invRes.value.ok) {
             const invJson = await invRes.value.json();
             if (invJson.success && invJson.data?.invoices) {
               setInvoices(invJson.data.invoices);
+              invoicesOk = true;
             }
           }
           if (forumRes.status === "fulfilled" && forumRes.value.ok) {
             const forumJson = await forumRes.value.json();
             if (forumJson.success && forumJson.data?.topics) {
               setLatestTopics(forumJson.data.topics);
+              forumOk = true;
             }
           }
           if (annRes.status === "fulfilled" && annRes.value.ok) {
             const annJson = await annRes.value.json();
             if (annJson.success && Array.isArray(annJson.data)) {
               setAnnouncements(annJson.data);
+              announcementsOk = true;
             }
           }
           if (setRes.status === "fulfilled" && setRes.value.ok) {
@@ -150,9 +173,15 @@ export default function MemberDashboardPage() {
               setAdminWhatsApp(setJson.data.adminWhatsApp.replace(/\D/g, ""));
             }
           }
+          setFailed({
+            events: !eventsOk,
+            invoices: !invoicesOk,
+            other: !forumOk || !announcementsOk,
+          });
         }
       } catch (err) {
         console.error("Error loading dashboard data:", err);
+        if (isMounted) setFailed({ events: true, invoices: true, other: true });
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -162,22 +191,38 @@ export default function MemberDashboardPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadKey]);
 
-  const registeredEvents = events.filter((e) => e.isRegistered);
+  const registeredEvents = events
+    .filter((e) => e.isRegistered && !isEventPast({ start_time: e.startTime, end_time: e.endTime }))
+    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
   const nextRegisteredEvent = registeredEvents[0];
-  const unpaidInvoices = invoices.filter((i) => i.status === "unpaid");
+  // A rejected payment proof has to be sent again, so it still counts as unpaid
+  const unpaidInvoices = invoices.filter((i) => i.status === "unpaid" || i.status === "rejected");
   const pendingInvoices = invoices.filter((i) => i.status === "submitted");
 
-  const invoiceSummaryText =
-    unpaidInvoices.length > 0
-      ? `${unpaidInvoices.length} Perlu Dibayar`
-      : pendingInvoices.length > 0
-      ? "Menunggu Verifikasi"
-      : "Lunas / Bebas Iuran";
+  const invoiceSummaryText = loading
+    ? "Memuat..."
+    : failed.invoices
+    ? "Gagal dimuat"
+    : unpaidInvoices.length > 0
+    ? `${unpaidInvoices.length} Perlu Dibayar`
+    : pendingInvoices.length > 0
+    ? "Menunggu Verifikasi"
+    : "Tidak Ada Tagihan";
+
+  const isActiveMember = member?.status === "active" || member?.status === "honorary";
+  const memberStatusText = member
+    ? MEMBER_STATUS_LABELS[member.status] || member.status
+    : memberLoading
+    ? "Memuat..."
+    : "Gagal dimuat";
 
   return (
     <div className="space-y-6 animate-fade-in text-[#f1f5f9]">
+      {!loading && (failed.events || failed.invoices || failed.other) && (
+        <LoadError what="sebagian data dashboard" onRetry={() => setReloadKey((k) => k + 1)} />
+      )}
       {/* 1. VIP MEMBER HERO BANNER: APEX COSMIC THEME */}
       <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#131724] p-6 sm:p-7 shadow-2xl">
         {/* Subtle Ambient Radial Glow */}
@@ -188,13 +233,9 @@ export default function MemberDashboardPage() {
           <div className="space-y-2.5 max-w-2xl">
             {/* VIP Status Tag */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-950/40 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-red-300 font-mono">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-950/40 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-red-300 font-mono">
                 <Sparkles className="h-3 w-3 text-red-400" />
-                BROTHERHOOD ELITE MEMBER
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-2.5 py-0.5 text-[10px] font-mono font-medium text-emerald-400">
-                <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                TERVERIFIKASI
+                ANGGOTA BROTHERHOOD
               </span>
               <span className="font-mono text-xs text-slate-400 border-l border-white/10 pl-2">
                 No. KTA: <strong className="text-white">{memberNumber}</strong>
@@ -207,7 +248,7 @@ export default function MemberDashboardPage() {
                 {greetingTime}, Bro {greetingName}!
               </h1>
               <p className="text-xs text-slate-400 leading-relaxed mt-1">
-                Hak istimewa keanggotaan aktif. Pantau jadwal touring lintas kota, presensi QR roll-call, dan maklumat resmi komunitas.
+                Pantau jadwal touring lintas kota, presensi QR, dan maklumat resmi komunitas.
               </p>
             </div>
 
@@ -244,15 +285,13 @@ export default function MemberDashboardPage() {
                 <QrCode className="h-6 w-6 group-hover:scale-110 transition-transform" />
               </div>
               <div className="text-left space-y-0.5">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-red-400 font-bold">
+                <span className="text-xs font-mono uppercase tracking-wider text-red-400 font-bold">
                   KTA SMART PASS
                 </span>
                 <p className="text-xs font-bold text-white truncate max-w-[130px]">
                   {member?.fullName || "Brotherhood Member"}
                 </p>
-                <span className="text-[10px] text-emerald-400 flex items-center gap-1 font-mono">
-                  <CheckCircle2 className="h-2.5 w-2.5" /> Siap Dipindai
-                </span>
+                <span className="block text-xs text-slate-400">Buka kartu dan QR</span>
               </div>
             </div>
           </Link>
@@ -265,21 +304,25 @@ export default function MemberDashboardPage() {
         <div className="relative rounded-xl border border-white/[0.08] bg-[#131724] p-5 shadow-xl transition-all duration-200 hover:border-emerald-500/40 hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-400">Status Member</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-400 font-mono">
-              Resmi
-            </span>
           </div>
           <div className="mt-3 flex items-baseline justify-between">
             <div className="text-2xl font-bold text-white tracking-tight">
-              Aktif Penuh
+              {memberStatusText}
             </div>
-            <div className="h-9 w-9 rounded-lg bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" />
+            <div
+              className={`h-9 w-9 rounded-lg border flex items-center justify-center ${
+                isActiveMember
+                  ? "bg-emerald-950/40 border-emerald-500/30 text-emerald-400"
+                  : "bg-amber-950/40 border-amber-500/30 text-amber-300"
+              }`}
+            >
+              <ShieldCheck className="h-4 w-4" />
             </div>
           </div>
-          <p className="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            <span>KTA Sah & Terverifikasi</span>
+          <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
+            <span>
+              {member && !isActiveMember ? "Hubungi pengurus untuk informasi status Anda" : "Status keanggotaan Anda"}
+            </span>
           </p>
         </div>
 
@@ -288,20 +331,17 @@ export default function MemberDashboardPage() {
           <div className="relative rounded-xl border border-white/[0.08] bg-[#131724] p-5 shadow-xl transition-all duration-200 hover:border-red-500/40 hover:-translate-y-0.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-400">Touring Terdaftar</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 border border-red-500/20 px-2 py-0.5 text-[11px] font-medium text-red-300 font-mono">
-                Terjadwal
-              </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <div className="text-2xl font-bold text-white tracking-tight">
-                {registeredEvents.length}{" "}
+                {loading || failed.events ? "-" : registeredEvents.length}{" "}
                 <span className="text-sm font-normal text-slate-400">Agenda</span>
               </div>
               <div className="h-9 w-9 rounded-lg bg-[#191e2e] border border-white/[0.06] flex items-center justify-center text-red-400">
                 <Calendar className="h-4 w-4" />
               </div>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
+            <p className="text-xs text-slate-500 mt-2 flex items-center justify-between">
               <span>Rute & konvoi resmi</span>
               <span className="text-red-400 group-hover:translate-x-0.5 transition-transform">
                 Buka &rarr;
@@ -315,15 +355,6 @@ export default function MemberDashboardPage() {
           <div className="relative rounded-xl border border-white/[0.08] bg-[#131724] p-5 shadow-xl transition-all duration-200 hover:border-red-500/40 hover:-translate-y-0.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-400">Status Tagihan Iuran</span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium font-mono ${
-                  unpaidInvoices.length > 0
-                    ? "bg-amber-500/10 border border-amber-500/20 text-amber-300"
-                    : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"
-                }`}
-              >
-                {unpaidInvoices.length > 0 ? "Tertunda" : "Lunas"}
-              </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <div
@@ -337,8 +368,8 @@ export default function MemberDashboardPage() {
                 <Receipt className="h-4 w-4" />
               </div>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
-              <span>Kas & perbendaharaan</span>
+            <p className="text-xs text-slate-500 mt-2 flex items-center justify-between">
+              <span>Iuran kegiatan</span>
               <span className="text-red-400 group-hover:translate-x-0.5 transition-transform">
                 Kelola &rarr;
               </span>
@@ -350,21 +381,18 @@ export default function MemberDashboardPage() {
         <Link href="/member/attendance" className="block group">
           <div className="relative rounded-xl border border-white/[0.08] bg-[#131724] p-5 shadow-xl transition-all duration-200 hover:border-red-500/40 hover:-translate-y-0.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">Presensi & Disiplin</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-400 font-mono">
-                100%
-              </span>
+              <span className="text-xs font-medium text-slate-400">Presensi Touring</span>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
-              <div className="text-2xl font-bold text-white tracking-tight">
-                On-Time
+              <div className="text-xl font-bold text-white tracking-tight">
+                Lihat Riwayat
               </div>
               <div className="h-9 w-9 rounded-lg bg-[#191e2e] border border-white/[0.06] flex items-center justify-center text-red-400">
                 <Shield className="h-4 w-4" />
               </div>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
-              <span>Log presensi roll-call</span>
+            <p className="text-xs text-slate-500 mt-2 flex items-center justify-between">
+              <span>Kehadiran Anda di kegiatan</span>
               <span className="text-red-400 group-hover:translate-x-0.5 transition-transform">
                 Riwayat &rarr;
               </span>
@@ -403,26 +431,33 @@ export default function MemberDashboardPage() {
                   <Loader2 className="h-4 w-4 animate-spin text-red-400" />
                   <span>Memuat agenda event Anda...</span>
                 </div>
+              ) : failed.events ? (
+                <p className="py-6 text-center text-sm text-slate-400">Agenda Anda belum bisa ditampilkan.</p>
               ) : nextRegisteredEvent ? (
                 <div className="rounded-xl border border-white/[0.06] bg-[#171b29] p-5 space-y-4 shadow-lg">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-red-500/15 border border-red-500/30 px-2 py-0.5 text-[10px] font-mono text-red-300 font-bold">
+                        <span className="rounded-full bg-red-500/15 border border-red-500/30 px-2 py-0.5 text-xs font-mono text-red-300 font-bold">
                           TERDAFTAR
                         </span>
                         {nextRegisteredEvent.invoiceStatus === "paid" && (
-                          <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-mono text-emerald-400 font-bold">
+                          <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-xs font-mono text-emerald-400 font-bold">
                             LUNAS
                           </span>
                         )}
                         {nextRegisteredEvent.invoiceStatus === "submitted" && (
-                          <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-mono text-amber-300 font-bold">
+                          <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-xs font-mono text-amber-300 font-bold">
                             MENUNGGU VERIFIKASI
                           </span>
                         )}
+                        {nextRegisteredEvent.invoiceStatus === "rejected" && (
+                          <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-xs font-mono text-rose-300 font-bold">
+                            BUKTI DITOLAK
+                          </span>
+                        )}
                         {nextRegisteredEvent.invoiceStatus === "unpaid" && (
-                          <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[10px] font-mono text-rose-300 font-bold">
+                          <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-xs font-mono text-rose-300 font-bold">
                             BELUM LUNAS
                           </span>
                         )}
@@ -461,7 +496,7 @@ export default function MemberDashboardPage() {
                           <span>Tiket & QR</span>
                         </button>
                       </Link>
-                      {nextRegisteredEvent.invoiceStatus === "unpaid" && nextRegisteredEvent.invoiceId && (
+                      {(nextRegisteredEvent.invoiceStatus === "unpaid" || nextRegisteredEvent.invoiceStatus === "rejected") && nextRegisteredEvent.invoiceId && (
                         <Link href={`/member/payments/${nextRegisteredEvent.invoiceId}`}>
                           <button className="rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs px-3.5 py-1.5 shadow-sm transition-all">
                             Bayar Iuran
@@ -481,7 +516,7 @@ export default function MemberDashboardPage() {
                       </strong>
                     </span>
                     {nextRegisteredEvent.invoiceNumber && (
-                      <span className="font-mono text-red-300 text-[11px] bg-[#111420] px-2 py-0.5 rounded border border-white/[0.06]">
+                      <span className="font-mono text-red-300 text-xs bg-[#111420] px-2 py-0.5 rounded border border-white/[0.06]">
                         #{nextRegisteredEvent.invoiceNumber}
                       </span>
                     )}
@@ -546,11 +581,11 @@ export default function MemberDashboardPage() {
                       <span className="font-semibold text-white text-sm group-hover:text-red-300 transition-colors line-clamp-1">
                         {topic.title}
                       </span>
-                      <span className="rounded-full bg-red-500/15 border border-red-500/30 px-2 py-0.5 text-red-300 text-[10px] font-mono shrink-0">
+                      <span className="rounded-full bg-red-500/15 border border-red-500/30 px-2 py-0.5 text-red-300 text-xs font-mono shrink-0">
                         {topic.replies || 0} Balasan
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2">
+                    <div className="flex items-center justify-between text-xs text-slate-400 mt-2">
                       <span>Oleh: <strong className="text-slate-300">{topic.author || "Anggota Brotherhood"}</strong></span>
                       <span className="font-mono text-slate-500">{formatRelativeTime(topic.createdAt)}</span>
                     </div>
@@ -579,7 +614,7 @@ export default function MemberDashboardPage() {
                 <Shield className="h-3.5 w-3.5 text-red-400" />
                 <span>Maklumat Dewan Pengurus</span>
               </h3>
-              <span className="text-[10px] font-mono text-slate-500">Official</span>
+              <span className="text-xs font-mono text-slate-500">Official</span>
             </div>
 
             <div className="space-y-2.5 text-xs">
@@ -602,15 +637,15 @@ export default function MemberDashboardPage() {
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-semibold text-white line-clamp-1">{ann.title}</p>
                         {isRed && (
-                          <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold shrink-0">
+                          <span className="text-xs uppercase px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold shrink-0">
                             Penting
                           </span>
                         )}
                       </div>
-                      <p className="text-slate-400 text-[11px] leading-relaxed line-clamp-3">
+                      <p className="text-slate-400 text-xs leading-relaxed line-clamp-3">
                         {ann.content}
                       </p>
-                      <div className="flex items-center justify-between text-[10px] pt-0.5">
+                      <div className="flex items-center justify-between text-xs pt-0.5">
                         <span className={`font-mono font-medium ${isRed ? "text-rose-400" : "text-red-300"}`}>
                           {ann.division}
                         </span>
@@ -633,8 +668,8 @@ export default function MemberDashboardPage() {
               <span className="text-xs font-mono uppercase tracking-wider text-red-400 font-bold">
                 KTA DIGITAL RESMI
               </span>
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.2 text-[9px] text-emerald-400 font-mono font-bold">
-                ACTIVE PASS
+              <span className="rounded-full bg-white/[0.06] border border-white/10 px-2 py-0.5 text-xs text-slate-300 font-mono font-bold">
+                {memberStatusText}
               </span>
             </div>
 
@@ -643,7 +678,7 @@ export default function MemberDashboardPage() {
                 {member?.fullName || "Anggota Brotherhood"}
               </p>
               <p className="font-mono text-red-300">{memberNumber}</p>
-              <p className="text-[11px] text-slate-400 pt-1 leading-relaxed">
+              <p className="text-xs text-slate-400 pt-1 leading-relaxed">
                 Tunjukkan QR Code ini kepada panitia saat registrasi ulang touring atau gathering resmi.
               </p>
             </div>

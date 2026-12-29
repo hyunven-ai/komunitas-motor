@@ -25,68 +25,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { LoadError } from "@/components/ui/notice";
 import { MembershipApplication, ApplicationStatus } from "@/types/database";
-
-const INITIAL_APPLICATIONS: MembershipApplication[] = [
-  {
-    id: "app-101",
-    full_name: "Denny Prasetyo",
-    email: "denny.prasetyo@gmail.com",
-    phone_number: "081288992211",
-    city: "Depok",
-    motorcycle_model: "Honda CB500X",
-    motorcycle_plate: "B 3912 EFX",
-    motorcycle_year: 2022,
-    id_card_number: "3276011203920003",
-    driving_license_number: "920312001928",
-    emergency_contact_name: "Rina Kartika (Istri)",
-    emergency_contact_phone: "081399887766",
-    reason_to_join: "Ingin memperluas silaturahmi touring jarak jauh dan belajar manajemen konvoi yang tertib sesuai prinsip safety riding.",
-    status: "pending",
-    created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-    updated_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-  },
-  {
-    id: "app-102",
-    full_name: "Fajar Ramadhan",
-    email: "fajar.ramadhan@outlook.com",
-    phone_number: "085711223344",
-    city: "Bogor",
-    motorcycle_model: "Yamaha XSR 155",
-    motorcycle_plate: "F 5543 AAA",
-    motorcycle_year: 2023,
-    id_card_number: "3201011508950001",
-    driving_license_number: "950815002931",
-    emergency_contact_name: "Budi Santoso (Ayah)",
-    emergency_contact_phone: "081233445566",
-    reason_to_join: "Tertarik dengan ikrar keselamatan berkendara dan konsistensi kegiatan sosial komunitas di daerah yang dilalui saat touring.",
-    status: "pending",
-    created_at: new Date(Date.now() - 3600000 * 12).toISOString(),
-    updated_at: new Date(Date.now() - 3600000 * 12).toISOString(),
-  },
-  {
-    id: "app-103",
-    full_name: "Gilbert Simanjuntak",
-    email: "gilbert.simanjuntak@yahoo.com",
-    phone_number: "081900112233",
-    city: "Jakarta Timur",
-    motorcycle_model: "Kawasaki Ninja ZX-25R",
-    motorcycle_plate: "B 4410 TXY",
-    motorcycle_year: 2021,
-    id_card_number: "3175022005930005",
-    driving_license_number: "930520004120",
-    emergency_contact_name: "Martha Simanjuntak (Kakak)",
-    emergency_contact_phone: "081277665544",
-    reason_to_join: "Mencari teman riding dengan tujuan edukatif tanpa arogan di jalan raya.",
-    status: "pending",
-    created_at: new Date(Date.now() - 3600000 * 26).toISOString(),
-    updated_at: new Date(Date.now() - 3600000 * 26).toISOString(),
-  },
-];
 
 export default function AdminApplicationsPage() {
   const [applications, setApplications] = React.useState<MembershipApplication[]>([]);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [selectedApp, setSelectedApp] = React.useState<MembershipApplication | null>(null);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [searchQuery, setSearchQuery] = React.useState<string>("");
@@ -100,12 +45,15 @@ export default function AdminApplicationsPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setApplications(json.data);
+        setLoadFailed(false);
       } else {
         setApplications([]);
+        setLoadFailed(true);
       }
     } catch (err) {
       console.error("Gagal memuat antrean pendaftaran:", err);
       setApplications([]);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -322,6 +270,8 @@ export default function AdminApplicationsPage() {
           <Loader2 className="h-8 w-8 text-muted-gold animate-spin" />
           <p className="text-xs text-bone-muted">Memuat antrean pendaftaran dari database...</p>
         </div>
+      ) : loadFailed ? (
+        <LoadError what="antrean pendaftaran" onRetry={fetchApplications} />
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {filteredApps.length === 0 ? (
@@ -450,7 +400,7 @@ export default function AdminApplicationsPage() {
                     </div>
 
                     {/* Right Column: Actions */}
-                    <div className="flex lg:flex-col items-center gap-2 shrink-0">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 shrink-0">
                       <Button
                         variant="outline"
                         size="sm"

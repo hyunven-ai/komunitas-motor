@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { LoadError } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,6 +55,7 @@ interface TopicItem {
 export default function MemberForumPage() {
   const { member } = useMember();
   const [loading, setLoading] = React.useState(true);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [topics, setTopics] = React.useState<TopicItem[]>([]);
   const [categories, setCategories] = React.useState<CategoryItem[]>([]);
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
@@ -83,6 +85,7 @@ export default function MemberForumPage() {
       setLoading(true);
       const res = await fetch("/api/member/forum", { cache: "no-store" });
       const json = await res.json();
+      setLoadFailed(!json.success);
       if (json.success && json.data) {
         setTopics(json.data.topics || []);
         setCategories(json.data.categories || []);
@@ -92,6 +95,7 @@ export default function MemberForumPage() {
       }
     } catch (err) {
       console.error("Error loading forum data:", err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -201,10 +205,11 @@ export default function MemberForumPage() {
         <div className="relative">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-bone-muted" />
           <Input
+            aria-label="Cari topik"
             placeholder="Cari judul topik, nama pembuat, atau kata kunci..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 bg-asphalt/60 border-white/10 text-xs"
+            className="pl-9 bg-asphalt/60 border-white/10"
           />
         </div>
 
@@ -214,7 +219,7 @@ export default function MemberForumPage() {
             size="sm"
             variant={selectedCategory === "all" ? "default" : "outline"}
             onClick={() => setSelectedCategory("all")}
-            className="h-7 text-xs rounded-full px-3"
+            className="h-9 text-xs rounded-full px-3"
           >
             Semua Kategori
           </Button>
@@ -224,7 +229,7 @@ export default function MemberForumPage() {
               size="sm"
               variant={selectedCategory === cat.id ? "default" : "outline"}
               onClick={() => setSelectedCategory(cat.id)}
-              className="h-7 text-xs rounded-full px-3"
+              className="h-9 text-xs rounded-full px-3"
             >
               {cat.name}
             </Button>
@@ -238,6 +243,8 @@ export default function MemberForumPage() {
           <Loader2 className="h-8 w-8 animate-spin text-muted-gold mx-auto" />
           <p className="text-xs font-mono text-bone-muted">Memuat daftar topik diskusi...</p>
         </div>
+      ) : loadFailed ? (
+        <LoadError what="forum" onRetry={loadForumData} />
       ) : filteredTopics.length === 0 ? (
         <Card className="border-dashed border-white/15 bg-asphalt/40 p-12 text-center space-y-3">
           <MessageCircle className="h-10 w-10 text-bone-muted mx-auto" />
@@ -268,16 +275,16 @@ export default function MemberForumPage() {
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       {topic.isPinned && (
-                        <Badge variant="gold" className="text-[10px] gap-1 py-0 px-2 font-bold">
+                        <Badge variant="gold" className="text-xs gap-1 py-0 px-2 font-bold">
                           <Pin className="h-2.5 w-2.5" /> PINNED
                         </Badge>
                       )}
                       {topic.isLocked && (
-                        <Badge variant="destructive" className="text-[10px] gap-1 py-0 px-2 font-bold">
+                        <Badge variant="destructive" className="text-xs gap-1 py-0 px-2 font-bold">
                           <Lock className="h-2.5 w-2.5" /> LOCKED
                         </Badge>
                       )}
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-xs">
                         {topic.category}
                       </Badge>
                     </div>
@@ -286,7 +293,7 @@ export default function MemberForumPage() {
                       {topic.title}
                     </h3>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-bone-muted">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-bone-muted">
                       <span>Oleh: <strong className="text-bone">{topic.author}</strong></span>
                       <span>&bull;</span>
                       <span className="font-mono text-muted-gold">{topic.authorNumber}</span>

@@ -14,6 +14,8 @@ import {
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { NotConnectedNotice } from "@/components/ui/notice";
+import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { Input } from "@/components/ui/input";
 
 interface RegItem {
@@ -73,7 +75,7 @@ const SAMPLE_REGS: RegItem[] = [
 export default function EventRegistrationsPage() {
   const params = useParams();
   const eventId = (params?.id as string) || "evt-south-2026";
-  const [registrations] = React.useState<RegItem[]>(SAMPLE_REGS);
+  const [registrations] = React.useState<RegItem[]>(IS_MOCK_MODE ? SAMPLE_REGS : []);
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState("all");
 
@@ -147,6 +149,11 @@ export default function EventRegistrationsPage() {
         </div>
       </div>
 
+      <NotConnectedNotice>
+        Daftar peserta di halaman ini belum terhubung ke data pendaftaran yang sebenarnya. Jumlah pendaftar tetap bisa
+        dilihat di menu Manajemen Event.
+      </NotConnectedNotice>
+
       {/* Filter and Search */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
@@ -189,6 +196,11 @@ export default function EventRegistrationsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 text-bone">
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 px-4 text-center text-bone-muted">Tidak ada peserta untuk ditampilkan.</td>
+                </tr>
+              )}
               {filtered.map((item) => (
                 <tr key={item.id} className="hover:bg-charcoal/40 transition-colors">
                   <td className="py-3 px-4 font-mono font-bold text-muted-gold">

@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { NotConnectedNotice } from "@/components/ui/notice";
+import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -85,7 +87,7 @@ const INITIAL_LOGS: AuditLogEntry[] = [
 ];
 
 export default function AdminAuditLogsPage() {
-  const [logs] = React.useState<AuditLogEntry[]>(INITIAL_LOGS);
+  const [logs] = React.useState<AuditLogEntry[]>(IS_MOCK_MODE ? INITIAL_LOGS : []);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("ALL");
 
@@ -171,7 +173,7 @@ export default function AdminAuditLogsPage() {
             Catatan Aktivitas Administratif
           </h1>
           <p className="text-xs text-bone-muted mt-0.5">
-            Seluruh tindakan sensitif (persetujuan anggota, mutasi kas, modifikasi role, dan akses login) terekam permanen.
+            Catatan tindakan pengurus di portal ini.
           </p>
         </div>
 
@@ -185,6 +187,11 @@ export default function AdminAuditLogsPage() {
           <span>Ekspor Audit Log (CSV)</span>
         </Button>
       </div>
+
+      <NotConnectedNotice>
+        Halaman ini belum terhubung ke catatan aktivitas yang sebenarnya. Untuk aktivitas kas, buka menu Kas & Keuangan lalu
+        Log Riwayat Aktivitas.
+      </NotConnectedNotice>
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -226,6 +233,11 @@ export default function AdminAuditLogsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 text-bone">
+              {filteredLogs.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-8 px-4 text-center text-bone-muted">Tidak ada catatan untuk ditampilkan.</td>
+                </tr>
+              )}
               {filteredLogs.map((log) => (
                 <tr key={log.id} className="hover:bg-charcoal/40 transition-colors">
                   <td className="py-3 px-4 text-bone-muted font-mono whitespace-nowrap">

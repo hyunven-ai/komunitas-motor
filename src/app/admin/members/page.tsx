@@ -97,6 +97,8 @@ export default function AdminMembersPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setMembers(json.data);
+      } else {
+        setErrorFeedback("Gagal memuat data anggota dari database.");
       }
     } catch (err) {
       console.error("Gagal memuat database anggota:", err);

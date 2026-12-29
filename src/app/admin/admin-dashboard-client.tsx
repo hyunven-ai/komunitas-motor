@@ -24,7 +24,6 @@ import {
   MessageSquare,
   Megaphone,
   ShieldCheck,
-  Activity,
   FileCheck,
   BarChart3,
   SlidersHorizontal,
@@ -33,6 +32,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatRupiah } from "@/lib/utils";
+import { isEventPast } from "@/lib/event-schedule";
+import { LoadError } from "@/components/ui/notice";
 
 interface PendingApplicant {
   id: string;
@@ -70,6 +71,7 @@ interface AnnouncementItem {
 export function AdminDashboardClient() {
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [currentTime, setCurrentTime] = React.useState<string>("");
 
   // Live Stats State
@@ -119,11 +121,19 @@ export function AdminDashboardClient() {
         fetch("/api/admin/announcements", { cache: "no-store" }),
       ]);
 
+      setLoadFailed(
+        [membersRes, appsRes, financeRes, eventsRes, annRes].some(
+          (r) => r.status === "rejected" || !r.value.ok
+        )
+      );
+
       // Members
       if (membersRes.status === "fulfilled" && membersRes.value.ok) {
         const json = await membersRes.value.json();
         if (json.success && Array.isArray(json.data)) {
-          setMemberCount(json.data.length);
+          setMemberCount(
+            json.data.filter((m: { status?: string }) => m.status === "active" || m.status === "honorary").length
+          );
         }
       }
 
@@ -170,9 +180,12 @@ export function AdminDashboardClient() {
       // Events
       if (eventsRes.status === "fulfilled" && eventsRes.value.ok) {
         const json = await eventsRes.value.json();
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+        if (json.success && Array.isArray(json.data)) {
           setUpcomingEvents(
-            json.data.map((ev: any) => ({
+            json.data
+              .filter((ev: { status: string; start_time: string; end_time?: string | null }) => ev.status === "published" && !isEventPast(ev))
+              .sort((a: { start_time: string }, b: { start_time: string }) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
+              .map((ev: any) => ({
               id: ev.id,
               title: ev.title,
               location_name: ev.location_name || "Basecamp Komunitas",
@@ -193,7 +206,8 @@ export function AdminDashboardClient() {
         }
       }
     } catch (err) {
-      console.warn("Notice: Dashboard using initial telemetry snapshot:", err);
+      console.error("Gagal memuat dashboard admin:", err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -216,23 +230,13 @@ export function AdminDashboardClient() {
   const pendingCount = pendingApplicants.length;
   const displayPending = pendingApplicants.slice(0, 3);
 
-  const displayEvents =
-    upcomingEvents.length > 0
-      ? upcomingEvents.slice(0, 2)
-      : [
-          {
-            id: "evt-001",
-            title: "Touring Jalur Selatan: Pangandaran - Yogyakarta",
-            location_name: "Start: Basecamp Puncak, Bogor",
-            start_time: "2026-11-24T05:30:00+07:00",
-            capacity: 50,
-            registeredCount: 36,
-            fee: 350000,
-          },
-        ];
+  const displayEvents = upcomingEvents.slice(0, 2);
 
   return (
     <div className="space-y-6 animate-fade-in text-[#f1f5f9]">
+      {!loading && loadFailed && (
+        <LoadError what="sebagian data dashboard, jadi angka di bawah mungkin tidak lengkap" onRetry={() => fetchDashboardData(true)} />
+      )}
       {/* 1. TOP HERO BANNER: APEX COSMIC OBSIDIAN THEME */}
       <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#131724] p-6 sm:p-7 shadow-2xl">
         {/* Soft cosmic glow spot */}
@@ -244,14 +248,7 @@ export function AdminDashboardClient() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-950/40 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-red-300 font-mono">
                 <Sparkles className="h-3 w-3 text-red-400" />
-                EXECUTIVE DASHBOARD
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-2.5 py-0.5 text-[10px] font-mono font-medium text-emerald-400">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                LIVE REAL-TIME
+                DASHBOARD PENGURUS
               </span>
             </div>
 
@@ -305,9 +302,6 @@ export function AdminDashboardClient() {
         <div className="relative rounded-xl border border-white/[0.08] bg-[#131724] p-5 shadow-xl transition-all duration-200 hover:border-red-500/40 hover:-translate-y-0.5 group">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-400">Total Anggota Aktif</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-400 font-mono">
-              +12%
-            </span>
           </div>
           <div className="mt-3 flex items-baseline justify-between">
             <div className="text-3xl font-bold text-white tracking-tight">
@@ -318,7 +312,7 @@ export function AdminDashboardClient() {
             </div>
           </div>
           <p className="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
-            <span className="text-emerald-400 font-medium">+14</span> teregistrasi bulan ini
+            Berstatus aktif atau kehormatan
           </p>
         </div>
 
@@ -327,9 +321,6 @@ export function AdminDashboardClient() {
           <div className="relative rounded-xl border border-white/[0.08] bg-[#131724] p-5 shadow-xl transition-all duration-200 hover:border-amber-500/40 hover:-translate-y-0.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-400">Antrean Review KTA</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-300 font-mono">
-                Perlu Review
-              </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <div className="text-3xl font-bold text-white tracking-tight">
@@ -354,9 +345,6 @@ export function AdminDashboardClient() {
           <div className="relative rounded-xl border border-white/[0.08] bg-[#131724] p-5 shadow-xl transition-all duration-200 hover:border-emerald-500/40 hover:-translate-y-0.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-400">Saldo Kas Bersih</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 border border-red-500/20 px-2 py-0.5 text-[11px] font-medium text-red-300 font-mono">
-                Ledger Riil
-              </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <div className="text-2xl font-bold font-mono text-emerald-400 tracking-tight">
@@ -465,7 +453,7 @@ export function AdminDashboardClient() {
                             {item.full_name}
                           </span>
                           <span className="ml-2 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-slate-300 font-mono">
-                            {item.city || "Jawa Barat"}
+                            {item.city || "-"}
                           </span>
                         </div>
                       </div>
@@ -517,6 +505,11 @@ export function AdminDashboardClient() {
             </div>
 
             <div className="p-5 sm:p-6 space-y-4">
+              {displayEvents.length === 0 && (
+                <p className="py-6 text-center text-sm text-slate-400">
+                  {loading ? "Memuat event..." : loadFailed ? "Event belum bisa ditampilkan." : "Belum ada event mendatang yang diterbitkan."}
+                </p>
+              )}
               {displayEvents.map((ev) => {
                 const capacity = ev.capacity || 50;
                 const registered = ev.registeredCount || 0;
@@ -661,34 +654,6 @@ export function AdminDashboardClient() {
             </div>
           </div>
 
-          {/* Audit Log Stream */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#131724] shadow-xl p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 font-mono">
-                <Activity className="h-3.5 w-3.5 text-red-400" />
-                <span>Audit Log Sistem</span>
-              </h3>
-              <Link href="/admin/audit-logs" className="text-xs text-red-400 hover:underline">
-                Semua &rarr;
-              </Link>
-            </div>
-
-            <div className="space-y-3.5 text-xs">
-              <div className="relative pl-4 border-l-2 border-red-500 space-y-0.5">
-                <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-red-500" />
-                <p className="font-semibold text-white">Penerbitan KTA Anggota</p>
-                <p className="text-[11px] text-slate-400">BMC-2026-0012 disetujui Sekjen</p>
-                <span className="text-[10px] text-red-400 font-mono">15 Menit lalu</span>
-              </div>
-
-              <div className="relative pl-4 border-l-2 border-emerald-500 space-y-0.5">
-                <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-emerald-500" />
-                <p className="font-semibold text-white">Verifikasi Pembayaran Iuran</p>
-                <p className="text-[11px] text-slate-400">Invoice #INV-202611-0012 disetujui</p>
-                <span className="text-[10px] text-emerald-400 font-mono">1 Jam lalu</span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

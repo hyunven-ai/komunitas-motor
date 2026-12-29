@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { LoadError } from "@/components/ui/notice";
 import { formatRupiah } from "@/lib/utils";
 import { paymentSubmissionSchema, type PaymentSubmissionInput } from "@/features/finance/schemas";
 import { useMember } from "@/context/member-context";
@@ -48,21 +49,13 @@ export default function MemberInvoicePaymentPage() {
 
   const [loading, setLoading] = React.useState(true);
   const [invoice, setInvoice] = React.useState<InvoiceData | null>(null);
+  // Never show an account number that did not come from the server
   const [bankAccounts, setBankAccounts] = React.useState<{
     bca: { bankName: string; accountNumber: string; accountHolder: string };
     mandiri: { bankName: string; accountNumber: string; accountHolder: string };
-  }>({
-    bca: {
-      bankName: "BANK CENTRAL ASIA (BCA)",
-      accountNumber: "3710335752",
-      accountHolder: "Steven Fo",
-    },
-    mandiri: {
-      bankName: "BANK MANDIRI",
-      accountNumber: "133-00-29381-11",
-      accountHolder: "Steven Fo",
-    },
-  });
+  } | null>(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [reloadKey, setReloadKey] = React.useState(0);
 
   const [copiedBank, setCopiedBank] = React.useState<string | null>(null);
   const [isUploading, setIsUploading] = React.useState(false);
@@ -102,6 +95,7 @@ export default function MemberInvoicePaymentPage() {
         const res = await fetch(`/api/member/invoices?id=${encodeURIComponent(invoiceId)}`);
         const json = await res.json();
 
+        if (isMounted) setLoadFailed(!json.success);
         if (isMounted && json.success) {
           if (json.data?.bankAccounts) {
             setBankAccounts(json.data.bankAccounts);
@@ -121,6 +115,7 @@ export default function MemberInvoicePaymentPage() {
         }
       } catch (err) {
         console.error("Error loading invoice:", err);
+        if (isMounted) setLoadFailed(true);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -131,7 +126,7 @@ export default function MemberInvoicePaymentPage() {
     return () => {
       isMounted = false;
     };
-  }, [invoiceId, setValue]);
+  }, [invoiceId, setValue, reloadKey]);
 
   React.useEffect(() => {
     if (member?.fullName) {
@@ -219,6 +214,10 @@ export default function MemberInvoicePaymentPage() {
         <p className="text-sm font-mono text-bone-muted">Memuat informasi tagihan invoice...</p>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <LoadError what="tagihan" onRetry={() => setReloadKey((k) => k + 1)} />;
   }
 
   if (!invoice) {
@@ -327,7 +326,7 @@ export default function MemberInvoicePaymentPage() {
               <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/5 pb-3 gap-2">
                   <div>
-                    <span className="text-[10px] uppercase text-bone-muted">Nama Kegiatan</span>
+                    <span className="text-xs uppercase text-bone-muted">Nama Kegiatan</span>
                     <h3 className="font-serif font-bold text-base text-bone mt-0.5">
                       {invoice.eventName}
                     </h3>
@@ -345,7 +344,7 @@ export default function MemberInvoicePaymentPage() {
                     </div>
                   </div>
                   <div className="sm:text-right">
-                    <span className="text-[10px] uppercase text-bone-muted">Total Tagihan</span>
+                    <span className="text-xs uppercase text-bone-muted">Total Tagihan</span>
                     <p className="font-mono font-bold text-xl text-muted-gold">
                       {formatRupiah(invoice.amount)}
                     </p>
@@ -420,7 +419,7 @@ export default function MemberInvoicePaymentPage() {
                           <p className="text-xs text-bone">
                             Pilih foto atau tangkapan layar bukti transfer m-banking / ATM
                           </p>
-                          <p className="text-[10px] text-bone-muted">
+                          <p className="text-xs text-bone-muted">
                             Format: JPG, PNG, WEBP (Maksimal 10MB)
                           </p>
                         </>
@@ -484,15 +483,22 @@ export default function MemberInvoicePaymentPage() {
                 </h3>
               </div>
 
+              {!bankAccounts && (
+                <p className="text-xs text-bone-muted">
+                  Nomor rekening belum bisa ditampilkan. Jangan transfer sebelum nomor muncul di sini.
+                </p>
+              )}
+              {bankAccounts && (
+                <>
               {/* Account 1: BCA */}
               <div className="rounded-lg bg-charcoal p-3.5 border border-white/5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase text-muted-gold font-mono">
+                  <span className="text-xs font-bold uppercase text-muted-gold font-mono">
                     {bankAccounts.bca.bankName}
                   </span>
                   <button
                     onClick={() => handleCopy("BCA", bankAccounts.bca.accountNumber)}
-                    className="text-[11px] text-bone-muted hover:text-muted-gold flex items-center gap-1 transition-colors"
+                    className="text-xs text-bone-muted hover:text-muted-gold flex items-center gap-1 transition-colors"
                   >
                     <Copy className="h-3 w-3" />
                     <span>{copiedBank === "BCA" ? "Tersalin!" : "Salin"}</span>
@@ -501,7 +507,7 @@ export default function MemberInvoicePaymentPage() {
                 <p className="font-mono font-bold text-lg text-bone">
                   {bankAccounts.bca.accountNumber}
                 </p>
-                <p className="text-[11px] text-bone-muted">
+                <p className="text-xs text-bone-muted">
                   a.n. {bankAccounts.bca.accountHolder}
                 </p>
               </div>
@@ -509,12 +515,12 @@ export default function MemberInvoicePaymentPage() {
               {/* Account 2: Mandiri */}
               <div className="rounded-lg bg-charcoal p-3.5 border border-white/5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase text-muted-gold font-mono">
+                  <span className="text-xs font-bold uppercase text-muted-gold font-mono">
                     {bankAccounts.mandiri.bankName}
                   </span>
                   <button
                     onClick={() => handleCopy("MANDIRI", bankAccounts.mandiri.accountNumber)}
-                    className="text-[11px] text-bone-muted hover:text-muted-gold flex items-center gap-1 transition-colors"
+                    className="text-xs text-bone-muted hover:text-muted-gold flex items-center gap-1 transition-colors"
                   >
                     <Copy className="h-3 w-3" />
                     <span>{copiedBank === "MANDIRI" ? "Tersalin!" : "Salin"}</span>
@@ -523,12 +529,15 @@ export default function MemberInvoicePaymentPage() {
                 <p className="font-mono font-bold text-lg text-bone">
                   {bankAccounts.mandiri.accountNumber}
                 </p>
-                <p className="text-[11px] text-bone-muted">
+                <p className="text-xs text-bone-muted">
                   a.n. {bankAccounts.mandiri.accountHolder}
                 </p>
               </div>
 
-              <div className="rounded-md bg-charcoal/60 p-3 text-[11px] text-bone-muted border border-white/5 space-y-1">
+                </>
+              )}
+
+              <div className="rounded-md bg-charcoal/60 p-3 text-xs text-bone-muted border border-white/5 space-y-1">
                 <p className="font-semibold text-bone">Instruksi Pembayaran:</p>
                 <ul className="list-disc pl-4 space-y-0.5">
                   <li>Lakukan transfer sesuai nominal tagihan yang tertera.</li>

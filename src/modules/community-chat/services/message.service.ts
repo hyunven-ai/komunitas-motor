@@ -1,3 +1,4 @@
+import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
 import { ChatMessage, ChatReactionGroup } from "../types/chat.types";
 import { AppRole } from "@/types/database";
@@ -154,7 +155,7 @@ export async function fetchMessagesByRoom(
     const { data: messages, error } = await query;
 
     if (error || !messages || messages.length === 0) {
-      return SAMPLE_MESSAGES[roomSlug] || SAMPLE_MESSAGES.general;
+      return IS_MOCK_MODE ? SAMPLE_MESSAGES[roomSlug] || SAMPLE_MESSAGES.general : [];
     }
 
     // Collect sender IDs to fetch profiles and roles in a single batch
@@ -214,6 +215,6 @@ export async function fetchMessagesByRoom(
     });
   } catch (err) {
     console.warn("[message.service] Using fallback sample messages:", err);
-    return SAMPLE_MESSAGES[roomSlug] || SAMPLE_MESSAGES.general;
+    return IS_MOCK_MODE ? SAMPLE_MESSAGES[roomSlug] || SAMPLE_MESSAGES.general : [];
   }
 }

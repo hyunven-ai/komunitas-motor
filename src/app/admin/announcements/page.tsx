@@ -177,7 +177,7 @@ export default function AdminAnnouncementsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/member">
             <Button variant="outline" size="sm" className="text-xs gap-1.5 shrink-0">
               <Eye className="h-3.5 w-3.5 text-muted-gold" />

@@ -341,16 +341,16 @@ export default function MemberTopicDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               {topic.isPinned && (
-                <Badge variant="gold" className="text-[10px] gap-1 py-0 px-2 font-bold">
+                <Badge variant="gold" className="text-xs gap-1 py-0 px-2 font-bold">
                   <Pin className="h-2.5 w-2.5" /> PINNED
                 </Badge>
               )}
               {topic.isLocked && (
-                <Badge variant="destructive" className="text-[10px] gap-1 py-0 px-2 font-bold">
+                <Badge variant="destructive" className="text-xs gap-1 py-0 px-2 font-bold">
                   <Lock className="h-2.5 w-2.5" /> LOCKED
                 </Badge>
               )}
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {topic.category}
               </Badge>
             </div>
@@ -378,14 +378,14 @@ export default function MemberTopicDetailPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-bone text-sm">{topic.author.name}</span>
-                <Badge variant="gold" className="text-[9px] py-0 px-1 font-mono">
+                <Badge variant="gold" className="text-xs py-0 px-1 font-mono">
                   {topic.author.memberNumber}
                 </Badge>
-                <Badge variant="outline" className="text-[9px] py-0 px-1 text-muted-gold border-muted-gold/30">
+                <Badge variant="outline" className="text-xs py-0 px-1 text-muted-gold border-muted-gold/30">
                   {topic.author.role}
                 </Badge>
               </div>
-              <p className="text-[11px] text-bone-muted mt-0.5">
+              <p className="text-xs text-bone-muted mt-0.5">
                 {topic.author.motorcycle} &bull; Diposting {formatRelativeTime(topic.createdAt)}
               </p>
             </div>
@@ -455,14 +455,14 @@ export default function MemberTopicDetailPage() {
                     <div className="flex flex-wrap items-center justify-between gap-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-xs text-bone">{reply.author}</span>
-                        <span className="text-[10px] font-mono text-muted-gold">
+                        <span className="text-xs font-mono text-muted-gold">
                           {reply.authorNumber}
                         </span>
-                        <span className="text-[10px] text-bone-muted">
+                        <span className="text-xs text-bone-muted">
                           &bull; {reply.motorcycle}
                         </span>
                       </div>
-                      <span className="text-[10px] text-bone-muted">
+                      <span className="text-xs text-bone-muted">
                         {formatRelativeTime(reply.createdAt)}
                       </span>
                     </div>
@@ -474,7 +474,7 @@ export default function MemberTopicDetailPage() {
                     <div className="flex items-center justify-between pt-1">
                       <button
                         onClick={() => togglePostLike(reply.id)}
-                        className={`text-[11px] flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition-all ${
+                        className={`text-xs flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition-all ${
                           isLiked
                             ? "bg-red-950/50 border-red-500/30 text-red-300 font-bold"
                             : "bg-charcoal/60 border-white/5 text-bone-muted hover:text-red-300 hover:border-red-400/30"
@@ -499,7 +499,7 @@ export default function MemberTopicDetailPage() {
             <Lock className="h-4 w-4" />
             <span>Topik Telah Dikunci oleh Moderator</span>
           </p>
-          <p className="text-[11px] text-bone-muted">
+          <p className="text-xs text-bone-muted">
             Diskusi ini telah ditutup dan tidak dapat menerima balasan tambahan.
           </p>
         </Card>
@@ -509,7 +509,7 @@ export default function MemberTopicDetailPage() {
             <h4 className="font-serif font-bold text-xs uppercase tracking-wider text-bone">
               Tulis Tanggapan Anda
             </h4>
-            <span className="text-[10px] text-bone-muted">
+            <span className="text-xs text-bone-muted">
               Menanggapi sebagai: <strong className="text-muted-gold">{member?.fullName}</strong>
             </span>
           </div>
@@ -574,7 +574,7 @@ export default function MemberTopicDetailPage() {
               <div className="p-4 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-center space-y-2">
                 <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
                 <p className="text-xs font-bold text-bone">Laporan Berhasil Terkirim</p>
-                <p className="text-[11px] text-bone-muted">
+                <p className="text-xs text-bone-muted">
                   Tim moderator akan meninjau postingan ini secepatnya.
                 </p>
               </div>

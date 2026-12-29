@@ -17,6 +17,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { LoadError } from "@/components/ui/notice";
 import { formatRupiah } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
@@ -76,6 +77,7 @@ function formatDateRange(start?: string, end?: string): string {
 export default function MemberEventsPage() {
   const [events, setEvents] = React.useState<MemberEventItem[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [registeringId, setRegisteringId] = React.useState<string | null>(null);
   const [confirmEvent, setConfirmEvent] = React.useState<MemberEventItem | null>(null);
   const [notes, setNotes] = React.useState<string>("");
@@ -101,9 +103,13 @@ export default function MemberEventsPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setEvents(json.data);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
       }
     } catch (err) {
       console.error("Gagal memuat event:", err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -197,6 +203,8 @@ export default function MemberEventsPage() {
           <Loader2 className="h-8 w-8 text-muted-gold animate-spin" />
           <p className="text-xs text-bone-muted">Memuat agenda touring terbaru dari server...</p>
         </div>
+      ) : loadFailed ? (
+        <LoadError what="agenda event" onRetry={fetchEvents} />
       ) : events.length === 0 ? (
         <Card className="border-white/10 bg-asphalt/40 p-12 text-center space-y-3">
           <Calendar className="h-10 w-10 text-bone-muted mx-auto opacity-40" />
@@ -227,7 +235,7 @@ export default function MemberEventsPage() {
                         {event.isRegistered ? (
                           event.fee === 0 || event.invoiceStatus === "paid" ? (
                             <>
-                              <Badge variant="gold" className="text-[10px]">
+                              <Badge variant="gold" className="text-xs">
                                 {event.fee === 0 ? "TERDAFTAR (GRATIS)" : "TERDAFTAR & LUNAS"}
                               </Badge>
                               {event.invoiceNumber && (
@@ -240,7 +248,7 @@ export default function MemberEventsPage() {
                             <>
                               <Badge
                                 variant="outline"
-                                className="text-[10px] text-amber-400 border-amber-500/40 bg-amber-950/20"
+                                className="text-xs text-amber-400 border-amber-500/40 bg-amber-950/20"
                               >
                                 MENUNGGU VERIFIKASI PEMBAYARAN
                               </Badge>
@@ -254,7 +262,7 @@ export default function MemberEventsPage() {
                             <>
                               <Badge
                                 variant="destructive"
-                                className="text-[10px] bg-red-950/60 text-red-300 border-red-500/30"
+                                className="text-xs bg-red-950/60 text-red-300 border-red-500/30"
                               >
                                 BELUM DIBAYAR
                               </Badge>
@@ -266,15 +274,15 @@ export default function MemberEventsPage() {
                             </>
                           )
                         ) : event.isPastDeadline ? (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-xs">
                             PENDAFTARAN DITUTUP
                           </Badge>
                         ) : event.isFull ? (
-                          <Badge variant="destructive" className="text-[10px]">
+                          <Badge variant="destructive" className="text-xs">
                             KUOTA PENUH
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="text-[10px] text-emerald-400 border-emerald-500/30">
+                          <Badge variant="secondary" className="text-xs text-emerald-400 border-emerald-500/30">
                             PENDAFTARAN DIBUKA
                           </Badge>
                         )}
@@ -396,7 +404,7 @@ export default function MemberEventsPage() {
             </div>
 
             {confirmEvent.fee > 0 && (
-              <p className="text-[11px] text-bone-muted leading-relaxed">
+              <p className="text-xs text-bone-muted leading-relaxed">
                 Catatan: Setelah konfirmasi pendaftaran, sistem akan otomatis menerbitkan invoice tagihan yang dapat dibayar melalui menu <strong>Invoice & Iuran</strong>.
               </p>
             )}
