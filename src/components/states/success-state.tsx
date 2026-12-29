@@ -127,7 +127,7 @@ export function SuccessState({
         </div>
 
         <div className="space-y-1.5 max-w-lg">
-          <span className="text-[11px] font-mono tracking-widest uppercase text-emerald-400 font-bold">
+          <span className="text-xs font-mono tracking-widest uppercase text-emerald-400 font-bold">
             STATUS: RESMI TERVERIFIKASI & TERKIRIM
           </span>
           <h2 className="text-2xl sm:text-3xl font-display font-bold uppercase tracking-tight text-bone">
@@ -141,7 +141,7 @@ export function SuccessState({
         {/* Reference Badge with Copy */}
         {referenceId && (
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-charcoal border border-white/10 shadow-inner">
-            <span className="text-[10px] font-mono text-bone-muted uppercase tracking-wider">
+            <span className="text-xs font-mono text-bone-muted uppercase tracking-wider">
               No. Registrasi:
             </span>
             <code className="text-xs font-mono font-bold text-muted-gold tracking-wide">
@@ -173,7 +173,7 @@ export function SuccessState({
           {reassuranceMessage}
         </p>
         {dispatchedTo && (
-          <div className="flex items-center gap-2 pt-2 border-t border-white/5 text-[11px] font-mono text-bone-muted">
+          <div className="flex items-center gap-2 pt-2 border-t border-white/5 text-xs font-mono text-bone-muted">
             <Clock className="h-3.5 w-3.5 text-muted-gold shrink-0" />
             <span>
               Bukti registrasi otomatis diteruskan ke:{" "}
@@ -190,7 +190,7 @@ export function SuccessState({
             <Sparkles className="h-4 w-4" />
             <span>Langkah Selanjutnya (Next Steps):</span>
           </div>
-          <span className="text-[10px] font-mono text-bone-muted">
+          <span className="text-xs font-mono text-bone-muted">
             Alur Proses Komunitas
           </span>
         </div>
@@ -209,7 +209,7 @@ export function SuccessState({
                       {step.stepNumber}
                     </span>
                     {step.timeframe && (
-                      <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                      <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
                         {step.timeframe}
                       </span>
                     )}

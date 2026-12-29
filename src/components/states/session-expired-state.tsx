@@ -177,7 +177,7 @@ export function SessionExpiredModal({
             <Lock className="h-7 w-7" />
           </div>
 
-          <span className="text-[10px] font-mono tracking-widest uppercase text-muted-gold font-bold">
+          <span className="text-xs font-mono tracking-widest uppercase text-muted-gold font-bold">
             SESI KEAMANAN BERAKHIR
           </span>
           <h3 className="text-xl sm:text-2xl font-display font-bold uppercase tracking-tight text-bone">
@@ -195,7 +195,7 @@ export function SessionExpiredModal({
               <ShieldCheck className="h-4 w-4" />
               <span>Semua Pekerjaan Telah Diamankan</span>
             </div>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+            <span className="px-2 py-0.5 rounded text-xs font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
               Draft Secured
             </span>
           </div>
@@ -204,7 +204,7 @@ export function SessionExpiredModal({
             Data isian pada <strong>&ldquo;{formTitle}&rdquo;</strong> telah berhasil disimpan secara lokal sebelum sesi ditutup. Anda tidak akan kehilangan ketikan Anda.
           </p>
 
-          <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[11px] font-mono text-bone-muted">
+          <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs font-mono text-bone-muted">
             <span className="flex items-center gap-1">
               <Clock className="h-3 w-3 text-muted-gold" />
               Tersimpan: {savedTime || "Baru saja"}

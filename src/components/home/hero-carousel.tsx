@@ -8,8 +8,6 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { HeroSlide, DEFAULT_HERO_SLIDES } from "@/features/sliders/types";
 
@@ -32,7 +30,6 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   }, [slides]);
 
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const [isAudioActive, setIsAudioActive] = React.useState(false);
   const [isPaused, setIsPaused] = React.useState(false);
   const isPausedRef = React.useRef(false);
   isPausedRef.current = isPaused;
@@ -214,7 +211,9 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       const detailsInactive = detailsEvenRef.current ? "#tc-details-odd" : "#tc-details-even";
 
       const [active, ...rest] = order;
-      const prv = direction === 1 ? rest[rest.length - 1] : active;
+      // The slide being left: at the back of the queue after Next, at its front after Previous
+      const prvSlot = direction === 1 ? rest.length - 1 : 0;
+      const prv = rest[prvSlot];
       const incomingSlideData = activeSlides[active];
 
       const activeDetailsEl = container.querySelector(detailsActive) as HTMLElement | null;
@@ -307,9 +306,11 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             // Lock to 100% full bleed fill
             gsap.set(activeCard, { width: "100%", height: "100%" });
 
-            // Reset previously active card to the end of the preview stack
-            const xNew = config.offsetLeft + (rest.length - 1) * (config.cardWidth + config.gap);
+            // Return the previously active card to its slot in the preview stack
+            const xNew = config.offsetLeft + prvSlot * (config.cardWidth + config.gap);
             if (prvCard) {
+              // The zoom-out outlasts this callback and would otherwise leave the card at 1.35x
+              gsap.killTweensOf(prvCard);
               gsap.set(prvCard, {
                 x: xNew,
                 y: config.offsetTop,
@@ -336,7 +337,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
             const prvItem = getSlideItem(prv);
             if (prvItem) {
-              gsap.set(prvItem, { x: rest.length * 40 });
+              gsap.set(prvItem, { x: (prvSlot + 1) * 40 });
             }
 
             isAnimatingRef.current = false;
@@ -389,12 +390,17 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       });
     };
 
-    // Card click: advance until target card is opened
+    // Card click: open the clicked card by moving it to the front of the queue
     const handleCardClick = (targetIndex: number) => {
       if (isAnimatingRef.current) return;
       const currentActive = orderRef.current[0];
       if (currentActive === targetIndex) return;
 
+      orderRef.current = [
+        currentActive,
+        targetIndex,
+        ...orderRef.current.slice(1).filter((i) => i !== targetIndex),
+      ];
       step(1);
     };
 
@@ -508,7 +514,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             className="absolute left-0 top-0 pl-4 pr-3 pointer-events-auto cursor-pointer z-30 select-none opacity-0"
           >
             <div className="w-6 h-1 rounded-full bg-red-500 mb-2" />
-            <div className="text-[10px] font-mono uppercase tracking-wider text-neutral-300 truncate max-w-[170px]">
+            <div className="text-xs font-mono uppercase tracking-wider text-neutral-300 truncate max-w-[170px]">
               {slide.location}
             </div>
             <div className="text-sm font-display font-black text-white leading-tight uppercase line-clamp-2 drop-shadow-md">
@@ -568,34 +574,13 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
               {/* Action Row */}
               <div className="tc-cta flex items-center gap-4 pt-2 sm:pt-4">
-                {/* Sound / Ambient Toggle Button */}
-                <button
-                  onClick={() => setIsAudioActive(!isAudioActive)}
-                  className={`h-11 w-11 rounded-full border flex items-center justify-center transition-all duration-300 backdrop-blur-md ${
-                    isAudioActive
-                      ? "border-amber-400/80 bg-amber-500/20 text-amber-300 shadow-[0_0_15px_rgba(251,191,36,0.3)]"
-                      : "border-white/20 bg-black/40 text-neutral-400 hover:text-white hover:border-white/40"
-                  }`}
-                  title={isAudioActive ? "Matikan Efek Suara" : "Aktifkan Efek Suara"}
-                  aria-label="Sound Toggle"
-                >
-                  {isAudioActive ? (
-                    <div className="flex items-center gap-0.5">
-                      <span className="w-0.5 h-3 bg-amber-400 animate-pulse" />
-                      <span className="w-0.5 h-4 bg-amber-300 animate-pulse delay-75" />
-                      <span className="w-0.5 h-2 bg-amber-400 animate-pulse delay-150" />
-                    </div>
-                  ) : (
-                    <VolumeX className="h-4 w-4" />
-                  )}
-                </button>
-
                 {/* Discover Location Glowing Pill Button */}
-                <Link href="/events">
-                  <button className="relative group px-6 py-3 rounded-full border border-white/25 hover:border-red-500 bg-white/5 hover:bg-red-600/20 backdrop-blur-md text-white text-xs font-display font-bold uppercase tracking-wider shadow-lg flex items-center gap-2.5 transition-all duration-300 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)] active:scale-95">
-                    <span>Lihat Agenda Touring</span>
-                    <ArrowRight className="h-4 w-4 text-red-400 group-hover:translate-x-1 transition-transform" />
-                  </button>
+                <Link
+                  href="/events"
+                  className="relative group px-6 min-h-11 py-3 rounded-full border border-white/25 hover:border-red-500 bg-white/5 hover:bg-red-600/20 backdrop-blur-md text-white text-xs font-display font-bold uppercase tracking-wider shadow-lg flex items-center gap-2.5 transition-all duration-300 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)] active:scale-95"
+                >
+                  <span>Lihat Agenda Touring</span>
+                  <ArrowRight className="h-4 w-4 text-red-400 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
             </div>
@@ -610,16 +595,16 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrev}
-              className="h-9 w-9 rounded-full border border-white/20 bg-black/50 hover:bg-red-600/30 hover:border-red-500 text-neutral-300 hover:text-white flex items-center justify-center transition-all duration-300 active:scale-95 shadow-md"
-              aria-label="Previous Slide"
+              className="h-11 w-11 rounded-full border border-white/20 bg-black/50 hover:bg-red-600/30 hover:border-red-500 text-neutral-300 hover:text-white flex items-center justify-center transition-all duration-300 active:scale-95 shadow-md"
+              aria-label="Slide sebelumnya"
               title="Slide Sebelumnya"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
               onClick={handleNext}
-              className="h-9 w-9 rounded-full border border-white/20 bg-black/50 hover:bg-red-600/30 hover:border-red-500 text-neutral-300 hover:text-white flex items-center justify-center transition-all duration-300 active:scale-95 shadow-md"
-              aria-label="Next Slide"
+              className="h-11 w-11 rounded-full border border-white/20 bg-black/50 hover:bg-red-600/30 hover:border-red-500 text-neutral-300 hover:text-white flex items-center justify-center transition-all duration-300 active:scale-95 shadow-md"
+              aria-label="Slide berikutnya"
               title="Slide Berikutnya"
             >
               <ChevronRight className="h-4 w-4" />

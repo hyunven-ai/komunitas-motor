@@ -105,6 +105,10 @@ export default function JoinPage() {
     },
   });
 
+  // Connects a field to its inline error for screen readers
+  const errorProps = (name: keyof MembershipApplicationInput) =>
+    errors[name] ? { "aria-invalid": true, "aria-describedby": `${name}-error` } : {};
+
   const formValues = watch();
   const { lastSaved, clearDraft } = useDraftAutoSave(
     "membership_join_form",
@@ -317,7 +321,7 @@ export default function JoinPage() {
                 </Button>
               </div>
 
-              <div className="pt-2 text-[11px] font-mono text-bone-muted/80 flex items-center justify-center gap-2">
+              <div className="pt-2 text-xs font-mono text-bone-muted/80 flex items-center justify-center gap-2">
                 <span>Hotline Admin:</span>
                 <strong className="text-emerald-400 font-bold">+{adminWhatsAppNumber}</strong>
                 <span>• Pesan sudah menyertakan link review instan untuk dewan pengurus</span>
@@ -335,7 +339,7 @@ export default function JoinPage() {
         {/* Header */}
         <div className="text-center space-y-3 mb-10">
           <Badge variant="default">Rekrutmen Anggota Baru</Badge>
-          <h1 className="text-3xl sm:text-4xl font-serif font-black uppercase text-bone">
+          <h1 className="text-3xl sm:text-4xl font-display font-black uppercase text-bone">
             Formulir Pendaftaran Calon Member
           </h1>
           <p className="text-sm text-bone-muted max-w-xl mx-auto">
@@ -352,14 +356,14 @@ export default function JoinPage() {
                 <strong className="text-emerald-300">Draf Formulir Diamankan:</strong> Isian Anda tersimpan otomatis di perangkat.
               </span>
             </div>
-            <span className="text-[11px] text-bone-muted/70">
+            <span className="text-xs text-bone-muted/70">
               Pukul: {new Date(lastSaved.savedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
             </span>
           </div>
         )}
 
         {errorMessage && (
-          <div className="mb-6 flex items-center gap-3 rounded-lg border border-red-500/40 bg-red-950/60 p-4 text-sm text-red-200">
+          <div role="alert" className="mb-6 flex items-center gap-3 rounded-lg border border-red-500/40 bg-red-950/60 p-4 text-sm text-red-200">
             <AlertCircle className="h-5 w-5 shrink-0 text-red-400" />
             <span>{errorMessage}</span>
           </div>
@@ -387,6 +391,8 @@ export default function JoinPage() {
                 >
                   <Input
                     id="fullName"
+                    autoComplete="name"
+                    {...errorProps("fullName")}
                     placeholder="Contoh: Bambang Pamungkas"
                     {...register("fullName")}
                   />
@@ -399,16 +405,20 @@ export default function JoinPage() {
                   required
                   fieldName="username"
                   error={errors.username}
-                  hint="Opsi login alternatif tanpa email"
+                  hint="Untuk login tanpa email"
                 >
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-xs font-mono text-muted-gold font-bold select-none">
+                    <span className="absolute left-3 inset-y-0 flex items-center text-sm font-mono text-muted-gold font-bold select-none">
                       @
                     </span>
                     <Input
                       id="username"
-                      placeholder="biker_borneo (3-30 karakter huruf, angka, underscore)"
-                      className="pl-8 text-xs font-mono"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      {...errorProps("username")}
+                      placeholder="Contoh: biker_borneo"
+                      className="pl-8 font-mono"
                       {...register("username")}
                     />
                   </div>
@@ -424,6 +434,8 @@ export default function JoinPage() {
                 >
                   <Input
                     id="email"
+                    autoComplete="email"
+                    {...errorProps("email")}
                     type="email"
                     placeholder="nama@domain.com"
                     {...register("email")}
@@ -440,6 +452,9 @@ export default function JoinPage() {
                 >
                   <Input
                     id="phoneNumber"
+                    type="tel"
+                    autoComplete="tel"
+                    {...errorProps("phoneNumber")}
                     placeholder="081234567890"
                     {...register("phoneNumber")}
                   />
@@ -455,7 +470,9 @@ export default function JoinPage() {
                 >
                   <Input
                     id="city"
-                    placeholder="Contoh: Jakarta Selatan / Bogor / Bandung"
+                    autoComplete="address-level2"
+                    {...errorProps("city")}
+                    placeholder="Contoh: Pontianak"
                     {...register("city")}
                   />
                 </ValidatedField>
@@ -484,6 +501,8 @@ export default function JoinPage() {
                 >
                   <Input
                     id="motorcycleModel"
+                    autoComplete="off"
+                    {...errorProps("motorcycleModel")}
                     placeholder="Contoh: Kawasaki Versys 650 / Honda CB500X"
                     {...register("motorcycleModel")}
                   />
@@ -499,6 +518,8 @@ export default function JoinPage() {
                 >
                   <Input
                     id="motorcycleYear"
+                    inputMode="numeric"
+                    {...errorProps("motorcycleYear")}
                     type="number"
                     {...register("motorcycleYear", { valueAsNumber: true })}
                   />
@@ -514,7 +535,10 @@ export default function JoinPage() {
                 >
                   <Input
                     id="motorcyclePlate"
-                    placeholder="Contoh: B 3456 KBR"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    {...errorProps("motorcyclePlate")}
+                    placeholder="Contoh: KB 3456 XY"
                     {...register("motorcyclePlate")}
                   />
                 </ValidatedField>
@@ -545,6 +569,8 @@ export default function JoinPage() {
                 >
                   <Input
                     id="emergencyContactName"
+                    autoComplete="off"
+                    {...errorProps("emergencyContactName")}
                     placeholder="Nama kerabat terdekat"
                     {...register("emergencyContactName")}
                   />
@@ -560,6 +586,9 @@ export default function JoinPage() {
                 >
                   <Input
                     id="emergencyContactPhone"
+                    type="tel"
+                    autoComplete="off"
+                    {...errorProps("emergencyContactPhone")}
                     placeholder="0812XXXXXXXX"
                     {...register("emergencyContactPhone")}
                   />
@@ -584,6 +613,7 @@ export default function JoinPage() {
               >
                 <Textarea
                   id="reasonToJoin"
+                  {...errorProps("reasonToJoin")}
                   rows={4}
                   placeholder="Ceritakan pengalaman riding atau harapan Anda bergabung dalam keluarga Brotherhood (opsional)..."
                   {...register("reasonToJoin")}
@@ -609,7 +639,7 @@ export default function JoinPage() {
                 <Send className="h-3.5 w-3.5" />
                 Teruskan Data Pendaftaran ke WhatsApp Admin untuk Di-Approve
               </span>
-              <span className="text-bone-muted block text-[11px] leading-relaxed font-sans">
+              <span className="text-bone-muted block text-xs leading-relaxed font-sans">
                 Setelah formulir dikirim, sistem otomatis membuka chat WhatsApp Admin dengan format data pendaftaran lengkap beserta tautan approval dewan pengurus.
               </span>
             </label>

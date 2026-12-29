@@ -110,7 +110,7 @@ export default async function VerifyCardPage({
           priority
           className="h-14 sm:h-16 w-auto object-contain drop-shadow-[0_2px_14px_rgba(239,68,68,0.35)]"
         />
-        <p className="text-[10px] tracking-wider text-red-400 font-mono uppercase mt-1.5 font-semibold">
+        <p className="text-xs tracking-wider text-red-400 font-mono uppercase mt-1.5 font-semibold">
           Sistem Verifikasi KTA Resmi
         </p>
       </div>
@@ -125,7 +125,7 @@ export default async function VerifyCardPage({
               <Badge variant="gold" className="text-xs font-mono font-bold tracking-wider">
                 ANGGOTA RESMI & TERVERIFIKASI
               </Badge>
-              <CardTitle className="text-xl font-serif font-black uppercase text-bone">
+              <CardTitle className="text-xl font-display font-black uppercase text-bone">
                 KTA Sah Terdaftar
               </CardTitle>
             </div>
@@ -137,7 +137,7 @@ export default async function VerifyCardPage({
               <Badge variant="destructive" className="text-xs">
                 TIDAK TERDAFTAR
               </Badge>
-              <CardTitle className="text-xl font-serif font-black uppercase text-bone">
+              <CardTitle className="text-xl font-display font-black uppercase text-bone">
                 Token Tidak Valid
               </CardTitle>
             </div>
@@ -164,7 +164,7 @@ export default async function VerifyCardPage({
               <div className="rounded-lg bg-charcoal p-4 border border-white/5 space-y-3">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
                   <span className="text-xs text-bone-muted uppercase">Nama Anggota</span>
-                  <span className="text-sm font-serif font-bold text-bone uppercase">{fullName}</span>
+                  <span className="text-sm font-display font-bold text-bone uppercase">{fullName}</span>
                 </div>
 
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
@@ -200,13 +200,13 @@ export default async function VerifyCardPage({
                 </div>
               </div>
 
-              <div className="text-[11px] text-bone-muted leading-relaxed text-center">
-                Verifikasi real-time langsung dari server database Brotherhood Motorcycle Community. Keaslian identitas anggota terjamin.
+              <div className="text-xs text-bone-muted leading-relaxed text-center">
+                Data ini diambil langsung dari catatan keanggotaan resmi Brotherhood Motorcycle Community saat halaman dibuka.
               </div>
             </div>
           ) : (
             <p className="text-xs text-bone-muted text-center py-4 leading-relaxed">
-              Kode QR atau tautan verifikasi ini tidak cocok dengan data keanggotaan aktif yang sah di database Brotherhood. Waspada terhadap potensi pemalsuan kartu atau keanggotaan.
+              Kode QR atau tautan verifikasi ini tidak cocok dengan data keanggotaan aktif yang sah di Brotherhood. Waspada terhadap potensi pemalsuan kartu atau keanggotaan.
             </p>
           )}
         </CardContent>

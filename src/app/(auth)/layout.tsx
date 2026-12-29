@@ -21,7 +21,7 @@ export default function AuthLayout({
           priority
           className="h-14 sm:h-16 w-auto object-contain transition-transform group-hover:scale-105 drop-shadow-[0_2px_14px_rgba(239,68,68,0.35)]"
         />
-        <span className="text-[10px] tracking-widest text-red-400 font-mono uppercase font-semibold">
+        <span className="text-xs tracking-widest text-red-400 font-mono uppercase font-semibold">
           Community Portal
         </span>
       </Link>
@@ -30,7 +30,7 @@ export default function AuthLayout({
 
       {/* Footer Back Link */}
       <p className="mt-6 text-center text-xs text-slate-400 relative z-10">
-        <Link href="/" className="text-slate-400 hover:text-white transition-colors">
+        <Link href="/" className="inline-flex min-h-11 items-center text-slate-400 hover:text-white transition-colors">
           &larr; Kembali ke Website Publik
         </Link>
       </p>

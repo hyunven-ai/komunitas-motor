@@ -10,7 +10,10 @@ export interface NewsArticleItem {
   content: string;
   coverImageUrl?: string;
   status: "published" | "draft";
+  /** Formatted for display (id-ID), not parseable as a date */
   publishedAt: string;
+  /** Raw timestamp for sitemap, RSS and structured data */
+  publishedAtIso?: string;
   createdAt: string;
   views: number;
 }
@@ -147,6 +150,7 @@ export async function fetchNewsArticlesList(
           "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=80",
         status: (row.status as "published" | "draft") || "published",
         publishedAt: formattedDate,
+        publishedAtIso: pubDate || undefined,
         createdAt: row.created_at,
         views: Math.floor(Math.random() * 200) + 150,
       };
@@ -203,6 +207,7 @@ export async function fetchNewsArticleBySlug(
         "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=80",
       status: (row.status as "published" | "draft") || "published",
       publishedAt: formattedDate,
+      publishedAtIso: pubDate || undefined,
       createdAt: row.created_at,
       views: 320,
     };

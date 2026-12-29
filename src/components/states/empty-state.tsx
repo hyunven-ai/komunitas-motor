@@ -82,7 +82,7 @@ export function EmptyState({
 
         {/* Text Group: Title and "Why it is empty" */}
         <div className="space-y-2 text-center">
-          <span className="text-[11px] font-mono tracking-widest uppercase text-muted-gold font-bold">
+          <span className="text-xs font-mono tracking-widest uppercase text-muted-gold font-bold">
             Status: Kosong / Nihil
           </span>
           <h3 className="text-xl sm:text-2xl font-display font-bold uppercase tracking-tight text-bone">

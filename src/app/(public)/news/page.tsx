@@ -20,7 +20,7 @@ export default async function PublicNewsPage() {
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="max-w-3xl space-y-4">
           <Badge variant="gold">KABAR & RILIS RESMI</Badge>
-          <h1 className="text-4xl sm:text-5xl font-serif font-black uppercase text-bone tracking-tight">
+          <h1 className="text-4xl sm:text-5xl font-display font-black uppercase text-bone tracking-tight">
             Berita & Pengumuman Komunitas
           </h1>
           <p className="text-lg text-bone-muted leading-relaxed">
@@ -60,13 +60,13 @@ export default async function PublicNewsPage() {
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-charcoal via-asphalt to-charcoal text-bone-muted/40">
                         <ImageIcon className="h-10 w-10 mb-2 stroke-[1.5] text-muted-gold/60" />
-                        <span className="text-[10px] font-mono uppercase tracking-wider">Brotherhood News</span>
+                        <span className="text-xs font-mono uppercase tracking-wider">Brotherhood News</span>
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-asphalt via-transparent to-black/30" />
                     <Badge
                       variant="gold"
-                      className="absolute top-3 left-3 text-[10px] font-mono shadow-md backdrop-blur-sm"
+                      className="absolute top-3 left-3 text-xs font-mono shadow-md backdrop-blur-sm"
                     >
                       {article.category || "Ekspedisi & Touring"}
                     </Badge>
@@ -79,14 +79,14 @@ export default async function PublicNewsPage() {
                           <Calendar className="h-3.5 w-3.5 text-muted-gold" />
                           {article.publishedAt}
                         </span>
-                        <span className="flex items-center gap-1 text-[11px]">
+                        <span className="flex items-center gap-1 text-xs">
                           <Clock className="h-3 w-3" />
                           {readMinutes} mnt baca
                         </span>
                       </div>
 
                       <Link href={`/news/${article.slug}`}>
-                        <h3 className="text-xl font-serif font-bold text-bone leading-snug group-hover:text-amber-400 transition-colors line-clamp-2">
+                        <h3 className="text-xl font-display font-bold text-bone leading-snug group-hover:text-amber-400 transition-colors line-clamp-2">
                           {article.title}
                         </h3>
                       </Link>

@@ -72,7 +72,7 @@ export function PermissionDeniedState({
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 font-mono text-[10px] uppercase font-bold tracking-wider">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 font-mono text-xs uppercase font-bold tracking-wider">
             <ShieldAlert className="h-3.5 w-3.5" />
             <span>KODE 403: HAK AKSES DIBATASI</span>
           </div>
@@ -107,7 +107,7 @@ export function PermissionDeniedState({
 
         {/* GIVE A WAY BACK */}
         <div className="w-full pt-4 space-y-3">
-          <span className="text-[10px] font-mono uppercase tracking-widest text-bone-muted block">
+          <span className="text-xs font-mono uppercase tracking-widest text-bone-muted block">
             Jalur Navigasi Kembali Aman:
           </span>
 

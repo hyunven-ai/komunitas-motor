@@ -193,7 +193,7 @@ export default async function PublicEventDetailPage({
         <div>
           <Link
             href="/events"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-bone-muted hover:text-muted-gold transition-colors"
+            className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-bone-muted hover:text-muted-gold transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Kembali ke Kalender Event</span>
@@ -225,7 +225,7 @@ export default async function PublicEventDetailPage({
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-serif font-black uppercase text-bone leading-tight">
+            <h1 className="text-3xl sm:text-5xl font-display font-black uppercase text-bone leading-tight">
               {event.title}
             </h1>
 
@@ -237,7 +237,7 @@ export default async function PublicEventDetailPage({
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-muted-gold" />
                 <div>
-                  <p className="text-[10px] uppercase">Waktu Pelaksanaan</p>
+                  <p className="text-xs uppercase">Waktu Pelaksanaan</p>
                   <p className="font-bold text-bone">
                     {event.startDate === event.endDate ? event.startDate : `${event.startDate} - ${event.endDate}`}
                   </p>
@@ -247,7 +247,7 @@ export default async function PublicEventDetailPage({
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-muted-gold" />
                 <div>
-                  <p className="text-[10px] uppercase">Batas Pendaftaran</p>
+                  <p className="text-xs uppercase">Batas Pendaftaran</p>
                   <p className="font-bold text-bone">
                     {isPast ? (
                       <span>Pendaftaran Ditutup</span>
@@ -263,7 +263,7 @@ export default async function PublicEventDetailPage({
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-muted-gold" />
                 <div>
-                  <p className="text-[10px] uppercase">Titik Kumpul Start</p>
+                  <p className="text-xs uppercase">Titik Kumpul Start</p>
                   <p className="font-bold text-bone truncate">{event.locationName}</p>
                 </div>
               </div>
@@ -290,7 +290,7 @@ export default async function PublicEventDetailPage({
                       <span className="text-xs font-mono font-bold text-muted-gold uppercase">
                         {step.time}
                       </span>
-                      <h4 className="text-sm font-bold text-bone font-serif">
+                      <h4 className="text-sm font-bold text-bone font-display">
                         {step.title}
                       </h4>
                       <p className="text-xs text-bone-muted leading-relaxed">
@@ -339,7 +339,7 @@ export default async function PublicEventDetailPage({
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-bone-muted italic pt-3 border-t border-white/5">
+                <p className="text-xs text-bone-muted italic pt-3 border-t border-white/5">
                   Catatan: Safety Officer berhak membatalkan keikutsertaan rider yang tidak memenuhi kelengkapan keselamatan di lokasi titik kumpul demi keselamatan bersama.
                 </p>
               </CardContent>
@@ -350,13 +350,13 @@ export default async function PublicEventDetailPage({
           <div className="space-y-6">
             <Card className="border-muted-gold/40 bg-asphalt/80 p-6 space-y-6 sticky top-24 shadow-2xl">
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-bone-muted">
+                <span className="text-xs uppercase tracking-wider text-bone-muted">
                   Biaya Kontribusi Event
                 </span>
                 <p className="text-3xl font-mono font-bold text-muted-gold mt-1">
                   {event.fee === 0 ? "GRATIS" : formatRupiah(event.fee)}
                 </p>
-                <p className="text-[11px] text-bone-muted">
+                <p className="text-xs text-bone-muted">
                   {event.fee === 0 ? "Khusus anggota terverifikasi" : "Per rider (All-in fasilitas)"}
                 </p>
               </div>
@@ -376,7 +376,7 @@ export default async function PublicEventDetailPage({
                   />
                 </div>
                 {!isPast && (
-                  <p className="text-[11px] text-emerald-400 font-medium">
+                  <p className="text-xs text-emerald-400 font-medium">
                     Tersisa {remainingQuota} slot sebelum kuota rombongan ditutup.
                   </p>
                 )}
@@ -412,13 +412,13 @@ export default async function PublicEventDetailPage({
                 </Link>
               </div>
 
-              <div className="rounded-lg bg-charcoal/80 p-3 text-[11px] text-bone-muted border border-white/5 space-y-1">
+              <div className="rounded-lg bg-charcoal/80 p-3 text-xs text-bone-muted border border-white/5 space-y-1">
                 <p className="font-semibold text-bone flex items-center gap-1.5">
                   <Shield className="h-3.5 w-3.5 text-muted-gold" />
                   <span>Jaminan Integritas Kuota</span>
                 </p>
                 <p>
-                  Sistem Brotherhood menggunakan *atomic row locking* di database PostgreSQL untuk menjamin tidak ada kelebihan kuota meskipun ratusan anggota mendaftar bersamaan.
+                  Setiap pendaftaran langsung mengurangi sisa kuota, sehingga jumlah peserta tidak akan melebihi batas meskipun banyak anggota mendaftar bersamaan.
                 </p>
               </div>
             </Card>
@@ -433,7 +433,7 @@ export default async function PublicEventDetailPage({
                       Didukung Mitra Resmi
                     </h4>
                   </div>
-                  <Badge className="bg-red-500/20 text-red-300 border-red-500/30 text-[9px] font-mono">
+                  <Badge className="bg-red-500/20 text-red-300 border-red-500/30 text-xs font-mono">
                     EVENT SPONSOR
                   </Badge>
                 </div>
@@ -456,17 +456,17 @@ export default async function PublicEventDetailPage({
                           loading="lazy"
                         />
                       </div>
-                      <span className="text-[11px] font-display font-bold text-slate-200 group-hover:text-red-300 truncate w-full">
+                      <span className="text-xs font-display font-bold text-slate-200 group-hover:text-red-300 truncate w-full">
                         {sp.name}
                       </span>
-                      <span className="text-[9px] font-mono text-emerald-400 truncate w-full mt-0.5">
+                      <span className="text-xs font-mono text-emerald-400 truncate w-full mt-0.5">
                         {sp.memberPerk?.discountText || "Mitra Touring"}
                       </span>
                     </a>
                   ))}
                 </div>
 
-                <p className="text-[10px] text-slate-400 font-sans leading-relaxed border-t border-white/5 pt-2">
+                <p className="text-xs text-slate-400 font-sans leading-relaxed border-t border-white/5 pt-2">
                   Tunjukkan KTA Digital Anda di lokasi check point touring untuk klaim diskon & fasilitas khusus peserta.
                 </p>
               </div>

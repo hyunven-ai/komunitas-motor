@@ -69,7 +69,9 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
     setIsSubmitting(true);
     setInquiryResult(null);
 
-    const res = await submitSponsorInquiryAction({
+    let res: { success: boolean; message: string };
+    try {
+      res = await submitSponsorInquiryAction({
       companyName,
       contactPerson,
       email,
@@ -77,7 +79,14 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
       tierInterest,
       category,
       message,
-    });
+      });
+    } catch {
+      res = {
+        success: false,
+        message:
+          "Pengajuan belum terkirim. Periksa koneksi internet Anda, lalu coba kirim lagi. Isian Anda masih ada di formulir.",
+      };
+    }
 
     setIsSubmitting(false);
     setInquiryResult(res);
@@ -223,7 +232,7 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
 
                         {/* Tier Badge */}
                         <div className="absolute top-3 right-3">
-                          <Badge className="bg-yellow-500/25 backdrop-blur-md text-yellow-300 border-yellow-500/50 text-[10px] font-mono uppercase tracking-widest px-3 py-1 shadow-lg">
+                          <Badge className="bg-yellow-500/25 backdrop-blur-md text-yellow-300 border-yellow-500/50 text-xs font-mono uppercase tracking-widest px-3 py-1 shadow-lg">
                             MAIN SPONSOR
                           </Badge>
                         </div>
@@ -245,7 +254,7 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
                               <Gift className="h-4 w-4" />
                               <span>{s.memberPerk.title}</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 font-sans">{s.memberPerk.terms}</p>
+                            <p className="text-xs text-slate-400 font-sans">{s.memberPerk.terms}</p>
                           </div>
 
                           <div className="text-right shrink-0">
@@ -258,7 +267,7 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
                     </div>
 
                     <div className="mt-8 pt-5 border-t border-white/[0.08] flex items-center justify-between">
-                      <span className="text-[11px] font-mono text-slate-400">
+                      <span className="text-xs font-mono text-slate-400">
                         Kontrak Aktif s/d {s.endDate || "2027"}
                       </span>
 
@@ -338,7 +347,7 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
 
                         <div className="absolute top-2.5 right-2.5">
                           <Badge
-                            className={`text-[9px] font-mono uppercase tracking-widest px-2.5 py-0.5 backdrop-blur-md ${
+                            className={`text-xs font-mono uppercase tracking-widest px-2.5 py-0.5 backdrop-blur-md ${
                               s.tier === "event"
                                 ? "bg-sky-500/25 text-sky-300 border-sky-500/40"
                                 : s.tier === "supporting"
@@ -365,7 +374,7 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
                             <Gift className="h-3.5 w-3.5 text-red-400 shrink-0" />
                             <span>{s.memberPerk.title}</span>
                           </div>
-                          <p className="text-[11px] font-mono text-emerald-400 font-bold">
+                          <p className="text-xs font-mono text-emerald-400 font-bold">
                             {s.memberPerk.discountText}
                           </p>
                         </div>
@@ -379,18 +388,18 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
                           target="_blank"
                           rel="noreferrer"
                           onClick={() => handleSponsorClick(s.id)}
-                          className="inline-flex items-center gap-1 text-[11px] font-mono text-red-400 hover:text-red-300"
+                          className="inline-flex min-h-11 items-center gap-1 text-xs font-mono text-red-400 hover:text-red-300"
                         >
                           <span>Kunjungi</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       ) : (
-                        <span className="text-[11px] font-mono text-slate-500">Official Partner</span>
+                        <span className="text-xs font-mono text-slate-500">Official Partner</span>
                       )}
 
                       <Link
                         href="/member/perks"
-                        className="text-[11px] font-mono text-emerald-400 hover:underline flex items-center gap-1"
+                        className="min-h-11 text-xs font-mono text-emerald-400 hover:underline flex items-center gap-1"
                       >
                         <span>Klaim Benefit</span>
                         <ArrowRight className="h-3 w-3" />
@@ -429,6 +438,7 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
 
               {inquiryResult && (
                 <div
+                  role={inquiryResult.success ? "status" : "alert"}
                   className={`p-4 rounded-2xl mb-8 flex items-start gap-3 text-xs sm:text-sm font-sans ${
                     inquiryResult.success
                       ? "bg-emerald-950/80 border border-emerald-500/40 text-emerald-200"
@@ -447,73 +457,82 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
               <form onSubmit={handleSubmitInquiry} className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
+                    <label htmlFor="inquiry-companyName" className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
                       Nama Brand / Perusahaan *
                     </label>
                     <input
+                      id="inquiry-companyName"
+                      autoComplete="organization"
                       type="text"
                       required
                       placeholder="Contoh: PT Pelumas Nusantara"
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
+                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-base md:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
+                    <label htmlFor="inquiry-contactPerson" className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
                       Nama Penanggung Jawab (PIC) *
                     </label>
                     <input
+                      id="inquiry-contactPerson"
+                      autoComplete="name"
                       type="text"
                       required
                       placeholder="Contoh: Budi Santoso"
                       value={contactPerson}
                       onChange={(e) => setContactPerson(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
+                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-base md:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
+                    <label htmlFor="inquiry-email" className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
                       Email Bisnis *
                     </label>
                     <input
+                      id="inquiry-email"
+                      autoComplete="email"
                       type="email"
                       required
                       placeholder="partnership@brand.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
+                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-base md:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
+                    <label htmlFor="inquiry-phone" className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
                       Nomor WhatsApp / Telepon *
                     </label>
                     <input
+                      id="inquiry-phone"
+                      autoComplete="tel"
                       type="tel"
                       required
                       placeholder="0812xxxxxxxx"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
+                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-base md:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
+                    <label htmlFor="inquiry-tierInterest" className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
                       Minat Paket Sponsorship *
                     </label>
                     <select
+                      id="inquiry-tierInterest"
                       value={tierInterest}
                       onChange={(e) => setTierInterest(e.target.value as SponsorTier)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-red-500 font-sans"
+                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-base md:text-sm text-white focus:outline-none focus:border-red-500 font-sans"
                     >
                       <option value="main">Main Sponsor (Eksposur Beranda & Lintas Halaman)</option>
                       <option value="official">Official Partner (Section & Halaman Terkait)</option>
@@ -523,13 +542,14 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
+                    <label htmlFor="inquiry-category" className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
                       Kategori Bisnis *
                     </label>
                     <select
+                      id="inquiry-category"
                       value={category}
                       onChange={(e) => setCategory(e.target.value as BusinessCategory)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-red-500 font-sans"
+                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-base md:text-sm text-white focus:outline-none focus:border-red-500 font-sans"
                     >
                       <option value="automotive_parts">Ban & Komponen Motor</option>
                       <option value="oil_fluids">Oli & Pelumas Mesin</option>
@@ -542,16 +562,17 @@ export function PartnersDirectoryClient({ sponsors }: PartnersDirectoryClientPro
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
+                  <label htmlFor="inquiry-message" className="block text-xs font-mono text-slate-300 mb-1.5 uppercase tracking-wider">
                     Pesan & Rencana Kolaborasi *
                   </label>
                   <textarea
+                    id="inquiry-message"
                     rows={4}
                     required
                     placeholder="Sampaikan bentuk dukungan yang ingin diajukan, promo yang disiapkan untuk member, atau tautan proposal PDF Anda..."
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
+                    className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-4 py-3 text-base md:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-sans"
                   />
                 </div>
 

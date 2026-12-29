@@ -126,7 +126,7 @@ export function ErrorState({
               <AlertTriangle className="h-6 w-6" />
             </div>
             <div>
-              <span className="text-[10px] font-mono tracking-widest uppercase text-red-400 font-bold block">
+              <span className="text-xs font-mono tracking-widest uppercase text-red-400 font-bold block">
                 DIAGNOSIS KEGAGALAN SISTEM
               </span>
               <h2 className="text-xl sm:text-2xl font-display font-bold uppercase tracking-tight text-bone">
@@ -151,7 +151,7 @@ export function ErrorState({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Card 1: What went wrong & explanation */}
           <div className="rounded-xl border border-white/10 bg-charcoal/70 p-4 space-y-1.5">
-            <span className="text-[10px] font-mono uppercase text-muted-gold font-semibold tracking-wider">
+            <span className="text-xs font-mono uppercase text-muted-gold font-semibold tracking-wider">
               1. Apa yang Terjadi?
             </span>
             <p className="text-xs text-bone-muted leading-relaxed font-sans">
@@ -161,13 +161,13 @@ export function ErrorState({
 
           {/* Card 2: Whose fault */}
           <div className="rounded-xl border border-white/10 bg-charcoal/70 p-4 space-y-1.5">
-            <span className="text-[10px] font-mono uppercase text-muted-gold font-semibold tracking-wider">
+            <span className="text-xs font-mono uppercase text-muted-gold font-semibold tracking-wider">
               2. Tanggung Jawab / Pihak Terkait:
             </span>
             <p className="text-xs text-bone leading-relaxed font-medium">
               {resolvedFault}
             </p>
-            <p className="text-[11px] text-bone-muted/80">
+            <p className="text-xs text-bone-muted/80">
               {classified.fault === "server"
                 ? "Sistem sedang mengisolasi kesalahan agar data komunitas tidak rusak."
                 : classified.fault === "network"
@@ -181,12 +181,12 @@ export function ErrorState({
         <div className="rounded-xl border border-muted-gold/30 bg-charcoal/80 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono uppercase text-muted-gold font-bold tracking-wider flex items-center gap-2">
-              <span className="flex items-center justify-center w-5 h-5 rounded-full bg-muted-gold/20 text-muted-gold text-[10px]">
+              <span className="flex items-center justify-center w-5 h-5 rounded-full bg-muted-gold/20 text-muted-gold text-xs">
                 3
               </span>
               Cara Memperbaiki Masalah Ini:
             </span>
-            <span className="text-[10px] font-mono text-bone-muted">
+            <span className="text-xs font-mono text-bone-muted">
               Solusi Terpandu
             </span>
           </div>
@@ -243,7 +243,7 @@ export function ErrorState({
             <button
               type="button"
               onClick={() => setShowDetails(!showDetails)}
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-bone-muted/60 hover:text-bone-muted transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-mono text-bone-muted/60 hover:text-bone-muted transition-colors"
             >
               <span>{showDetails ? "Sembunyikan Log Teknis" : "Lihat Kode Teknis"}</span>
               {showDetails ? (
@@ -257,7 +257,7 @@ export function ErrorState({
 
         {/* Collapsible Technical Details */}
         {showDetails && (
-          <div className="rounded-lg bg-black/60 border border-white/5 p-3 text-[11px] font-mono text-bone-muted space-y-1 break-all">
+          <div className="rounded-lg bg-black/60 border border-white/5 p-3 text-xs font-mono text-bone-muted space-y-1 break-all">
             <div className="text-red-400 font-semibold">
               Kode Status: {classified.statusCode || "N/A"}
             </div>

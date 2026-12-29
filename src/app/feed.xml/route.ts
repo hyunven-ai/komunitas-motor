@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { SEO_CONFIG } from "@/lib/seo/config";
+import { firstValidDate } from "@/lib/dates";
 import { fetchNewsArticlesList } from "@/features/cms/queries";
 import { fetchEventsList } from "@/features/events/queries";
 
@@ -12,7 +13,8 @@ export async function GET() {
     title: string;
     slug: string;
     summary: string;
-    publishedAt?: string;
+    publishedAtIso?: string;
+    createdAt?: string;
   }> = [];
 
   let events: Array<{
@@ -43,7 +45,7 @@ export async function GET() {
       <link>${base}/news/${a.slug}</link>
       <guid>${base}/news/${a.slug}</guid>
       <description><![CDATA[${a.summary}]]></description>
-      <pubDate>${a.publishedAt ? new Date(a.publishedAt).toUTCString() : new Date().toUTCString()}</pubDate>
+      <pubDate>${(firstValidDate(a.publishedAtIso, a.createdAt) ?? new Date()).toUTCString()}</pubDate>
     </item>`
     ),
     ...events.map(
@@ -53,7 +55,7 @@ export async function GET() {
       <link>${base}/events/${e.slug}</link>
       <guid>${base}/events/${e.slug}</guid>
       <description><![CDATA[${e.description}]]></description>
-      <pubDate>${e.start_time ? new Date(e.start_time).toUTCString() : new Date().toUTCString()}</pubDate>
+      <pubDate>${(firstValidDate(e.start_time) ?? new Date()).toUTCString()}</pubDate>
     </item>`
     ),
   ].join("\n");

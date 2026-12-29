@@ -47,7 +47,7 @@ export default async function AboutPage() {
                   <div className="h-12 w-12 rounded-xl bg-charcoal border border-muted-gold/50 flex items-center justify-center text-muted-gold shadow-md">
                     <Target className="h-6 w-6" />
                   </div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-muted-gold">
+                  <span className="text-xs font-mono uppercase tracking-widest text-muted-gold">
                     {org.visionBadge || "VISION 2030"}
                   </span>
                 </div>
@@ -67,7 +67,7 @@ export default async function AboutPage() {
                   <div className="h-12 w-12 rounded-xl bg-charcoal border border-white/10 flex items-center justify-center text-muted-gold shadow-md">
                     <HeartHandshake className="h-6 w-6" />
                   </div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-bone-muted">
+                  <span className="text-xs font-mono uppercase tracking-widest text-bone-muted">
                     {org.missionBadge || "CORE MISSION"}
                   </span>
                 </div>

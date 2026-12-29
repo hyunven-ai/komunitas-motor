@@ -32,7 +32,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 height={54}
                 className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_2px_12px_rgba(239,68,68,0.3)]"
               />
-              <p className="text-[10px] tracking-widest text-neutral-400 font-mono uppercase">
+              <p className="text-xs tracking-widest text-neutral-400 font-mono uppercase">
                 Est. 2018 &bull; {siteName}
               </p>
             </div>
@@ -51,34 +51,34 @@ export function PublicFooter({ settings }: PublicFooterProps) {
             <p className="text-xs font-bold uppercase tracking-widest text-neutral-300 font-mono">
               Eksplorasi
             </p>
-            <ul className="space-y-2 text-xs sm:text-sm text-neutral-400 font-sans">
+            <ul className="md:space-y-1 text-xs sm:text-sm text-neutral-400 font-sans">
               <li>
-                <Link href="/about" className="transition-colors hover:text-white">
+                <Link href="/about" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Tentang Komunitas &amp; AD/ART
                 </Link>
               </li>
               <li>
-                <Link href="/events" className="transition-colors hover:text-white">
+                <Link href="/events" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Kalender Agenda Touring
                 </Link>
               </li>
               <li>
-                <Link href="/gallery" className="transition-colors hover:text-white">
+                <Link href="/gallery" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Dokumentasi Lapangan
                 </Link>
               </li>
               <li>
-                <Link href="/news" className="transition-colors hover:text-white">
+                <Link href="/news" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Catatan Perjalanan &amp; Berita
                 </Link>
               </li>
               <li>
-                <Link href="/committee" className="transition-colors hover:text-white">
+                <Link href="/committee" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Dewan Pengurus 2024–2027
                 </Link>
               </li>
               <li>
-                <Link href="/partners" className="transition-colors hover:text-white">
+                <Link href="/partners" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Mitra &amp; Rekanan Resmi
                 </Link>
               </li>
@@ -90,19 +90,19 @@ export function PublicFooter({ settings }: PublicFooterProps) {
             <p className="text-xs font-bold uppercase tracking-widest text-neutral-300 font-mono">
               Keanggotaan
             </p>
-            <ul className="space-y-2 text-xs sm:text-sm text-neutral-400 font-sans">
+            <ul className="md:space-y-1 text-xs sm:text-sm text-neutral-400 font-sans">
               <li>
-                <Link href="/join" className="transition-colors hover:text-white">
+                <Link href="/join" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Pendaftaran Anggota Baru
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="transition-colors hover:text-white">
+                <Link href="/login" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Portal Login Anggota
                 </Link>
               </li>
               <li>
-                <Link href="/about#safety-pledge" className="transition-colors hover:text-white">
+                <Link href="/about#safety-pledge" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
                   Ikrar Keselamatan Berkendara
                 </Link>
               </li>
@@ -123,7 +123,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 <Phone className="h-4 w-4 shrink-0 text-red-500" />
                 <a
                   href={`tel:${cleanPhoneForTel}`}
-                  className="font-mono text-xs hover:text-white transition-colors"
+                  className="inline-flex min-h-11 md:min-h-7 items-center font-mono text-xs hover:text-white transition-colors"
                 >
                   {hotlinePhone} (Road Emergency)
                 </a>
@@ -132,7 +132,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 <Mail className="h-4 w-4 shrink-0 text-red-500" />
                 <a
                   href={`mailto:${secretariatEmail}`}
-                  className="font-mono text-xs hover:text-white transition-colors"
+                  className="inline-flex min-h-11 md:min-h-7 items-center font-mono text-xs hover:text-white transition-colors"
                 >
                   {secretariatEmail}
                 </a>

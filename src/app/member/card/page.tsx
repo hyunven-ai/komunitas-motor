@@ -165,7 +165,7 @@ export default function DigitalCardPage() {
             </h3>
           </div>
           <p className="text-xs text-bone-muted leading-relaxed">
-            Sesuai standar keamanan sistem informasi komunitas, kode QR pada kartu tidak menyimpan NIK KTP, alamat rumah, atau data rahasia lainnya secara mentah. Kode QR hanya berisi token acak kriptografis yang diverifikasi langsung oleh server Supabase untuk menampilkan status keanggotaan yang sah dan valid.
+            Sesuai standar keamanan sistem informasi komunitas, kode QR pada kartu tidak menyimpan NIK KTP, alamat rumah, atau data rahasia lainnya secara mentah. Kode QR hanya berisi kode acak yang diperiksa langsung oleh sistem kami untuk menampilkan status keanggotaan yang sah dan valid.
           </p>
         </CardContent>
       </Card>

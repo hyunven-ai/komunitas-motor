@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
   return (
     <Card className="border-white/10 bg-asphalt/80 shadow-2xl backdrop-blur-md">
       <CardHeader className="space-y-1 text-center">
-        <CardTitle className="text-2xl font-serif font-black uppercase text-bone">
+        <CardTitle className="text-2xl font-display font-black uppercase text-bone">
           Reset Kata Sandi
         </CardTitle>
         <CardDescription className="text-xs text-bone-muted">
@@ -126,7 +126,7 @@ export default function ForgotPasswordPage() {
       </CardContent>
 
       <CardFooter className="flex justify-center text-xs text-bone-muted pt-0">
-        <Link href="/login" className="text-muted-gold hover:underline">
+        <Link href="/login" className="inline-flex min-h-11 items-center text-muted-gold hover:underline">
           &larr; Batal dan kembali ke login
         </Link>
       </CardFooter>

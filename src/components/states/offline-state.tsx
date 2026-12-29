@@ -115,11 +115,11 @@ export function OfflineBanner({ forceOffline, className }: OfflineBannerProps) {
                 <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-bone">
                   Koneksi Terputus (Mode Offline)
                 </h4>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-300 font-semibold">
+                <span className="px-1.5 py-0.5 rounded text-xs font-mono bg-amber-500/20 text-amber-300 font-semibold">
                   Cached Active
                 </span>
               </div>
-              <p className="text-[11px] text-bone-muted font-sans">
+              <p className="text-xs text-bone-muted font-sans">
                 Layar tetap aktif. Tidak ada data yang hilang.
               </p>
             </div>
@@ -141,7 +141,7 @@ export function OfflineBanner({ forceOffline, className }: OfflineBannerProps) {
 
         {/* What still works - explicitly communicated */}
         <div className="rounded-lg bg-charcoal/80 border border-white/5 p-3 space-y-2">
-          <span className="text-[10px] font-mono uppercase text-muted-gold font-bold tracking-widest block">
+          <span className="text-xs font-mono uppercase text-muted-gold font-bold tracking-widest block">
             Fitur Yang Masih Dapat Anda Gunakan:
           </span>
           <div className="grid grid-cols-1 gap-1.5 text-xs text-bone-muted font-sans">
@@ -169,7 +169,7 @@ export function OfflineBanner({ forceOffline, className }: OfflineBannerProps) {
         </div>
 
         {/* Reconnect helper note */}
-        <div className="flex items-center justify-between text-[11px] font-mono text-bone-muted/80 pt-1">
+        <div className="flex items-center justify-between text-xs font-mono text-bone-muted/80 pt-1">
           <span className="flex items-center gap-1.5">
             <RefreshCw className="h-3 w-3 animate-spin [animation-duration:4s] text-amber-400" />
             Menunggu koneksi internet kembali...

@@ -100,14 +100,14 @@ function EventCard({ event, isPast = false }: { event: EventItem; isPast?: boole
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-charcoal to-asphalt text-bone-muted/40">
             <ImageIcon className="h-10 w-10 mb-2 stroke-[1.5]" />
-            <span className="text-[10px] font-mono uppercase tracking-wider">Brotherhood Expedition</span>
+            <span className="text-xs font-mono uppercase tracking-wider">Brotherhood Expedition</span>
           </div>
         )}
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 pointer-events-none" />
 
         <div className="absolute top-3 left-3 flex items-center gap-2">
-          <Badge variant="gold" className="text-[10px] font-mono tracking-wider shadow-lg">
+          <Badge variant="gold" className="text-xs font-mono tracking-wider shadow-lg">
             {event.category || "Touring Akbar"}
           </Badge>
         </div>

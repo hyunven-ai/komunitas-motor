@@ -13,7 +13,7 @@ export default function NotFound() {
             <Compass className="h-8 w-8 stroke-[1.75]" />
           </div>
 
-          <span className="text-[11px] font-mono tracking-widest uppercase text-muted-gold font-bold">
+          <span className="text-xs font-mono tracking-widest uppercase text-muted-gold font-bold">
             KODE 404: RUTE TERSESAT
           </span>
           <h1 className="text-3xl sm:text-4xl font-display font-bold uppercase tracking-tight text-bone">

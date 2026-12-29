@@ -1,6 +1,7 @@
 import { MetadataRoute } from "next";
 import { SEO_CONFIG } from "@/lib/seo/config";
 import { fetchEventsList } from "@/features/events/queries";
+import { firstValidDate } from "@/lib/dates";
 import { fetchNewsArticlesList } from "@/features/cms/queries";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((e) => e.status === "published" && e.slug)
       .map((event) => ({
         url: `${base}/events/${event.slug}`,
-        lastModified: event.created_at ? new Date(event.created_at) : now,
+        lastModified: firstValidDate(event.created_at) ?? now,
         changeFrequency: "weekly",
         priority: 0.8,
       }));
@@ -85,7 +86,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((a) => a.slug)
       .map((article) => ({
         url: `${base}/news/${article.slug}`,
-        lastModified: article.publishedAt ? new Date(article.publishedAt) : now,
+        lastModified: firstValidDate(article.publishedAtIso, article.createdAt) ?? now,
         changeFrequency: "monthly",
         priority: 0.7,
       }));

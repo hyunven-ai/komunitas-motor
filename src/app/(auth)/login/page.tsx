@@ -45,7 +45,7 @@ export default function MemberLoginPage() {
         });
         const resolveJson = await resolveRes.json();
         if (!resolveJson.success || !resolveJson.email) {
-          setErrorMessage(resolveJson.message || "Username tidak ditemukan dalam database.");
+          setErrorMessage(resolveJson.message || "Username tidak ditemukan.");
           setLoading(false);
           return;
         }
@@ -122,7 +122,7 @@ export default function MemberLoginPage() {
                 placeholder="nama@brotherhood.id atau username_anda"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                className="pl-9 h-10 text-xs bg-[#171b29] border-white/10 text-white placeholder-slate-500 focus:border-red-500/50"
+                className="pl-9 bg-[#171b29] border-white/10 text-white placeholder-slate-500 focus:border-red-500/50"
                 required
               />
             </div>
@@ -135,7 +135,7 @@ export default function MemberLoginPage() {
               </Label>
               <Link
                 href="/forgot-password"
-                className="text-xs text-red-400 hover:text-red-300 transition-colors"
+                className="inline-flex min-h-11 items-center text-xs text-red-400 hover:text-red-300 transition-colors"
               >
                 Lupa sandi?
               </Link>
@@ -148,7 +148,7 @@ export default function MemberLoginPage() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-9 h-10 text-xs bg-[#171b29] border-white/10 text-white placeholder-slate-500 focus:border-red-500/50"
+                className="pl-9 bg-[#171b29] border-white/10 text-white placeholder-slate-500 focus:border-red-500/50"
                 required
               />
             </div>
@@ -177,7 +177,7 @@ export default function MemberLoginPage() {
       <CardFooter className="flex flex-col gap-3 pt-0 text-center">
         <p className="text-xs text-slate-400">
           Belum terdaftar sebagai anggota?{" "}
-          <Link href="/join" className="text-red-400 hover:underline font-medium">
+          <Link href="/join" className="inline-flex min-h-11 items-center text-red-400 hover:underline font-medium">
             Daftar Calon Member
           </Link>
         </p>
@@ -185,7 +185,7 @@ export default function MemberLoginPage() {
         <div className="w-full pt-3 border-t border-white/[0.06]">
           <Link
             href="/admin/login"
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-red-300 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 text-xs text-slate-400 hover:text-red-300 transition-colors"
           >
             <ShieldCheck className="h-3.5 w-3.5 text-red-400" />
             <span>Akses Khusus Dewan Pengurus & Admin HQ &rarr;</span>

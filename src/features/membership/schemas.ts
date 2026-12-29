@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Browsers and contact apps often fill in numbers such as "+62 899-9435-054" */
+const stripPhoneSeparators = (value: string) => value.replace(/[\s().-]/g, "");
+
 export const membershipApplicationSchema = z.object({
   fullName: z
     .string()
@@ -15,12 +18,17 @@ export const membershipApplicationSchema = z.object({
   email: z.string().email("Format email tidak valid"),
   phoneNumber: z
     .string()
-    .min(10, "Nomor WhatsApp minimal 10 digit")
-    .max(16, "Nomor WhatsApp maksimal 16 digit")
-    .regex(/^[0-9+]+$/, "Nomor telepon hanya boleh berisi angka dan simbol +"),
+    .transform(stripPhoneSeparators)
+    .pipe(
+      z
+        .string()
+        .min(10, "Nomor WhatsApp minimal 10 digit")
+        .max(16, "Nomor WhatsApp maksimal 16 digit")
+        .regex(/^[0-9+]+$/, "Nomor telepon hanya boleh berisi angka dan simbol +")
+    ),
   city: z.string().min(2, "Kota domisili harus diisi"),
   motorcycleModel: z.string().min(2, "Tipe / merk motor harus diisi (cth: Yamaha MT-25, Versys 650)"),
-  motorcyclePlate: z.string().min(3, "Nomor plat kendaraan harus diisi (cth: B 1234 ABC)"),
+  motorcyclePlate: z.string().min(3, "Nomor plat kendaraan harus diisi (cth: KB 1234 XY)"),
   motorcycleYear: z
     .number()
     .min(1980, "Tahun kendaraan minimal 1980")
@@ -30,8 +38,13 @@ export const membershipApplicationSchema = z.object({
   emergencyContactName: z.string().min(3, "Nama kontak darurat harus diisi (keluarga/kerabat)"),
   emergencyContactPhone: z
     .string()
-    .min(10, "Nomor kontak darurat minimal 10 digit")
-    .max(16, "Nomor kontak darurat maksimal 16 digit"),
+    .transform(stripPhoneSeparators)
+    .pipe(
+      z
+        .string()
+        .min(10, "Nomor kontak darurat minimal 10 digit")
+        .max(16, "Nomor kontak darurat maksimal 16 digit")
+    ),
   reasonToJoin: z.string().optional().or(z.literal("")),
 });
 

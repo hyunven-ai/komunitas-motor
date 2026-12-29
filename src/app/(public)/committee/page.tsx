@@ -46,7 +46,7 @@ export default async function CommitteePage() {
             <span className="h-1.5 w-6 bg-muted-gold rounded-full" />
             <span>{committee.badge || "Organisasi & Kepengurusan"}</span>
           </div>
-          <h1 className="text-4xl sm:text-5xl font-serif font-black uppercase text-bone tracking-tight leading-tight">
+          <h1 className="text-4xl sm:text-5xl font-display font-black uppercase text-bone tracking-tight leading-tight">
             {committee.title || "Dewan Pengurus & Pejabat Komunitas"}
           </h1>
           <p className="text-base sm:text-lg text-bone-muted leading-relaxed font-sans">
@@ -83,7 +83,7 @@ export default async function CommitteePage() {
                       {officer.memberNumber && (
                         <Badge
                           variant="secondary"
-                          className="text-[10px] font-mono border-white/10 bg-charcoal text-bone-muted"
+                          className="text-xs font-mono border-white/10 bg-charcoal text-bone-muted"
                         >
                           {officer.memberNumber}
                         </Badge>
@@ -107,7 +107,7 @@ export default async function CommitteePage() {
                           ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-charcoal via-asphalt to-charcoal text-amber-400">
                               <IconComponent className="h-8 w-8 opacity-60" />
-                              <span className="text-[9px] font-mono text-bone-muted mt-1 uppercase">
+                              <span className="text-xs font-mono text-bone-muted mt-1 uppercase">
                                 {officer.code}
                               </span>
                             </div>
@@ -120,14 +120,14 @@ export default async function CommitteePage() {
 
                       {/* Name, Position & Bike */}
                       <div className="flex-1 min-w-0 space-y-1">
-                        <h3 className="text-base sm:text-lg font-bold font-serif text-bone leading-snug group-hover:text-amber-300 transition-colors">
+                        <h3 className="text-base sm:text-lg font-bold font-display text-bone leading-snug group-hover:text-amber-300 transition-colors">
                           {officer.name}
                         </h3>
                         <p className="text-xs font-bold uppercase tracking-wider text-amber-400">
                           {officer.position}
                         </p>
                         {officer.motorcycle && (
-                          <div className="flex items-center gap-1.5 text-[11px] text-bone-muted pt-0.5">
+                          <div className="flex items-center gap-1.5 text-xs text-bone-muted pt-0.5">
                             <Bike className="h-3.5 w-3.5 text-amber-400/70 shrink-0" />
                             <span className="truncate italic">{officer.motorcycle}</span>
                           </div>
@@ -153,7 +153,7 @@ export default async function CommitteePage() {
       {committee.commitmentTitle && (
         <ScrollReveal direction="up" delay={150}>
           <div className="rounded-2xl border border-muted-gold/30 bg-gradient-to-b from-charcoal via-asphalt to-charcoal p-6 sm:p-8 text-center max-w-3xl mx-auto space-y-3 shadow-2xl">
-            <h3 className="font-serif font-bold text-lg text-bone uppercase tracking-wider">
+            <h3 className="font-display font-bold text-lg text-bone uppercase tracking-wider">
               {committee.commitmentTitle}
             </h3>
             <p className="text-xs sm:text-sm text-bone-muted leading-relaxed font-sans max-w-2xl mx-auto">

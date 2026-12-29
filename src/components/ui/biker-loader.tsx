@@ -73,7 +73,7 @@ export function BikerLoader({
 
           <div className="mt-1 flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-            <span className="text-[9px] font-mono tracking-widest text-red-300 font-semibold uppercase">
+            <span className="text-xs font-mono tracking-widest text-red-300 font-semibold uppercase">
               LIVE
             </span>
           </div>
@@ -99,7 +99,7 @@ export function BikerLoader({
           <div className="h-full rounded-full bg-gradient-to-r from-red-600 via-rose-500 to-red-400 animate-[progress-glow_1.8s_ease-in-out_infinite] w-full origin-left" />
         </div>
 
-        <p className="text-[11px] font-mono tracking-wider text-slate-400 uppercase">
+        <p className="text-xs font-mono tracking-wider text-slate-400 uppercase">
           {sublabel}
         </p>
       </div>

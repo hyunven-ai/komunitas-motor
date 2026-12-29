@@ -43,22 +43,22 @@ export const FIELD_FIX_TIPS: Record<string, { rule: string; example: string }> =
   },
   motorcyclePlate: {
     rule: "Gunakan format nomor plat kendaraan Indonesia yang valid.",
-    example: "Contoh: B 1234 XYZ atau D 4567 ABC",
+    example: "Contoh: KB 1234 XY",
   },
   motorcycleYear: {
-    rule: "Tahun perakitan motor harus berupa angka 4 digit antara 1970 hingga tahun ini.",
+    rule: "Tahun perakitan motor harus berupa angka 4 digit mulai dari 1980.",
     example: "Contoh: 2021",
   },
   city: {
     rule: "Tuliskan nama kota domisili tempat Anda tinggal saat ini.",
-    example: "Contoh: Bandung, Jawa Barat",
+    example: "Contoh: Pontianak",
   },
   emergencyContactPhone: {
     rule: "Nomor kontak darurat (keluarga/kerabat) harus aktif & berbeda dari nomor Anda.",
     example: "Contoh: 081987654321",
   },
   reasonToJoin: {
-    rule: "Tuliskan motivasi Anda minimal 20 karakter untuk pertimbangan dewan pengurus.",
+    rule: "Tuliskan motivasi Anda untuk pertimbangan dewan pengurus (boleh dikosongkan).",
     example: "Contoh: Ingin memperluas silaturahmi sesama rider dan berpartisipasi dalam bakti sosial.",
   },
   password: {
@@ -98,6 +98,7 @@ export function InlineFieldError({
 
   return (
     <div
+      id={fieldName ? `${fieldName}-error` : undefined}
       role="alert"
       className={cn(
         "rounded-lg border border-red-500/40 bg-red-950/40 p-2.5 mt-1.5 space-y-1.5 text-left animate-in fade-in slide-in-from-top-1 duration-200",
@@ -112,7 +113,7 @@ export function InlineFieldError({
 
       {/* 2. Concrete instruction: WITH HOW TO FIX IT */}
       {resolutionText && (
-        <div className="flex items-start gap-1.5 text-[11px] text-bone-muted pl-5 font-sans leading-relaxed border-t border-red-500/10 pt-1">
+        <div className="flex items-start gap-1.5 text-xs text-bone-muted pl-5 font-sans leading-relaxed border-t border-red-500/10 pt-1">
           <Lightbulb className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
           <span>
             <strong className="text-bone font-medium">Cara Memperbaiki:</strong>{" "}
@@ -156,12 +157,12 @@ export function ValidatedField({
   return (
     <div className={cn("space-y-1.5 text-left", className)}>
       <div className="flex items-center justify-between">
-        <label className="text-xs font-mono font-medium text-bone uppercase tracking-wider flex items-center gap-1">
+        <label htmlFor={fieldName} className="text-xs font-mono font-medium text-bone uppercase tracking-wider flex items-center gap-1">
           <span>{label}</span>
           {required && <span className="text-red-500 font-bold">*</span>}
         </label>
         {hint && !hasError && (
-          <span className="text-[10px] font-mono text-bone-muted/70">{hint}</span>
+          <span className="text-xs font-mono text-bone-muted/70">{hint}</span>
         )}
       </div>
 

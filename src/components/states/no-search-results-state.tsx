@@ -76,7 +76,7 @@ export function NoSearchResultsState({
         <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-charcoal border border-white/10 text-bone-muted shadow-inner">
           <SearchX className="h-7 w-7 stroke-[1.75]" />
         </div>
-        <span className="text-[10px] font-mono tracking-widest uppercase text-muted-gold font-bold">
+        <span className="text-xs font-mono tracking-widest uppercase text-muted-gold font-bold">
           HASIL TIDAK DITEMUKAN
         </span>
         <h3 className="text-xl sm:text-2xl font-display font-bold uppercase tracking-tight text-bone">

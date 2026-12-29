@@ -112,7 +112,7 @@ async function SpotlightEventsSection() {
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 pb-6 border-b border-white/10">
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+              <span className="text-xs font-mono uppercase tracking-widest text-neutral-400">
                 Kalender Ekspedisi Resmi 2026–2027
               </span>
               <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-[#F5F5F2] mt-1">
@@ -143,7 +143,7 @@ async function SpotlightEventsSection() {
                   Informasi rute ekspedisi berikutnya sedang disurvei oleh Road Captain dan akan diumumkan secara bertahap.
                 </p>
                 <Link href="/events">
-                  <Button variant="outline" size="sm" className="text-xs border-white/20 text-neutral-200">
+                  <Button variant="outline" size="sm" className="h-11 text-xs border-white/20 text-neutral-200">
                     Lihat Kegiatan yang Sudah Terlaksana
                   </Button>
                 </Link>
@@ -180,18 +180,18 @@ async function SpotlightEventsSection() {
                           {/* Status Stamp */}
                           <div className="absolute top-3 right-3">
                             {isFull ? (
-                              <span className="text-[10px] font-mono text-red-400 bg-red-950/80 border border-red-800/60 px-2 py-0.5 rounded font-semibold">
+                              <span className="text-xs font-mono text-red-400 bg-red-950/80 border border-red-800/60 px-2 py-0.5 rounded font-semibold">
                                 KUOTA PENUH
                               </span>
                             ) : (
-                              <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800/60 px-2 py-0.5 rounded font-semibold">
+                              <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800/60 px-2 py-0.5 rounded font-semibold">
                                 SISA {remainingSlots} SLOT
                               </span>
                             )}
                           </div>
 
                           <div className="absolute bottom-3 left-3">
-                            <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-300 bg-black/60 px-2 py-0.5 rounded border border-white/10">
+                            <span className="text-xs font-mono uppercase tracking-widest text-neutral-300 bg-black/60 px-2 py-0.5 rounded border border-white/10">
                               {event.category || "TOURING RESMI"}
                             </span>
                           </div>
@@ -269,7 +269,7 @@ async function MediaCarouselSection() {
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 pb-6 border-b border-white/10">
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+              <span className="text-xs font-mono uppercase tracking-widest text-neutral-400">
                 Jurnal &amp; Fotografi Lapangan
               </span>
               <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-[#F5F5F2] mt-1">
@@ -362,7 +362,7 @@ export default function HomePage() {
                 <div className="pt-2">
                   <Link
                     href="/about"
-                    className="inline-flex items-center gap-2 text-xs font-display font-semibold uppercase tracking-wider text-red-500 hover:text-red-400 transition-colors group"
+                    className="inline-flex min-h-11 items-center gap-2 text-xs font-display font-semibold uppercase tracking-wider text-red-500 hover:text-red-400 transition-colors group"
                   >
                     <span>Pelajari Anggaran Dasar &amp; SOP Konvoi</span>
                     <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
@@ -441,7 +441,7 @@ export default function HomePage() {
           <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 pb-6 border-b border-white/10">
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+                <span className="text-xs font-mono uppercase tracking-widest text-neutral-400">
                   Struktur Organisasi Periode 2024–2027
                 </span>
                 <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-[#F5F5F2] mt-1">
@@ -487,26 +487,26 @@ export default function HomePage() {
                           </div>
                         )}
                         <div className="absolute top-2 left-2 z-10">
-                          <span className="text-[9px] font-mono uppercase tracking-wider bg-black/80 text-white px-2 py-0.5 rounded border border-white/10">
+                          <span className="text-xs font-mono uppercase tracking-wider bg-black/80 text-white px-2 py-0.5 rounded border border-white/10">
                             {m.code}
                           </span>
                         </div>
                       </div>
 
                       <div>
-                        <span className="text-[10px] font-mono text-red-400 uppercase tracking-wider">
+                        <span className="text-xs font-mono text-red-400 uppercase tracking-wider">
                           {m.position}
                         </span>
                         <h3 className="font-display text-lg font-bold text-white uppercase tracking-tight mt-0.5">
                           {m.name}
                         </h3>
-                        <p className="text-[11px] font-mono text-neutral-400">
+                        <p className="text-xs font-mono text-neutral-400">
                           KTA: {m.memberNumber}
                         </p>
                       </div>
 
                       <div className="pt-2 border-t border-white/5">
-                        <p className="text-[11px] font-mono text-neutral-400">
+                        <p className="text-xs font-mono text-neutral-400">
                           Tunggangan: <span className="text-neutral-200">{m.motorcycle}</span>
                         </p>
                       </div>
@@ -551,8 +551,8 @@ export default function HomePage() {
                       <h3 className="text-xs font-bold font-display uppercase tracking-wider text-white">
                         Nomor Anggota Unik Berurutan
                       </h3>
-                      <p className="text-[11px] text-neutral-400">
-                        Format resmi serial PostgreSQL mencegah duplikasi nomor anggota (misal: BMC-2018-0001).
+                      <p className="text-xs text-neutral-400">
+                        Setiap anggota mendapat nomor resmi yang berurutan dan tidak pernah ganda (misal: BMC-2018-0001).
                       </p>
                     </div>
                   </div>
@@ -563,7 +563,7 @@ export default function HomePage() {
                       <h3 className="text-xs font-bold font-display uppercase tracking-wider text-white">
                         Presensi QR di Titik Kumpul (Tikum)
                       </h3>
-                      <p className="text-[11px] text-neutral-400">
+                      <p className="text-xs text-neutral-400">
                         Road Captain dan Safety Officer memindai kode QR dari layar smartphone member untuk verifikasi kehadiran cepat.
                       </p>
                     </div>
@@ -575,7 +575,7 @@ export default function HomePage() {
                       <h3 className="text-xs font-bold font-display uppercase tracking-wider text-white">
                         Hak Suara Musyawarah &amp; Akses Forum
                       </h3>
-                      <p className="text-[11px] text-neutral-400">
+                      <p className="text-xs text-neutral-400">
                         Hak memilih kepengurusan dalam Musyawarah Besar dan akses ruang diskusi internal tertutup.
                       </p>
                     </div>

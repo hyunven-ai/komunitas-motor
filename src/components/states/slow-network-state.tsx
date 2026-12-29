@@ -121,7 +121,7 @@ export function SlowNetworkNotice({
               <h3 className="text-sm font-mono font-bold uppercase tracking-wider text-bone">
                 Jalur Internet Lambat Terdeteksi
               </h3>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">
+              <span className="px-2 py-0.5 rounded text-xs font-mono bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">
                 Low Bandwidth
               </span>
             </div>
@@ -140,7 +140,7 @@ export function SlowNetworkNotice({
 
       {/* Real Progress Meter */}
       <div className="space-y-2">
-        <div className="flex justify-between items-center text-[11px] font-mono text-bone-muted">
+        <div className="flex justify-between items-center text-xs font-mono text-bone-muted">
           <span className="flex items-center gap-1.5">
             <RefreshCw className="h-3 w-3 animate-spin [animation-duration:3s] text-amber-400" />
             Mengunduh paket data penting...
@@ -171,7 +171,7 @@ export function SlowNetworkNotice({
             </h4>
           </div>
           {isLighterMode && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400">
+            <span className="inline-flex items-center gap-1 text-xs font-mono text-emerald-400">
               <Check className="h-3.5 w-3.5" /> Mode Ringan Aktif
             </span>
           )}

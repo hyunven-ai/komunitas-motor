@@ -108,11 +108,11 @@ function AlbumCoverCarousel({
 
       {/* Badges on top left */}
       <div className="absolute top-4 left-4 flex gap-2 z-20">
-        <Badge variant="gold" className="text-[10px] font-mono shadow-md">
+        <Badge variant="gold" className="text-xs font-mono shadow-md">
           {photoCountLabel}
         </Badge>
         {category && (
-          <Badge variant="secondary" className="text-[10px] shadow-md uppercase font-bold">
+          <Badge variant="secondary" className="text-xs shadow-md uppercase font-bold">
             {category}
           </Badge>
         )}
@@ -281,7 +281,7 @@ export default function GalleryClient({ initialAlbums }: GalleryClientProps) {
         {/* Header */}
         <FadeInSlideUp trigger="mount" duration={800} className="max-w-3xl space-y-4">
           <Badge variant="gold">DOKUMENTASI VISUAL</Badge>
-          <h1 className="text-4xl sm:text-5xl font-serif font-black uppercase text-bone tracking-tight">
+          <h1 className="text-4xl sm:text-5xl font-display font-black uppercase text-bone tracking-tight">
             Galeri Foto & Ekspedisi Touring
           </h1>
           <p className="text-lg text-bone-muted leading-relaxed">
@@ -359,7 +359,7 @@ export default function GalleryClient({ initialAlbums }: GalleryClientProps) {
                         </span>
                       </div>
 
-                      <h3 className="text-xl font-serif font-bold text-bone group-hover:text-muted-gold transition-colors">
+                      <h3 className="text-xl font-display font-bold text-bone group-hover:text-muted-gold transition-colors">
                         {album.title}
                       </h3>
 
@@ -457,7 +457,7 @@ export default function GalleryClient({ initialAlbums }: GalleryClientProps) {
             {/* Lightbox Header */}
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <h3 className="font-serif font-black uppercase text-base text-bone">
+                <h3 className="font-display font-black uppercase text-base text-bone">
                   {activeAlbum.title}
                 </h3>
                 <p className="text-xs text-bone-muted font-mono">

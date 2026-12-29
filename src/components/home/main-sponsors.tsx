@@ -24,7 +24,7 @@ export function MainSponsors({ sponsors }: MainSponsorsProps) {
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 pb-4 border-b border-white/10">
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+            <span className="text-xs font-mono uppercase tracking-widest text-neutral-400">
               Mitra Resmi Komunitas
             </span>
             <h3 className="text-xl sm:text-2xl font-display font-bold uppercase tracking-tight text-[#F5F5F2] mt-1">
@@ -33,7 +33,7 @@ export function MainSponsors({ sponsors }: MainSponsorsProps) {
           </div>
           <Link
             href="/partners"
-            className="inline-flex items-center gap-1.5 text-xs font-display font-semibold uppercase tracking-wider text-neutral-400 hover:text-white transition-colors group"
+            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-display font-semibold uppercase tracking-wider text-neutral-400 hover:text-white transition-colors group"
           >
             <span>Seluruh Mitra &amp; Keuntungan KTA</span>
             <ArrowRight className="h-3.5 w-3.5 text-red-500 group-hover:translate-x-1 transition-transform" />
@@ -68,7 +68,7 @@ export function MainSponsors({ sponsors }: MainSponsorsProps) {
                   <p className="font-display text-xs font-semibold text-neutral-300 truncate">
                     {s.name}
                   </p>
-                  <p className="text-[10px] font-mono text-neutral-500 truncate mt-0.5">
+                  <p className="text-xs font-mono text-neutral-500 truncate mt-0.5">
                     {s.memberPerk?.discountText || "Mitra Resmi"}
                   </p>
                 </div>
@@ -79,7 +79,7 @@ export function MainSponsors({ sponsors }: MainSponsorsProps) {
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => handleSponsorClick(s.id)}
-                    className="mt-2 text-[10px] font-mono text-neutral-500 hover:text-neutral-300 flex items-center gap-1"
+                    className="min-h-11 text-xs font-mono text-neutral-400 hover:text-neutral-200 flex items-center gap-1"
                   >
                     <span>Situs Mitra</span>
                     <ExternalLink className="h-2.5 w-2.5" />

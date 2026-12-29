@@ -172,7 +172,7 @@ export function PublicNavbar({ settings }: PublicNavbarProps) {
           <div className="flex-1 overflow-y-auto px-5 py-6 space-y-6">
             {/* Navigation Links */}
             <div className="space-y-1">
-              <div className="px-2 pb-2 text-[10px] font-mono uppercase tracking-widest text-neutral-500">
+              <div className="px-2 pb-2 text-xs font-mono uppercase tracking-widest text-neutral-500">
                 Navigasi Situs
               </div>
               {NAV_LINKS.map((link) => {
@@ -212,7 +212,7 @@ export function PublicNavbar({ settings }: PublicNavbarProps) {
             </div>
 
             {/* Road Emergency Hotline */}
-            <div className="p-4 rounded-lg bg-[#12141C] border border-white/5 text-[11px] font-mono text-neutral-400 space-y-1 text-center">
+            <div className="p-4 rounded-lg bg-[#12141C] border border-white/5 text-xs font-mono text-neutral-400 space-y-1 text-center">
               <p className="text-red-400 font-bold tracking-wider uppercase">Sekretariat & Hotline</p>
               <p>
                 {settings?.hotlinePhone || "+62 899-9435-054"} (

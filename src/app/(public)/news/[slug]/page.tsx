@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchNewsArticleBySlug } from "@/features/cms/queries";
+import { firstValidDate } from "@/lib/dates";
 import { constructMetadata } from "@/lib/seo/config";
 import { generateArticleSchema, generateBreadcrumbSchema } from "@/lib/seo/schema-generator";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -38,7 +39,7 @@ export async function generateMetadata({ params, searchParams }: PageProps) {
     path: `/news/${article.slug}`,
     image: article.coverImageUrl || undefined,
     type: "article",
-    publishedTime: article.publishedAt,
+    publishedTime: firstValidDate(article.publishedAtIso, article.createdAt)?.toISOString(),
     authorName: article.authorName,
     locale: isEn ? "en" : "id",
   });
@@ -68,7 +69,7 @@ export default async function PublicArticleDetailPage({ params }: PageProps) {
     content: article.content,
     coverImageUrl: article.coverImageUrl,
     authorName: article.authorName,
-    publishedAt: article.publishedAt,
+    publishedAt: firstValidDate(article.publishedAtIso, article.createdAt)?.toISOString(),
   });
 
   const breadcrumbsSchema = generateBreadcrumbSchema([
@@ -98,7 +99,7 @@ export default async function PublicArticleDetailPage({ params }: PageProps) {
           <Badge variant="gold" className="text-xs uppercase font-mono tracking-wider shadow">
             {article.category || "Ekspedisi & Touring"}
           </Badge>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-black uppercase text-bone leading-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-black uppercase text-bone leading-tight">
             {article.title}
           </h1>
 
@@ -109,11 +110,11 @@ export default async function PublicArticleDetailPage({ params }: PageProps) {
               </div>
               <div>
                 <p className="font-bold text-bone">{article.authorName}</p>
-                <p className="text-[11px] text-bone-muted">Redaksi Brotherhood Community</p>
+                <p className="text-xs text-bone-muted">Redaksi Brotherhood Community</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4 font-mono text-[11px]">
+            <div className="flex items-center gap-4 font-mono text-xs">
               <span className="flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5 text-amber-400" />
                 {article.publishedAt}
@@ -146,7 +147,7 @@ export default async function PublicArticleDetailPage({ params }: PageProps) {
 
         {/* Article Summary Quote */}
         {article.summary && (
-          <blockquote className="my-6 rounded-xl border-l-4 border-amber-400 bg-asphalt/80 p-5 italic text-bone font-serif text-base sm:text-lg">
+          <blockquote className="my-6 rounded-xl border-l-4 border-amber-400 bg-asphalt/80 p-5 italic text-bone font-display text-base sm:text-lg">
             &ldquo;{article.summary}&rdquo;
           </blockquote>
         )}

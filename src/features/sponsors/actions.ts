@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSponsors, getSponsorInquiries } from "./queries";
+import { loadInquiryRecord, saveInquiryRecord } from "./inquiry-store";
 import { Sponsor, SponsorInquiry } from "./types";
 import { SponsorFormInput, sponsorFormSchema, SponsorInquiryInput, sponsorInquirySchema } from "./schemas";
 import fs from "fs";
@@ -64,20 +65,23 @@ async function persistSponsors(sponsors: Sponsor[]): Promise<void> {
 }
 
 /**
- * Helper to persist inquiries
+ * Apply a change to the inquiry list and store it. Returns false when it was not saved, so the
+ * caller can say so. Without a real database (local mock setup) the JSON file is the store.
  */
-async function persistInquiries(inquiries: SponsorInquiry[]): Promise<void> {
-  try {
-    const dir = path.dirname(INQUIRIES_FILE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(INQUIRIES_FILE_PATH, JSON.stringify(inquiries, null, 2), "utf-8");
-  } catch (fileErr) {
-    console.error("Gagal simpan file sponsor-inquiries.json:", fileErr);
-  }
+async function updateInquiries(
+  change: (current: SponsorInquiry[]) => SponsorInquiry[]
+): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const isMock = !url || url.includes("mock-project");
 
   try {
+    if (isMock) {
+      const updated = change(await getSponsorInquiries());
+      fs.mkdirSync(path.dirname(INQUIRIES_FILE_PATH), { recursive: true });
+      fs.writeFileSync(INQUIRIES_FILE_PATH, JSON.stringify(updated, null, 2), "utf-8");
+      return true;
+    }
+
     let supabase;
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const { createAdminClient } = await import("@/lib/supabase/admin");
@@ -87,30 +91,14 @@ async function persistInquiries(inquiries: SponsorInquiry[]): Promise<void> {
       supabase = await createClient();
     }
 
-    const { data: existing } = await supabase
-      .from("announcements")
-      .select("id")
-      .eq("title", "__SPONSOR_INQUIRIES__")
-      .maybeSingle();
-
-    if (existing?.id) {
-      await supabase
-        .from("announcements")
-        .update({
-          content: JSON.stringify(inquiries),
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", existing.id);
-    } else {
-      await supabase.from("announcements").insert({
-        title: "__SPONSOR_INQUIRIES__",
-        content: JSON.stringify(inquiries),
-        type: "system",
-        created_at: new Date().toISOString(),
-      });
-    }
-  } catch (dbErr) {
-    console.warn("Gagal simpan inquiries ke database:", dbErr);
+    const { rowId, inquiries } = await loadInquiryRecord(supabase);
+    // Nothing stored yet: start from what the admin panel currently shows (the bundled file)
+    const current = inquiries ?? (await getSponsorInquiries());
+    await saveInquiryRecord(supabase, rowId, change(current));
+    return true;
+  } catch (err) {
+    console.error("Gagal menyimpan pengajuan kemitraan:", err);
+    return false;
   }
 }
 
@@ -283,7 +271,6 @@ export async function submitSponsorInquiryAction(
   }
 
   const input = parsed.data;
-  const currentInquiries = await getSponsorInquiries();
 
   const newInquiry: SponsorInquiry = {
     id: `inq-${Date.now().toString(36)}`,
@@ -298,8 +285,14 @@ export async function submitSponsorInquiryAction(
     createdAt: new Date().toISOString(),
   };
 
-  const updated = [newInquiry, ...currentInquiries];
-  await persistInquiries(updated);
+  const saved = await updateInquiries((current) => [newInquiry, ...current]);
+  if (!saved) {
+    return {
+      success: false,
+      message:
+        "Maaf, pengajuan Anda belum tersimpan karena gangguan di sistem kami. Isian Anda masih ada di formulir, silakan coba kirim lagi beberapa saat lagi atau hubungi kami lewat nomor hotline di bagian bawah halaman.",
+    };
+  }
 
   revalidatePath("/admin/sponsors");
 
@@ -323,8 +316,12 @@ export async function updateInquiryStatusAction(
     return { success: false, message: "Pengajuan tidak ditemukan." };
   }
 
-  inquiry.status = status;
-  await persistInquiries(currentInquiries);
+  const saved = await updateInquiries((current) =>
+    current.map((i) => (i.id === id ? { ...i, status } : i))
+  );
+  if (!saved) {
+    return { success: false, message: "Status belum tersimpan karena gangguan sistem. Silakan coba lagi." };
+  }
 
   revalidatePath("/admin/sponsors");
 
