@@ -41,6 +41,7 @@ import { fetchNewsArticlesList } from "@/features/cms/queries";
 import { getSystemSettings } from "@/features/settings/queries";
 import committeeData from "@/data/committee-data.json";
 import { formatRupiah, formatDate } from "@/lib/utils";
+import { splitEventsBySchedule } from "@/lib/event-schedule";
 
 export const dynamic = "force-dynamic";
 
@@ -103,9 +104,7 @@ async function DispatchBarSection() {
  */
 async function SpotlightEventsSection() {
   const allEvents = await fetchEventsList();
-  const spotlightEvents = allEvents
-    .filter((e) => e.status === "published")
-    .slice(0, 3);
+  const spotlightEvents = splitEventsBySchedule(allEvents).upcoming.slice(0, 3);
 
   return (
     <SectionReveal>
@@ -139,13 +138,13 @@ async function SpotlightEventsSection() {
             {spotlightEvents.length === 0 ? (
               <div className="col-span-full p-12 rounded-lg border border-white/10 bg-[#12141C] text-center text-neutral-400 space-y-4">
                 <Calendar className="h-10 w-10 mx-auto text-neutral-500" />
-                <p className="text-base font-medium text-white">Belum ada agenda touring yang dipublikasikan saat ini.</p>
+                <p className="text-base font-medium text-white">Belum ada agenda touring mendatang saat ini.</p>
                 <p className="text-xs text-neutral-400 max-w-md mx-auto">
                   Informasi rute ekspedisi berikutnya sedang disurvei oleh Road Captain dan akan diumumkan secara bertahap.
                 </p>
                 <Link href="/events">
                   <Button variant="outline" size="sm" className="text-xs border-white/20 text-neutral-200">
-                    Buka Arsip Ekspedisi
+                    Lihat Kegiatan yang Sudah Terlaksana
                   </Button>
                 </Link>
               </div>

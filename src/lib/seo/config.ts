@@ -15,7 +15,7 @@ export const SEO_CONFIG = {
   defaultOgImage: "https://borneobikers.com/icon.png",
   socialLinks: {
     instagram: "https://instagram.com/bb1percentmc_westborneo",
-    whatsapp: "https://wa.me/6281299887711",
+    whatsapp: "https://wa.me/628999435054",
     youtube: "https://youtube.com/@borneobrotherhood",
   },
   geo: {

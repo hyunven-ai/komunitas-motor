@@ -15,6 +15,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatRupiah, formatDate } from "@/lib/utils";
+import { isEventPast } from "@/lib/event-schedule";
 import { fetchEventsList } from "@/features/events/queries";
 import { getEventSponsors } from "@/features/sponsors/queries";
 import { constructMetadata } from "@/lib/seo/config";
@@ -159,6 +160,9 @@ export default async function PublicEventDetailPage({
         : fallback.mandatoryGears,
   };
 
+  const isPast = matchedEvent
+    ? matchedEvent.status === "completed" || isEventPast(matchedEvent)
+    : false;
   const quotaPercent = Math.round((event.registeredCount / Math.max(1, event.capacity)) * 100);
   const remainingQuota = Math.max(0, event.capacity - event.registeredCount);
 
@@ -245,7 +249,9 @@ export default async function PublicEventDetailPage({
                 <div>
                   <p className="text-[10px] uppercase">Batas Pendaftaran</p>
                   <p className="font-bold text-bone">
-                    {event.hasRegistrationDeadline ? (
+                    {isPast ? (
+                      <span>Pendaftaran Ditutup</span>
+                    ) : event.hasRegistrationDeadline ? (
                       event.registrationDeadline
                     ) : (
                       <span className="text-emerald-400">Terbuka Hingga Hari-H</span>
@@ -369,19 +375,35 @@ export default async function PublicEventDetailPage({
                     style={{ width: `${quotaPercent}%` }}
                   />
                 </div>
-                <p className="text-[11px] text-emerald-400 font-medium">
-                  Tersisa {remainingQuota} slot sebelum kuota rombongan ditutup.
-                </p>
+                {!isPast && (
+                  <p className="text-[11px] text-emerald-400 font-medium">
+                    Tersisa {remainingQuota} slot sebelum kuota rombongan ditutup.
+                  </p>
+                )}
               </div>
 
               {/* Action Buttons */}
               <div className="space-y-3 pt-2">
-                <Link href="/member/events" className="block">
-                  <Button size="lg" className="w-full font-bold text-sm gap-2">
-                    <span>Daftar Melalui Portal Member</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
+                {isPast ? (
+                  <>
+                    <p className="text-sm font-semibold text-bone">
+                      Kegiatan ini sudah terlaksana.
+                    </p>
+                    <Link href="/events" className="block">
+                      <Button size="lg" className="w-full font-bold text-sm gap-2">
+                        <span>Lihat Agenda Lainnya</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <Link href="/member/events" className="block">
+                    <Button size="lg" className="w-full font-bold text-sm gap-2">
+                      <span>Daftar Melalui Portal Member</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                )}
 
                 <Link href="/join" className="block">
                   <Button variant="outline" size="sm" className="w-full text-xs">

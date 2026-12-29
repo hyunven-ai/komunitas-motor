@@ -37,7 +37,7 @@ export function PermissionDeniedState({
   requiredRole = "Pengurus Resmi (Admin / Divisi Terkait)",
   returnUrl,
   returnLabel = "Kembali ke Halaman Sebelumnya",
-  contactAdminUrl = "https://wa.me/6281299887711?text=Halo%20Admin,%20saya%20memerlukan%20akses%20ke%20halaman%20portal",
+  contactAdminUrl = "https://wa.me/628999435054?text=Halo%20Admin,%20saya%20memerlukan%20akses%20ke%20halaman%20portal",
   className,
 }: PermissionDeniedProps) {
   const router = useRouter();

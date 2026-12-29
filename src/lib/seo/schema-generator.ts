@@ -30,7 +30,7 @@ export function generateOrganizationSchema(options?: {
     },
     image: logo,
     description: SEO_CONFIG.defaultDescription,
-    telephone: options?.phone || "+6281299887711",
+    telephone: options?.phone || "+628999435054",
     email: "sekretariat@borneobikers.com",
     address: {
       "@type": "PostalAddress",

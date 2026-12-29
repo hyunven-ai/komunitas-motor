@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isEventPast } from "@/lib/event-schedule";
 
 export const dynamic = "force-dynamic";
 
@@ -93,7 +94,7 @@ export async function GET(req: NextRequest) {
 
       const hasDeadline = !ev.description?.includes("<!--NO_REGISTRATION_DEADLINE:true-->");
       const deadline = hasDeadline && ev.registration_deadline ? new Date(ev.registration_deadline) : null;
-      const isPastDeadline = deadline ? now > deadline : false;
+      const isPastDeadline = isEventPast(ev, now) || (deadline ? now > deadline : false);
       const isFull = ev.capacity ? registeredCount >= ev.capacity : false;
 
       return {

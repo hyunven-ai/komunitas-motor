@@ -72,20 +72,20 @@ export function PublicNavbar({ settings }: PublicNavbarProps) {
                 width={260}
                 height={58}
                 priority
-                className="h-12 sm:h-14 lg:h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_2px_14px_rgba(239,68,68,0.35)]"
+                className="h-12 sm:h-14 xl:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_2px_14px_rgba(239,68,68,0.35)]"
               />
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+          <nav className="hidden xl:flex items-center gap-1">
             {NAV_LINKS.map((link) => {
               const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative px-3 py-2 text-xs xl:text-sm font-medium tracking-wide whitespace-nowrap rounded-md transition-colors ${
+                  className={`relative px-2 py-2 text-[13px] font-medium tracking-wide whitespace-nowrap rounded-md transition-colors ${
                     isActive
                       ? "text-white font-semibold"
                       : "text-neutral-400 hover:text-white hover:bg-white/5"
@@ -93,7 +93,7 @@ export function PublicNavbar({ settings }: PublicNavbarProps) {
                 >
                   <span>{link.label}</span>
                   {isActive && (
-                    <span className="absolute bottom-0 inset-x-3 h-0.5 bg-red-600 rounded-full" />
+                    <span className="absolute bottom-0 inset-x-2 h-0.5 bg-red-600 rounded-full" />
                   )}
                 </Link>
               );
@@ -101,7 +101,7 @@ export function PublicNavbar({ settings }: PublicNavbarProps) {
           </nav>
 
           {/* Desktop CTA Actions */}
-          <div className="hidden sm:flex items-center gap-4 shrink-0 pl-6 border-l border-white/10">
+          <div className="hidden sm:flex items-center gap-4 xl:gap-2 shrink-0 pl-6 xl:pl-4 border-l border-white/10">
             <Link
               href="/login"
               className="flex items-center gap-2 text-xs font-medium text-neutral-300 hover:text-white transition-colors py-2 px-2.5 rounded-md hover:bg-white/5 whitespace-nowrap"
@@ -121,7 +121,7 @@ export function PublicNavbar({ settings }: PublicNavbarProps) {
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="flex lg:hidden">
+          <div className="flex xl:hidden">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -140,7 +140,7 @@ export function PublicNavbar({ settings }: PublicNavbarProps) {
 
       {/* Mobile Drawer Overlay */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[100] lg:hidden bg-[#0B0D12]/98 backdrop-blur-xl flex flex-col animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[100] xl:hidden bg-[#0B0D12]/98 backdrop-blur-xl flex flex-col animate-in fade-in duration-200">
           {/* Drawer Top Header Bar */}
           <div className="flex h-20 items-center justify-between px-4 sm:px-6 border-b border-white/10 bg-[#12141C]">
             <Link
@@ -215,7 +215,7 @@ export function PublicNavbar({ settings }: PublicNavbarProps) {
             <div className="p-4 rounded-lg bg-[#12141C] border border-white/5 text-[11px] font-mono text-neutral-400 space-y-1 text-center">
               <p className="text-red-400 font-bold tracking-wider uppercase">Sekretariat & Hotline</p>
               <p>
-                {settings?.hotlinePhone || "+62 812-9988-7711"} (
+                {settings?.hotlinePhone || "+62 899-9435-054"} (
                 {settings?.basecampAddress || "Basecamp Puncak, Bogor"})
               </p>
             </div>

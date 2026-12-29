@@ -11,7 +11,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
   const basecampAddress =
     settings?.basecampAddress ||
     "Basecamp Brotherhood, Jl. Jalur Puncak No. 45, Bogor, Jawa Barat";
-  const hotlinePhone = settings?.hotlinePhone || "+62 812-9988-7711";
+  const hotlinePhone = settings?.hotlinePhone || "+62 899-9435-054";
   const secretariatEmail =
     settings?.secretariatEmail || "sekretariat@brotherhood.id";
   const siteName = settings?.siteName || "Brotherhood Motorcycle Community";

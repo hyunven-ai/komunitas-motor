@@ -69,16 +69,20 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       const width = Math.ceil(rect.width || container.offsetWidth || window.innerWidth);
       const height = Math.ceil(rect.height || container.offsetHeight || window.innerHeight);
 
-      const isMobile = width < 768;
-      const cardWidth = isMobile ? 140 : width < 1200 ? 180 : 210;
-      const cardHeight = isMobile ? 220 : width < 1200 ? 280 : 320;
-      const gap = isMobile ? 16 : 28;
-      const offsetTop = isMobile ? height - cardHeight - 70 : height - cardHeight - 110;
-      const offsetLeft = isMobile
-        ? Math.max(width - 320, 20)
-        : Math.max(width - (cardWidth + gap) * 3 - 60, width * 0.44);
+      // Below ~1024px (minus scrollbar) there is no room beside the headline, so the preview cards
+      // wait just outside the right edge and slide in when their turn comes.
+      const hidePreviews = width < 1000;
+      const cardWidth = width < 1200 ? 160 : width < 1440 ? 180 : 210;
+      const cardHeight = width < 1200 ? 250 : width < 1440 ? 280 : 320;
+      const gap = width < 1440 ? 24 : 28;
+      const offsetTop = height - cardHeight - 110;
+      // Right edge of the text column: container margin + padding + max-w-xl + spacing
+      const textEdge = Math.max(0, (width - 1280) / 2) + 32 + 576 + 32;
+      const offsetLeft = hidePreviews
+        ? width + 24
+        : Math.max(width - (cardWidth + gap) * 3 - 60, textEdge);
 
-      return { width, height, cardWidth, cardHeight, gap, offsetTop, offsetLeft, isMobile };
+      return { width, height, cardWidth, cardHeight, gap, offsetTop, offsetLeft };
     };
 
     // Initialize layout positions
@@ -141,6 +145,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           gsap.set(content, {
             x: xPos,
             y: config.offsetTop + config.cardHeight - 95,
+            width: config.cardWidth,
             opacity: 1,
             zIndex: 30,
           });
@@ -588,7 +593,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                 {/* Discover Location Glowing Pill Button */}
                 <Link href="/events">
                   <button className="relative group px-6 py-3 rounded-full border border-white/25 hover:border-red-500 bg-white/5 hover:bg-red-600/20 backdrop-blur-md text-white text-xs font-display font-bold uppercase tracking-wider shadow-lg flex items-center gap-2.5 transition-all duration-300 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)] active:scale-95">
-                    <span>DISCOVER LOCATION</span>
+                    <span>Lihat Agenda Touring</span>
                     <ArrowRight className="h-4 w-4 text-red-400 group-hover:translate-x-1 transition-transform" />
                   </button>
                 </Link>

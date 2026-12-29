@@ -51,7 +51,7 @@ export default function JoinPage() {
   } | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [adminWhatsAppNumber, setAdminWhatsAppNumber] = React.useState<string>(
-    (process.env.NEXT_PUBLIC_ADMIN_WHATSAPP || "6281299887711").replace(/\D/g, "")
+    (process.env.NEXT_PUBLIC_ADMIN_WHATSAPP || "628999435054").replace(/\D/g, "")
   );
   const [whatsAppGreeting, setWhatsAppGreeting] = React.useState<string>(
     "Halo Admin Brotherhood Community,\nSaya telah berhasil mengisi formulir pendaftaran calon anggota baru di website dengan rincian berikut:"

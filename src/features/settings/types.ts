@@ -47,8 +47,8 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   siteDescriptionEn:
     "Official Borneo Brotherhood motorcycle touring portal. Expedition routes, membership registration, digital e-KTA verification, and cross-border riders community.",
   basecampAddress: "Sekretariat Borneo Brotherhood, Jl. Trans Kalimantan No. 88, Pontianak - Kalimantan Barat",
-  hotlinePhone: "+62 812-9988-7711",
-  adminWhatsApp: "6281299887711",
+  hotlinePhone: "+62 899-9435-054",
+  adminWhatsApp: "628999435054",
   secretariatEmail: "sekretariat@borneobikers.com",
   whatsAppGreeting:
     "Halo Admin Brotherhood Community,\nSaya telah berhasil mengisi formulir pendaftaran calon anggota baru di website dengan rincian berikut:",

@@ -104,7 +104,7 @@ export default function MemberDashboardPage() {
   const [invoices, setInvoices] = React.useState<InvoiceItem[]>([]);
   const [latestTopics, setLatestTopics] = React.useState<ForumTopicSummary[]>([]);
   const [announcements, setAnnouncements] = React.useState<AnnouncementItem[]>([]);
-  const [adminWhatsApp, setAdminWhatsApp] = React.useState<string>("6281299887711");
+  const [adminWhatsApp, setAdminWhatsApp] = React.useState<string>("628999435054");
 
   React.useEffect(() => {
     let isMounted = true;
