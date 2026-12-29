@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { loadInquiryRecord, saveInquiryRecord } from "@/features/sponsors/inquiry-store";
+import { loadListRecord, saveListRecord } from "@/features/sponsors/list-store";
 import { membershipApplicationSchema } from "@/features/membership/schemas";
 
 type Result = { data?: unknown; error?: { message: string } | null };
@@ -22,24 +22,24 @@ function fakeClient(results: Record<string, Result>, insert = vi.fn()) {
   return { from } as unknown as SupabaseClient;
 }
 
-describe("sponsor inquiry store", () => {
+describe("sponsor list store", () => {
   it("throws when the read fails instead of reporting an empty list", async () => {
     const client = fakeClient({ announcements: { error: { message: "down" } } });
-    await expect(loadInquiryRecord(client)).rejects.toThrow("down");
+    await expect(loadListRecord(client, "__SPONSORS_DATA__")).rejects.toThrow("down");
   });
 
   it("reports a missing row as not stored yet", async () => {
-    expect(await loadInquiryRecord(fakeClient({}))).toEqual({ rowId: null, inquiries: null });
+    expect(await loadListRecord(fakeClient({}), "__SPONSORS_DATA__")).toEqual({ rowId: null, items: null });
   });
 
   it("throws when an update changes no row", async () => {
     const client = fakeClient({ announcements: { data: [] } });
-    await expect(saveInquiryRecord(client, "row-1", [])).rejects.toThrow("tidak tersimpan");
+    await expect(saveListRecord(client, "__SPONSORS_DATA__", "row-1", [])).rejects.toThrow("tidak tersimpan");
   });
 
   it("creates the first row with the required author", async () => {
     const insert = vi.fn();
-    await saveInquiryRecord(fakeClient({ profiles: { data: { id: "p1" } } }, insert), null, []);
+    await saveListRecord(fakeClient({ profiles: { data: { id: "p1" } } }, insert), "__SPONSORS_DATA__", null, []);
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ author_id: "p1" }));
   });
 
@@ -48,7 +48,7 @@ describe("sponsor inquiry store", () => {
       profiles: { data: { id: "p1" } },
       insert: { error: { message: "denied" } },
     });
-    await expect(saveInquiryRecord(client, null, [])).rejects.toThrow("denied");
+    await expect(saveListRecord(client, "__SPONSORS_DATA__", null, [])).rejects.toThrow("denied");
   });
 });
 

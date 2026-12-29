@@ -357,6 +357,8 @@ export function SponsorsManagementClient({
       setSponsors((prev) =>
         prev.map((s) => (s.id === id ? { ...s, status: res.newStatus as any } : s))
       );
+    } else {
+      setFeedbackMsg({ type: "error", text: res.message });
     }
   };
 
@@ -364,6 +366,8 @@ export function SponsorsManagementClient({
     const res = await updateInquiryStatusAction(id, status);
     if (res.success) {
       setInquiries((prev) => prev.map((inq) => (inq.id === id ? { ...inq, status } : inq)));
+    } else {
+      setFeedbackMsg({ type: "error", text: res.message });
     }
   };
 

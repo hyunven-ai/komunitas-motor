@@ -3,7 +3,7 @@
 import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { revalidatePath } from "next/cache";
 import { getSponsors, getSponsorInquiries } from "./queries";
-import { loadInquiryRecord, saveInquiryRecord } from "./inquiry-store";
+import { loadListRecord, saveListRecord, type ListTitle } from "./list-store";
 import { Sponsor, SponsorInquiry } from "./types";
 import { SponsorFormInput, sponsorFormSchema, SponsorInquiryInput, sponsorInquirySchema } from "./schemas";
 import fs from "fs";
@@ -13,73 +13,23 @@ const SPONSORS_FILE_PATH = path.join(process.cwd(), "src", "data", "sponsors.jso
 const INQUIRIES_FILE_PATH = path.join(process.cwd(), "src", "data", "sponsor-inquiries.json");
 
 /**
- * Helper to persist sponsors data to Supabase and local JSON
+ * Apply a change to a stored list. Returns false when it was not saved, so the caller can say so.
+ * Without a real database (local mock setup) the JSON file is the store.
  */
-async function persistSponsors(sponsors: Sponsor[]): Promise<void> {
-  // 1. Write to local JSON file
-  try {
-    const dir = path.dirname(SPONSORS_FILE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(SPONSORS_FILE_PATH, JSON.stringify(sponsors, null, 2), "utf-8");
-  } catch (fileErr) {
-    console.error("Gagal menyimpan ke file lokal sponsors.json:", fileErr);
-  }
-
-  // 2. Persist to Supabase
-  try {
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      const { createClient } = await import("@/lib/supabase/server");
-      supabase = await createClient();
-    }
-
-    const { data: existing } = await supabase
-      .from("announcements")
-      .select("id")
-      .eq("title", "__SPONSORS_DATA__")
-      .maybeSingle();
-
-    if (existing?.id) {
-      await supabase
-        .from("announcements")
-        .update({
-          content: JSON.stringify(sponsors),
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", existing.id);
-    } else {
-      await supabase.from("announcements").insert({
-        title: "__SPONSORS_DATA__",
-        content: JSON.stringify(sponsors),
-        type: "system",
-        created_at: new Date().toISOString(),
-      });
-    }
-  } catch (dbErr) {
-    console.warn("Gagal simpan sponsors ke database, data tetap aman di file lokal:", dbErr);
-  }
-}
-
-/**
- * Apply a change to the inquiry list and store it. Returns false when it was not saved, so the
- * caller can say so. Without a real database (local mock setup) the JSON file is the store.
- */
-async function updateInquiries(
-  change: (current: SponsorInquiry[]) => SponsorInquiry[]
+async function updateList<T>(
+  title: ListTitle,
+  filePath: string,
+  readCurrent: () => Promise<T[]>,
+  change: (current: T[]) => T[]
 ): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const isMock = !url || url.includes("mock-project");
 
   try {
     if (isMock) {
-      const updated = change(await getSponsorInquiries());
-      fs.mkdirSync(path.dirname(INQUIRIES_FILE_PATH), { recursive: true });
-      fs.writeFileSync(INQUIRIES_FILE_PATH, JSON.stringify(updated, null, 2), "utf-8");
+      const updated = change(await readCurrent());
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, JSON.stringify(updated, null, 2), "utf-8");
       return true;
     }
 
@@ -92,16 +42,26 @@ async function updateInquiries(
       supabase = await createClient();
     }
 
-    const { rowId, inquiries } = await loadInquiryRecord(supabase);
-    // Nothing stored yet: start from what the admin panel currently shows (the bundled file)
-    const current = inquiries ?? (await getSponsorInquiries());
-    await saveInquiryRecord(supabase, rowId, change(current));
+    const { rowId, items } = await loadListRecord<T>(supabase, title);
+    // Nothing stored yet: start from what the site currently shows (the bundled file)
+    await saveListRecord(supabase, title, rowId, change(items ?? (await readCurrent())));
     return true;
   } catch (err) {
-    console.error("Gagal menyimpan pengajuan kemitraan:", err);
+    console.error(`Gagal menyimpan ${title}:`, err);
     return false;
   }
 }
+
+const updateSponsors = (change: (current: Sponsor[]) => Sponsor[]) =>
+  updateList("__SPONSORS_DATA__", SPONSORS_FILE_PATH, getSponsors, change);
+
+const updateInquiries = (change: (current: SponsorInquiry[]) => SponsorInquiry[]) =>
+  updateList("__SPONSOR_INQUIRIES__", INQUIRIES_FILE_PATH, getSponsorInquiries, change);
+
+const SAVE_FAILED = {
+  success: false as const,
+  message: "Perubahan belum tersimpan karena gangguan sistem. Silakan coba lagi.",
+};
 
 /**
  * Create or update a sponsor
@@ -125,7 +85,6 @@ export async function saveSponsorAction(data: SponsorFormInput): Promise<{
   const currentSponsors = await getSponsors();
   const now = new Date().toISOString();
 
-  let updatedSponsors: Sponsor[];
   let savedItem: Sponsor;
 
   const memberPerk =
@@ -164,8 +123,6 @@ export async function saveSponsorAction(data: SponsorFormInput): Promise<{
       updatedAt: now,
     };
 
-    updatedSponsors = [...currentSponsors];
-    updatedSponsors[index] = savedItem;
   } else {
     // Create new
     const id = `spon-${Date.now().toString(36)}`;
@@ -190,10 +147,16 @@ export async function saveSponsorAction(data: SponsorFormInput): Promise<{
       updatedAt: now,
     };
 
-    updatedSponsors = [...currentSponsors, savedItem];
   }
 
-  await persistSponsors(updatedSponsors);
+  const saved = await updateSponsors((current) =>
+    input.id
+      ? current.map((s) =>
+          s.id === input.id ? { ...savedItem, clickCount: s.clickCount } : s
+        )
+      : [...current, savedItem]
+  );
+  if (!saved) return SAVE_FAILED;
 
   revalidatePath("/");
   revalidatePath("/partners");
@@ -214,13 +177,12 @@ export async function deleteSponsorAction(id: string): Promise<{ success: boolea
   if (!(await isStaff())) return STAFF_ONLY;
 
   const currentSponsors = await getSponsors();
-  const filtered = currentSponsors.filter((s) => s.id !== id);
-
-  if (filtered.length === currentSponsors.length) {
+  if (!currentSponsors.some((s) => s.id === id)) {
     return { success: false, message: "Sponsor tidak ditemukan." };
   }
 
-  await persistSponsors(filtered);
+  const saved = await updateSponsors((current) => current.filter((s) => s.id !== id));
+  if (!saved) return SAVE_FAILED;
 
   revalidatePath("/");
   revalidatePath("/partners");
@@ -246,10 +208,12 @@ export async function toggleSponsorStatusAction(
   }
 
   const newStatus = item.status === "active" ? "inactive" : "active";
-  item.status = newStatus;
-  item.updatedAt = new Date().toISOString();
+  const updatedAt = new Date().toISOString();
 
-  await persistSponsors(currentSponsors);
+  const saved = await updateSponsors((current) =>
+    current.map((s) => (s.id === id ? { ...s, status: newStatus, updatedAt } : s))
+  );
+  if (!saved) return SAVE_FAILED;
 
   revalidatePath("/");
   revalidatePath("/partners");
@@ -344,14 +308,11 @@ export async function updateInquiryStatusAction(
  * Record click on sponsor link
  */
 export async function recordSponsorClickAction(id: string): Promise<void> {
-  try {
-    const currentSponsors = await getSponsors();
-    const item = currentSponsors.find((s) => s.id === id);
-    if (item) {
-      item.clickCount = (item.clickCount || 0) + 1;
-      await persistSponsors(currentSponsors);
-    }
-  } catch (err) {
-    console.warn("Gagal merekam klik sponsor:", err);
-  }
+  // An unknown id leaves the stored list as it is
+  const sponsors = await getSponsors();
+  if (!sponsors.some((s) => s.id === id)) return;
+
+  await updateSponsors((current) =>
+    current.map((s) => (s.id === id ? { ...s, clickCount: (s.clickCount || 0) + 1 } : s))
+  );
 }

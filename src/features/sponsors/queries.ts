@@ -31,7 +31,7 @@ export async function getSponsors(): Promise<Sponsor[]> {
     if (!error && data?.content) {
       try {
         const parsed = JSON.parse(data.content) as Sponsor[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         }
       } catch (parseErr) {
