@@ -1,5 +1,6 @@
 "use server";
 
+import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import {
   newsArticleSchema,
@@ -21,6 +22,8 @@ export interface CmsActionResult<T = unknown> {
 export async function createNewsArticleAction(
   data: NewsArticleInput
 ): Promise<CmsActionResult<{ articleId: string }>> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const validation = newsArticleSchema.safeParse(data);
   if (!validation.success) {
     return {
@@ -97,6 +100,8 @@ export async function updateNewsArticleAction(
   articleId: string,
   data: NewsArticleInput
 ): Promise<CmsActionResult<{ articleId: string }>> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const validation = newsArticleSchema.safeParse(data);
   if (!validation.success) {
     return {
@@ -153,6 +158,8 @@ export async function updateNewsArticleStatusAction(
   articleId: string,
   newStatus: "draft" | "published"
 ): Promise<CmsActionResult> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     let supabase;
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -183,6 +190,8 @@ export async function updateNewsArticleStatusAction(
  * Delete a news article
  */
 export async function deleteNewsArticleAction(articleId: string): Promise<CmsActionResult> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     let supabase;
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -207,6 +216,8 @@ export async function deleteNewsArticleAction(articleId: string): Promise<CmsAct
 export async function createGalleryAlbumAction(
   data: GalleryAlbumInput
 ): Promise<CmsActionResult<{ albumId: string }>> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const validation = galleryAlbumSchema.safeParse(data);
   if (!validation.success) {
     return {
@@ -302,6 +313,8 @@ export async function createGalleryAlbumAction(
  * Delete a gallery album
  */
 export async function deleteGalleryAlbumAction(albumId: string): Promise<CmsActionResult> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     let supabase;
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {

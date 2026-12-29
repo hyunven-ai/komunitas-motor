@@ -1,5 +1,6 @@
 "use server";
 
+import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import { HeroSlide, DEFAULT_HERO_SLIDES } from "./types";
 import { getHeroSlides } from "./queries";
@@ -15,6 +16,8 @@ const LOCAL_BACKUP_PATH = path.join(process.cwd(), "src", "data", "hero-sliders.
 export async function saveSlidersAction(
   slides: HeroSlide[]
 ): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     const serialized = JSON.stringify(slides, null, 2);
 
@@ -94,6 +97,8 @@ export async function saveSlidersAction(
 export async function addSlideAction(
   slideData: Omit<HeroSlide, "id" | "orderIndex">
 ): Promise<{ success: boolean; message: string; slide?: HeroSlide }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     const current = await getHeroSlides();
     const newSlide: HeroSlide = {
@@ -124,6 +129,8 @@ export async function updateSlideAction(
   id: string,
   slideData: Partial<HeroSlide>
 ): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     const current = await getHeroSlides();
     const index = current.findIndex((s) => s.id === id);
@@ -152,6 +159,8 @@ export async function updateSlideAction(
 export async function deleteSlideAction(
   id: string
 ): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     const current = await getHeroSlides();
     const filtered = current.filter((s) => s.id !== id);
@@ -181,6 +190,8 @@ export async function toggleSlideActiveAction(
   id: string,
   isActive: boolean
 ): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   return await updateSlideAction(id, { isActive });
 }
 
@@ -191,6 +202,8 @@ export async function moveSlideAction(
   id: string,
   direction: "up" | "down"
 ): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     const current = await getHeroSlides();
     const index = current.findIndex((s) => s.id === id);
@@ -224,5 +237,7 @@ export async function resetSlidersToDefaultAction(): Promise<{
   success: boolean;
   message: string;
 }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   return await saveSlidersAction(DEFAULT_HERO_SLIDES);
 }

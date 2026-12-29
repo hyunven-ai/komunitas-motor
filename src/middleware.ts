@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { STAFF_ROLES, adminApiAccess } from "@/lib/permissions/staff-roles";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
@@ -42,12 +43,13 @@ export async function middleware(request: NextRequest) {
   // Protected paths
   const isMemberPath = pathname.startsWith("/member");
   const isAdminPath = pathname.startsWith("/admin") && pathname !== "/admin/login";
+  const apiAccess = adminApiAccess(pathname);
   const isChatPath = pathname.startsWith("/community/chat");
 
   // Skip auth checking if in local dev with mock keys, to allow development viewing
   const isMockEnv = supabaseUrl.includes("mock-project") || !process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-  if (isMemberPath || isAdminPath || isChatPath) {
+  if (isMemberPath || isAdminPath || isChatPath || apiAccess) {
     if (isMockEnv) {
       // In mock development mode, allow navigation to inspect UI layouts
       return response;
@@ -58,13 +60,19 @@ export async function middleware(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user) {
+      if (apiAccess) {
+        return NextResponse.json(
+          { success: false, message: "Silakan masuk terlebih dahulu." },
+          { status: 401 }
+        );
+      }
       const loginRoute = pathname.startsWith("/admin") ? "/admin/login" : "/login";
       const url = new URL(loginRoute, request.url);
       url.searchParams.set("redirectTo", pathname);
       return NextResponse.redirect(url);
     }
 
-    if (isAdminPath) {
+    if (isAdminPath || apiAccess === "staff") {
       // Query user role server-side
       const { data: roles } = await supabase
         .from("user_roles")
@@ -72,11 +80,15 @@ export async function middleware(request: NextRequest) {
         .eq("user_id", user.id);
 
       const roleList = roles?.map((r) => r.role) || [];
-      const hasAdminAccess = roleList.some((r) =>
-        ["super_admin", "chairman", "admin", "treasurer", "event_officer", "moderator"].includes(r)
-      );
+      const hasAdminAccess = roleList.some((r) => STAFF_ROLES.includes(r));
 
       if (!hasAdminAccess) {
+        if (apiAccess) {
+          return NextResponse.json(
+            { success: false, message: "Akses ditolak. Khusus pengurus." },
+            { status: 403 }
+          );
+        }
         return NextResponse.redirect(new URL("/member", request.url));
       }
     }

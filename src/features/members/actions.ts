@@ -1,5 +1,6 @@
 "use server";
 
+import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import crypto from "crypto";
 import { revalidatePath } from "next/cache";
@@ -8,6 +9,8 @@ export async function approveApplicationAndCreateMember(
   applicationId: string,
   reviewerId?: string
 ) {
+  if (!(await isStaff())) throw new Error(STAFF_ONLY.message);
+
   const supabase = createAdminClient();
 
   // 1. Fetch application details

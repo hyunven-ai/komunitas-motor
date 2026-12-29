@@ -1,5 +1,6 @@
 "use server";
 
+import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import { eventFormSchema, type EventFormInput, checkinTokenSchema, type CheckinTokenInput } from "./schemas";
 
@@ -79,6 +80,8 @@ export async function verifyAndCheckinAction(
   input: CheckinTokenInput,
   scannedById?: string
 ): Promise<ActionResult<CheckinResultData>> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const validation = checkinTokenSchema.safeParse(input);
   if (!validation.success) {
     return {
@@ -172,6 +175,8 @@ export async function manualCheckinAction(
   memberId: string,
   notes?: string
 ): Promise<ActionResult<CheckinResultData>> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const isMock =
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     process.env.NEXT_PUBLIC_SUPABASE_URL.includes("mock-project");
@@ -251,6 +256,8 @@ export async function manualCheckinAction(
 export async function createEventAction(
   data: EventFormInput
 ): Promise<ActionResult<{ eventId: string; slug: string }>> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const validation = eventFormSchema.safeParse(data);
   if (!validation.success) {
     return {
@@ -370,6 +377,8 @@ export async function updateEventAction(
   eventId: string,
   data: Partial<EventFormInput>
 ): Promise<ActionResult<{ eventId: string }>> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     let supabase;
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -505,6 +514,8 @@ export async function updateEventAction(
  * Delete event
  */
 export async function deleteEventAction(eventId: string): Promise<ActionResult> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     let supabase;
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {

@@ -1,5 +1,6 @@
 "use server";
 
+import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import { CommitteePageData } from "./types";
 import fs from "fs";
@@ -11,6 +12,8 @@ const LOCAL_BACKUP_PATH = path.join(process.cwd(), "src", "data", "committee-dat
 export async function saveCommitteeDataAction(
   committeeData: CommitteePageData
 ): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     const serialized = JSON.stringify(committeeData, null, 2);
 

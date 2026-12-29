@@ -1,5 +1,6 @@
 "use server";
 
+import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import { SystemSettings } from "./types";
 import fs from "fs";
@@ -11,6 +12,8 @@ const LOCAL_BACKUP_PATH = path.join(process.cwd(), "src", "data", "system-settin
 export async function saveSystemSettingsAction(
   settings: SystemSettings
 ): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   try {
     const updatedSettings: SystemSettings = {
       ...settings,

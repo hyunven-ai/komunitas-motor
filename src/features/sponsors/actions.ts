@@ -1,5 +1,6 @@
 "use server";
 
+import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { revalidatePath } from "next/cache";
 import { getSponsors, getSponsorInquiries } from "./queries";
 import { loadInquiryRecord, saveInquiryRecord } from "./inquiry-store";
@@ -110,6 +111,8 @@ export async function saveSponsorAction(data: SponsorFormInput): Promise<{
   message: string;
   sponsor?: Sponsor;
 }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const parsed = sponsorFormSchema.safeParse(data);
   if (!parsed.success) {
     return {
@@ -208,6 +211,8 @@ export async function saveSponsorAction(data: SponsorFormInput): Promise<{
  * Delete a sponsor
  */
 export async function deleteSponsorAction(id: string): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const currentSponsors = await getSponsors();
   const filtered = currentSponsors.filter((s) => s.id !== id);
 
@@ -231,6 +236,8 @@ export async function deleteSponsorAction(id: string): Promise<{ success: boolea
 export async function toggleSponsorStatusAction(
   id: string
 ): Promise<{ success: boolean; message: string; newStatus?: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const currentSponsors = await getSponsors();
   const item = currentSponsors.find((s) => s.id === id);
 
@@ -309,6 +316,8 @@ export async function updateInquiryStatusAction(
   id: string,
   status: SponsorInquiry["status"]
 ): Promise<{ success: boolean; message: string }> {
+  if (!(await isStaff())) return STAFF_ONLY;
+
   const currentInquiries = await getSponsorInquiries();
   const inquiry = currentInquiries.find((i) => i.id === id);
 
