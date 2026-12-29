@@ -1,14 +1,21 @@
 "use server";
 
 import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
-import { createClient } from "@/lib/supabase/server";
+import { readConfigRow, writeConfigRow } from "@/lib/config-row";
 import { HeroSlide, DEFAULT_HERO_SLIDES } from "./types";
 import { getHeroSlides } from "./queries";
 import fs from "fs";
 import path from "path";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 const LOCAL_BACKUP_PATH = path.join(process.cwd(), "src", "data", "hero-sliders.json");
+
+/** Slides to change. A failed read throws, so defaults never replace the stored slides. */
+async function loadSlidesForEdit(): Promise<HeroSlide[]> {
+  const stored = await readConfigRow<HeroSlide[]>("__HERO_SLIDERS__");
+  if (!stored?.length) return getHeroSlides();
+  return stored.sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
+}
 
 /**
  * Persist slider array to both local JSON and Supabase
@@ -33,51 +40,10 @@ export async function saveSlidersAction(
     }
 
     // 2. Save to Supabase (announcements table key __HERO_SLIDERS__)
-    try {
-      let supabase;
-      if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        const { createAdminClient } = await import("@/lib/supabase/admin");
-        supabase = createAdminClient();
-      } else {
-        supabase = await createClient();
-      }
-
-      const { data: existing } = await supabase
-        .from("announcements")
-        .select("id")
-        .eq("title", "__HERO_SLIDERS__")
-        .limit(1)
-        .maybeSingle();
-
-      if (existing?.id) {
-        await supabase
-          .from("announcements")
-          .update({
-            content: serialized,
-          })
-          .eq("id", existing.id);
-      } else {
-        // Need an author_id
-        const { data: firstProfile } = await supabase
-          .from("profiles")
-          .select("id")
-          .limit(1)
-          .maybeSingle();
-
-        if (firstProfile?.id) {
-          await supabase.from("announcements").insert({
-            title: "__HERO_SLIDERS__",
-            content: serialized,
-            priority: "normal",
-            author_id: firstProfile.id,
-          });
-        }
-      }
-    } catch (dbErr) {
-      console.warn("Gagal menyimpan ke Supabase, cadangan lokal tetap aktif:", dbErr);
-    }
+    await writeConfigRow("__HERO_SLIDERS__", slides);
 
     // Revalidate public homepage and admin page
+    updateTag("hero_sliders");
     revalidatePath("/");
     revalidatePath("/admin/sliders");
 
@@ -100,7 +66,7 @@ export async function addSlideAction(
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    const current = await getHeroSlides();
+    const current = await loadSlidesForEdit();
     const newSlide: HeroSlide = {
       ...slideData,
       id: `slide-${Date.now()}`,
@@ -132,7 +98,7 @@ export async function updateSlideAction(
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    const current = await getHeroSlides();
+    const current = await loadSlidesForEdit();
     const index = current.findIndex((s) => s.id === id);
     if (index === -1) {
       return { success: false, message: "Slide tidak ditemukan." };
@@ -162,7 +128,7 @@ export async function deleteSlideAction(
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    const current = await getHeroSlides();
+    const current = await loadSlidesForEdit();
     const filtered = current.filter((s) => s.id !== id);
 
     if (filtered.length === 0) {
@@ -205,7 +171,7 @@ export async function moveSlideAction(
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    const current = await getHeroSlides();
+    const current = await loadSlidesForEdit();
     const index = current.findIndex((s) => s.id === id);
     if (index === -1) return { success: false, message: "Slide tidak ditemukan." };
 

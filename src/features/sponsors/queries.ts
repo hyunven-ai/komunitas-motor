@@ -69,7 +69,8 @@ export async function getActiveSponsors(): Promise<Sponsor[]> {
     .filter((s) => {
       if (s.status !== "active") return false;
       if (s.endDate) {
-        const end = new Date(s.endDate);
+        // The end date itself still counts, in WIB
+        const end = new Date(`${s.endDate.slice(0, 10)}T23:59:59+07:00`);
         if (end < now) return false;
       }
       return true;

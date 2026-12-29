@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
         post:forum_posts(id, content)
       `)
       .order("created_at", { ascending: false });
+    if (repErr) throw new Error("Gagal memuat laporan: " + repErr.message);
 
     // Fetch author info and reporter info
     const userIdsToFetch = new Set<string>();
@@ -55,6 +56,7 @@ export async function GET(req: NextRequest) {
       return {
         id: r.id,
         topicId: r.topic_id,
+        postId: r.post_id,
         topicTitle: r.topic?.title || "Topik telah dihapus",
         authorName: topicAuthorProf?.full_name || topicAuthorProf?.display_name || "Member",
         authorNumber: topicAuthorMem?.member_number || "BMC-MEMBER",
@@ -84,6 +86,8 @@ export async function GET(req: NextRequest) {
       `)
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false });
+
+    if (topErr) throw new Error("Gagal memuat topik: " + topErr.message);
 
     // Collect reply counts
     const topicIds = (topics || []).map((t: any) => t.id);
@@ -152,7 +156,7 @@ export async function POST(req: NextRequest) {
   try {
     const adminSupabase = createAdminClient();
     const body = await req.json();
-    const { action, topicId, reportId, value } = body;
+    const { action, topicId, postId, reportId, value } = body;
 
     if (action === "togglePin") {
       const { error } = await adminSupabase
@@ -191,6 +195,13 @@ export async function POST(req: NextRequest) {
         success: true,
         message: "Topik diskusi berhasil dihapus dari forum.",
       });
+    }
+
+    if (action === "deletePost") {
+      const { error } = await adminSupabase.from("forum_posts").delete().eq("id", postId);
+
+      if (error) throw error;
+      return NextResponse.json({ success: true, message: "Balasan berhasil dihapus dari forum." });
     }
 
     if (action === "resolveReport") {

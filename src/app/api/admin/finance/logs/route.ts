@@ -45,6 +45,10 @@ export async function GET() {
       DELETE_TRANSACTION: { label: "Penghapusan Transaksi", badge: "destructive" },
       APPROVE_PAYMENT: { label: "Verifikasi & Pembukuan Kas", badge: "success" },
       REJECT_PAYMENT: { label: "Penolakan Pembayaran", badge: "destructive" },
+      CREATE_EVENT_INCOME: { label: "Pemasukan Event", badge: "success" },
+      CREATE_EVENT_EXPENSE: { label: "Pengeluaran Event", badge: "gold" },
+      UPDATE_EVENT_EXPENSE: { label: "Perubahan Catatan Event", badge: "gold" },
+      DELETE_EVENT_EXPENSE: { label: "Penghapusan Catatan Event", badge: "destructive" },
       INIT_FINANCE_SYSTEM: { label: "Inisialisasi Sistem Kas", badge: "outline" },
     };
 
@@ -52,6 +56,7 @@ export async function GET() {
       const dateObj = new Date(l.created_at);
       const formattedDate = !isNaN(dateObj.getTime())
         ? dateObj.toLocaleDateString("id-ID", {
+            timeZone: "Asia/Jakarta",
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -78,7 +83,7 @@ export async function GET() {
         operatorName: operator,
         oldData: l.old_data,
         newData: l.new_data,
-        ipAddress: l.ip_address || "127.0.0.1",
+        ipAddress: l.ip_address || "-",
         timestamp: formattedDate,
         rawTimestamp: l.created_at,
       };

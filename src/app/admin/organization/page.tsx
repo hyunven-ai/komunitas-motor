@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LoadError } from "@/components/ui/notice";
 import Link from "next/link";
 import {
   Target,
@@ -42,6 +43,7 @@ export default function AdminOrganizationPage() {
   } | null>(null);
 
   // Fetch initial data
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const loadProfile = React.useCallback(async () => {
     try {
       setIsLoading(true);
@@ -49,9 +51,13 @@ export default function AdminOrganizationPage() {
       const json = await res.json();
       if (json.success && json.data) {
         setProfile(json.data);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
       }
     } catch (err) {
       console.error("Gagal memuat profil organisasi:", err);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -196,6 +202,10 @@ export default function AdminOrganizationPage() {
       return { ...prev, sopItems: updated };
     });
   };
+
+  if (loadFailed && !isLoading) {
+    return <LoadError what="profil organisasi" onRetry={loadProfile} />;
+  }
 
   if (isLoading) {
     return (

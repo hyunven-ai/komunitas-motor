@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { writeAudit } from "@/lib/audit";
 import { syncFinanceAccountsWithSettings } from "@/features/finance/sync-accounts";
 
 export const dynamic = "force-dynamic";
@@ -106,6 +108,7 @@ export async function GET() {
       const dateObj = new Date(p.submitted_at);
       const formattedDate = !isNaN(dateObj.getTime())
         ? dateObj.toLocaleDateString("id-ID", {
+            timeZone: "Asia/Jakarta",
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -133,9 +136,10 @@ export async function GET() {
     });
 
     // 4. Fetch finance transactions to compute ledger balance, income, expense
-    const { data: transactions } = await supabase
+    const { data: transactions, error: txErr } = await supabase
       .from("finance_transactions")
       .select("id, account_id, type, amount");
+    if (txErr) throw new Error("Gagal menghitung saldo kas: " + txErr.message);
 
     let totalIncome = 0;
     let totalExpense = 0;
@@ -191,14 +195,14 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+
     const body = await req.json();
     const { action, paymentId, accountId, reason } = body;
 
     const supabase = createAdminClient();
 
-    // Default admin user ID for audit log / reviewed_by
-    const { data: adminUsers } = await supabase.auth.admin.listUsers();
-    const adminId = adminUsers?.users?.[0]?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
 
     if (action === "approve") {
       if (!paymentId || !accountId) {
@@ -229,72 +233,40 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      // Try PostgreSQL atomic RPC function first
+      if (payment.status !== "pending") {
+        return NextResponse.json(
+          { success: false, message: "Pembayaran ini sudah ditolak. Tunggu anggota mengunggah bukti baru." },
+          { status: 409 }
+        );
+      }
+
+      // One database transaction: payment, invoice, registration and ledger change together
       const { error: rpcError } = await supabase.rpc("approve_event_payment_atomic", {
         p_payment_id: paymentId,
-        p_reviewer_id: adminId,
+        p_reviewer_id: staffId,
         p_account_id: accountId,
       });
 
       if (rpcError) {
-        console.warn("RPC approve_event_payment_atomic failed, applying direct updates:", rpcError);
-
-        // Fallback: direct update
-        await supabase
-          .from("payments")
-          .update({
-            status: "approved",
-            reviewed_by: adminId,
-            reviewed_at: new Date().toISOString(),
-          })
-          .eq("id", paymentId);
-
-        if (payment.invoice_id) {
-          const { data: inv } = await supabase
-            .from("event_invoices")
-            .update({ status: "paid", updated_at: new Date().toISOString() })
-            .eq("id", payment.invoice_id)
-            .select("event_id, invoice_number")
-            .single();
-
-          if (inv?.event_id && payment.member_id) {
-            await supabase
-              .from("event_registrations")
-              .update({ status: "confirmed" })
-              .eq("event_id", inv.event_id)
-              .eq("member_id", payment.member_id);
-          }
-
-          // Insert into finance_transactions
-          await supabase.from("finance_transactions").insert({
-            account_id: accountId,
-            payment_id: paymentId,
-            event_id: inv?.event_id || null,
-            type: "income",
-            amount: payment.amount,
-            category: "Event Registration",
-            description: `Iuran Event terverifikasi (${inv?.invoice_number || "INV"})`,
-            reference_number: inv?.invoice_number || null,
-            recorded_by: adminId,
-            transaction_date: new Date().toISOString(),
-          });
-        }
+        console.error("approve_event_payment_atomic failed:", rpcError);
+        return NextResponse.json(
+          { success: false, message: "Pembayaran belum disetujui, tidak ada data yang berubah: " + rpcError.message },
+          { status: 500 }
+        );
       }
 
       // Record audit log for approval
-      const ipAddress = req.headers.get("x-forwarded-for") || "127.0.0.1";
-      await supabase.from("audit_logs").insert({
-        user_id: adminId,
+      await writeAudit(supabase, {
+        userId: staffId,
         action: "APPROVE_PAYMENT",
-        entity_type: "payments",
-        entity_id: paymentId,
-        new_data: {
+        entityType: "payments",
+        entityId: paymentId,
+        newData: {
           amount: payment.amount,
           account_id: accountId,
           invoice_id: payment.invoice_id,
           member_id: payment.member_id,
         },
-        ip_address: ipAddress,
       });
 
       return NextResponse.json({
@@ -309,21 +281,19 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const { data: payment } = await supabase
-        .from("payments")
-        .select("invoice_id, amount, member_id")
-        .eq("id", paymentId)
-        .single();
-
-      const { error: updateErr } = await supabase
+      // Only a payment that still waits for review can be rejected
+      const { data: payment, error: updateErr } = await supabase
         .from("payments")
         .update({
           status: "rejected",
-          rejection_reason: reason,
-          reviewed_by: adminId,
+          rejection_reason: reason.trim(),
+          reviewed_by: staffId,
           reviewed_at: new Date().toISOString(),
         })
-        .eq("id", paymentId);
+        .eq("id", paymentId)
+        .eq("status", "pending")
+        .select("invoice_id, amount, member_id")
+        .maybeSingle();
 
       if (updateErr) {
         return NextResponse.json(
@@ -332,27 +302,36 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (payment?.invoice_id) {
-        await supabase
-          .from("event_invoices")
-          .update({ status: "unpaid", updated_at: new Date().toISOString() })
-          .eq("id", payment.invoice_id);
+      if (!payment) {
+        return NextResponse.json(
+          { success: false, message: "Pembayaran ini sudah diproses sebelumnya. Muat ulang halaman." },
+          { status: 409 }
+        );
+      }
+
+      const { error: invoiceErr } = await supabase
+        .from("event_invoices")
+        .update({ status: "unpaid", updated_at: new Date().toISOString() })
+        .eq("id", payment.invoice_id);
+      if (invoiceErr) {
+        return NextResponse.json(
+          { success: false, message: "Pembayaran ditolak, tetapi status tagihan gagal diubah: " + invoiceErr.message },
+          { status: 500 }
+        );
       }
 
       // Record audit log for rejection
-      const ipAddress = req.headers.get("x-forwarded-for") || "127.0.0.1";
-      await supabase.from("audit_logs").insert({
-        user_id: adminId,
+      await writeAudit(supabase, {
+        userId: staffId,
         action: "REJECT_PAYMENT",
-        entity_type: "payments",
-        entity_id: paymentId,
-        new_data: {
+        entityType: "payments",
+        entityId: paymentId,
+        newData: {
           reason: reason,
-          invoice_id: payment?.invoice_id,
-          member_id: payment?.member_id,
-          amount: payment?.amount,
+          invoice_id: payment.invoice_id,
+          member_id: payment.member_id,
+          amount: payment.amount,
         },
-        ip_address: ipAddress,
       });
 
       return NextResponse.json({

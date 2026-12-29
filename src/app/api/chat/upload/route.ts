@@ -37,7 +37,8 @@ export async function POST(req: NextRequest) {
     // 2. Parse form data
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    const roomId = (formData.get("roomId") as string) || "general";
+    // Becomes part of a file path
+    const roomId = String(formData.get("roomId") || "general").replace(/[^a-zA-Z0-9_-]/g, "") || "general";
 
     if (!file) {
       return NextResponse.json(
@@ -70,9 +71,9 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(bytes);
 
     // Sanitize and generate unique key
-    const ext = path.extname(file.name) || `.${file.type.split("/")[1] || "jpg"}`;
+    const ext = `.${file.type.split("/")[1].replace("jpeg", "jpg")}`;
     const cleanBase = path
-      .basename(file.name, ext)
+      .basename(file.name, path.extname(file.name))
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, "-")
       .substring(0, 30);
@@ -111,7 +112,12 @@ export async function POST(req: NextRequest) {
         });
       } catch (r2Err: unknown) {
         console.error("[chat-upload] Cloudflare R2 upload error:", r2Err);
-        // If R2 fails unexpectedly, fall through to local fallback
+        if (process.env.NODE_ENV === "production") {
+          return NextResponse.json(
+            { success: false, message: "Lampiran belum terunggah. Silakan coba lagi." },
+            { status: 502 }
+          );
+        }
       }
     }
 
@@ -140,8 +146,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: unknown) {
     console.error("[chat-upload] Unhandled upload error:", error);
-    const msg = error instanceof Error ? error.message : "Gagal memproses unggahan berkas.";
-    return NextResponse.json({ success: false, message: msg }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: "Lampiran belum terunggah. Silakan coba lagi." },
+      { status: 500 }
+    );
   }
 }
 

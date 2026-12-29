@@ -1,7 +1,8 @@
 "use server";
 
 import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { readConfigRow, writeConfigRow } from "@/lib/config-row";
 import { SystemSettings } from "./types";
 import fs from "fs";
 import path from "path";
@@ -9,13 +10,16 @@ import { revalidatePath } from "next/cache";
 
 const LOCAL_BACKUP_PATH = path.join(process.cwd(), "src", "data", "system-settings.json");
 
+/** Save the given settings. Settings that are left out keep their stored value. */
 export async function saveSystemSettingsAction(
-  settings: SystemSettings
+  settings: Partial<SystemSettings>
 ): Promise<{ success: boolean; message: string }> {
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    const updatedSettings: SystemSettings = {
+    const stored = await readConfigRow<Partial<SystemSettings>>("__SYSTEM_SETTINGS__");
+    const updatedSettings: Partial<SystemSettings> = {
+      ...stored,
       ...settings,
       updatedAt: new Date().toISOString(),
     };
@@ -33,60 +37,12 @@ export async function saveSystemSettingsAction(
     }
 
     // 2. Save to Supabase (table: announcements)
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      supabase = await createClient();
-    }
-
-    // Check if record exists
-    const { data: existing } = await supabase
-      .from("announcements")
-      .select("id")
-      .eq("title", "__SYSTEM_SETTINGS__")
-      .limit(1)
-      .maybeSingle();
-
-    if (existing?.id) {
-      const { error: updateError } = await supabase
-        .from("announcements")
-        .update({
-          content: serialized,
-        })
-        .eq("id", existing.id);
-
-      if (updateError) {
-        console.error("Gagal update pengaturan sistem di Supabase:", updateError);
-        return { success: false, message: updateError.message };
-      }
-    } else {
-      // Find author_id
-      const { data: firstProfile } = await supabase
-        .from("profiles")
-        .select("id")
-        .limit(1)
-        .maybeSingle();
-      const authorId = firstProfile?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-
-      const { error: insertError } = await supabase.from("announcements").insert({
-        title: "__SYSTEM_SETTINGS__",
-        content: serialized,
-        priority: "high",
-        author_id: authorId,
-      });
-
-      if (insertError) {
-        console.error("Gagal insert pengaturan sistem di Supabase:", insertError);
-        return { success: false, message: insertError.message };
-      }
-    }
+    await writeConfigRow("__SYSTEM_SETTINGS__", updatedSettings);
 
     // 3. Automatically sync finance_accounts with updated bank account numbers
     try {
       const { syncFinanceAccountsWithSettings } = await import("@/features/finance/sync-accounts");
-      await syncFinanceAccountsWithSettings(supabase);
+      await syncFinanceAccountsWithSettings(createAdminClient());
     } catch (syncErr) {
       console.warn("Gagal sinkronisasi rekening kas otomatis:", syncErr);
     }

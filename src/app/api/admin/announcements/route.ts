@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,8 @@ export async function POST(req: NextRequest) {
       badgeColor: badgeColor || (priority === "high" || priority === "urgent" ? "gold" : "emerald"),
     });
 
-    const defaultAdminId = "69b1ae80-facc-40e9-9b60-d08cb2152d28";
+    const authorId = await currentStaffId();
+    if (!authorId) return NextResponse.json(STAFF_ONLY, { status: 401 });
 
     const { data: inserted, error: insErr } = await adminSupabase
       .from("announcements")
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest) {
         title: title.trim(),
         content: payloadContent,
         priority: priority || "normal",
-        author_id: defaultAdminId,
+        author_id: authorId,
       })
       .select("id, title, created_at")
       .single();
@@ -142,15 +144,24 @@ export async function PUT(req: NextRequest) {
       badgeColor: badgeColor || (priority === "high" || priority === "urgent" ? "gold" : "emerald"),
     });
 
-    const { error: updErr } = await adminSupabase
+    // Rows whose title starts with "__" hold site settings and are not announcements
+    const { data: updated, error: updErr } = await adminSupabase
       .from("announcements")
       .update({
         title: title.trim(),
         content: payloadContent,
         priority: priority || "normal",
       })
-      .eq("id", id);
+      .eq("id", id)
+      .not("title", "like", "\\_\\_%")
+      .select("id");
 
+    if (!updErr && !updated.length) {
+      return NextResponse.json(
+        { success: false, message: "Pengumuman tidak ditemukan. Muat ulang halaman." },
+        { status: 404 }
+      );
+    }
     if (updErr) {
       return NextResponse.json(
         { success: false, message: "Gagal memperbarui pengumuman: " + updErr.message },
@@ -190,7 +201,8 @@ export async function DELETE(req: NextRequest) {
     const { error: delErr } = await adminSupabase
       .from("announcements")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .not("title", "like", "\\_\\_%");
 
     if (delErr) {
       return NextResponse.json(

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LoadError } from "@/components/ui/notice";
 import Link from "next/link";
 import {
   Award,
@@ -85,6 +86,7 @@ export default function AdminCommitteePage() {
   } | null>(null);
 
   // Load committee data
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const loadData = React.useCallback(async () => {
     try {
       setIsLoading(true);
@@ -92,9 +94,13 @@ export default function AdminCommitteePage() {
       const json = await res.json();
       if (json.success && json.data) {
         setData(json.data);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
       }
     } catch (err) {
       console.error("Gagal memuat data komite:", err);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -149,11 +155,6 @@ export default function AdminCommitteePage() {
     ) {
       setData(DEFAULT_COMMITTEE_DATA);
       handleSave(DEFAULT_COMMITTEE_DATA);
-      setNotification({
-        type: "success",
-        message: "Data dikembalikan ke draf default dan disimpan.",
-      });
-      setTimeout(() => setNotification(null), 4000);
     }
   };
 
@@ -342,6 +343,10 @@ export default function AdminCommitteePage() {
     setData(nextData);
     handleSave(nextData);
   };
+
+  if (loadFailed && !isLoading) {
+    return <LoadError what="susunan pengurus" onRetry={loadData} />;
+  }
 
   if (isLoading) {
     return (

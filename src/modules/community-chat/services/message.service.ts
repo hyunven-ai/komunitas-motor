@@ -1,7 +1,5 @@
 import { IS_MOCK_MODE } from "@/lib/mock-mode";
-import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
-import { ChatMessage, ChatReactionGroup } from "../types/chat.types";
-import { AppRole } from "@/types/database";
+import { ChatAttachment, ChatMessage } from "../types/chat.types";
 
 export const SAMPLE_MESSAGES: Record<string, ChatMessage[]> = {
   general: [
@@ -111,110 +109,57 @@ export const SAMPLE_MESSAGES: Record<string, ChatMessage[]> = {
   ],
 };
 
-export async function fetchMessagesByRoom(
-  roomSlug: string,
-  roomId?: string
-): Promise<ChatMessage[]> {
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  let json: { success?: boolean; message?: string; data?: T };
   try {
-    const supabase = createBrowserSupabase();
-    let query = supabase
-      .from("chat_messages")
-      .select(`
-        id,
-        room_id,
-        sender_id,
-        content,
-        reply_to,
-        message_type,
-        is_edited,
-        is_pinned,
-        is_deleted,
-        created_at,
-        updated_at,
-        chat_attachments (
-          id,
-          file_name,
-          file_url,
-          file_type,
-          file_size,
-          mime_type
-        ),
-        chat_reactions (
-          id,
-          emoji,
-          user_id
-        )
-      `)
-      .order("created_at", { ascending: true })
-      .limit(100);
-
-    if (roomId) {
-      query = query.eq("room_id", roomId);
-    }
-
-    const { data: messages, error } = await query;
-
-    if (error || !messages || messages.length === 0) {
-      return IS_MOCK_MODE ? SAMPLE_MESSAGES[roomSlug] || SAMPLE_MESSAGES.general : [];
-    }
-
-    // Collect sender IDs to fetch profiles and roles in a single batch
-    const senderIds = Array.from(new Set(messages.map((m: any) => m.sender_id)));
-    const [profilesRes, rolesRes, membersRes] = await Promise.all([
-      supabase.from("profiles").select("*").in("id", senderIds),
-      supabase.from("user_roles").select("*").in("user_id", senderIds),
-      supabase.from("members").select("user_id, member_number").in("user_id", senderIds),
-    ]);
-
-    const profileMap = new Map(((profilesRes.data || []) as any[]).map((p: any) => [p.id, p]));
-    const roleMap = new Map(((rolesRes.data || []) as any[]).map((r: any) => [r.user_id, r.role as AppRole]));
-    const memberMap = new Map(((membersRes.data || []) as any[]).map((m: any) => [m.user_id, m.member_number]));
-
-    return messages.map((m: any) => {
-      const profile = profileMap.get(m.sender_id) as any;
-      const role = roleMap.get(m.sender_id) || "member";
-      const memberNumber = memberMap.get(m.sender_id) || "BMC-MEMBER";
-
-      // Group reactions by emoji
-      const reactionGroupMap = new Map<string, { emoji: string; count: number; user_ids: string[] }>();
-      (m.chat_reactions || []).forEach((r: any) => {
-        const existing = reactionGroupMap.get(r.emoji) || { emoji: r.emoji, count: 0, user_ids: [] as string[] };
-        existing.count += 1;
-        existing.user_ids.push(r.user_id as string);
-        reactionGroupMap.set(r.emoji, existing);
-      });
-
-      return {
-        id: m.id,
-        room_id: m.room_id,
-        sender_id: m.sender_id,
-        content: m.content,
-        reply_to: m.reply_to,
-        message_type: m.message_type,
-        is_edited: m.is_edited,
-        is_pinned: m.is_pinned,
-        is_deleted: m.is_deleted,
-        created_at: m.created_at,
-        updated_at: m.updated_at,
-        sender: {
-          id: m.sender_id,
-          full_name: profile?.full_name || "Anggota Brotherhood",
-          display_name: profile?.display_name || profile?.full_name || "Bikers",
-          username: profile?.username || undefined,
-          avatar_url: profile?.avatar_url || null,
-          member_number: memberNumber,
-          role,
-          is_verified: true,
-        },
-        attachments: m.chat_attachments || [],
-        reactions: Array.from(reactionGroupMap.values()).map((rg) => ({
-          ...rg,
-          has_reacted: false, // client will calculate based on active user
-        })),
-      };
-    });
-  } catch (err) {
-    console.warn("[message.service] Using fallback sample messages:", err);
-    return IS_MOCK_MODE ? SAMPLE_MESSAGES[roomSlug] || SAMPLE_MESSAGES.general : [];
+    const res = await fetch(url, { cache: "no-store", ...init });
+    json = await res.json();
+  } catch {
+    throw new Error("Tidak bisa terhubung. Periksa koneksi internet Anda.");
   }
+  if (!json.success) throw new Error(json.message || "Permintaan gagal. Silakan coba lagi.");
+  return json.data as T;
+}
+
+const sendJson = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+/** The newest messages of a room, oldest first. */
+export async function fetchMessagesByRoom(roomSlug: string, roomId: string): Promise<ChatMessage[]> {
+  if (IS_MOCK_MODE) return SAMPLE_MESSAGES[roomSlug] || SAMPLE_MESSAGES.general;
+  return request<ChatMessage[]>(`/api/chat/messages?roomId=${encodeURIComponent(roomId)}`);
+}
+
+export async function postMessage(message: {
+  roomId: string;
+  content: string;
+  replyTo?: string | null;
+  attachments: ChatAttachment[];
+}): Promise<{ id: string; created_at: string; attachments: ChatAttachment[] }> {
+  if (IS_MOCK_MODE) {
+    return {
+      id: `msg-${Date.now()}`,
+      created_at: new Date().toISOString(),
+      attachments: message.attachments,
+    };
+  }
+  return request("/api/chat/messages", sendJson("POST", message));
+}
+
+export async function toggleMessageReaction(messageId: string, emoji: string): Promise<void> {
+  if (IS_MOCK_MODE) return;
+  await request(`/api/chat/messages/${messageId}`, sendJson("POST", { action: "react", emoji }));
+}
+
+export async function reportMessage(messageId: string, reason: string): Promise<void> {
+  if (IS_MOCK_MODE) return;
+  await request(`/api/chat/messages/${messageId}`, sendJson("POST", { action: "report", reason }));
+}
+
+export async function removeMessage(messageId: string): Promise<void> {
+  if (IS_MOCK_MODE) return;
+  await request(`/api/chat/messages/${messageId}`, sendJson("DELETE"));
 }

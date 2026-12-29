@@ -698,11 +698,7 @@ export function SliderManagerClient({
               onClick={async () => {
                 setIsSavingOp(true);
                 try {
-                  const merged: SystemSettings = {
-                    ...(initialSettings || ({} as SystemSettings)),
-                    ...opSettings,
-                  };
-                  const res = await saveSystemSettingsAction(merged);
+                  const res = await saveSystemSettingsAction(opSettings);
                   if (res.success) {
                     showAlert("success", "Section status operasional berhasil disimpan & diperbarui!");
                   } else {

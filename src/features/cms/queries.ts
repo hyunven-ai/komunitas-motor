@@ -117,9 +117,7 @@ export async function fetchNewsArticlesList(
 
     if (error) {
       console.error("fetchNewsArticlesList Supabase error:", error);
-      return DEFAULT_NEWS_ARTICLES.filter((a) =>
-        statusFilter && statusFilter !== "all" ? a.status === statusFilter : true
-      );
+      return [];
     }
 
     if (!dbRows || dbRows.length === 0) {
@@ -131,6 +129,7 @@ export async function fetchNewsArticlesList(
       const pubDate = row.published_at || row.created_at;
       const formattedDate = pubDate
         ? new Date(pubDate).toLocaleDateString("id-ID", {
+            timeZone: "Asia/Jakarta",
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -157,10 +156,11 @@ export async function fetchNewsArticlesList(
     });
   } catch (err) {
     console.error("fetchNewsArticlesList error:", err);
-    return DEFAULT_NEWS_ARTICLES;
+    return [];
   }
 }
 
+/** Public article page: drafts are treated as missing. */
 export async function fetchNewsArticleBySlug(
   slug: string
 ): Promise<NewsArticleItem | null> {
@@ -177,17 +177,17 @@ export async function fetchNewsArticleBySlug(
       .from("news_articles")
       .select("*")
       .eq("slug", slug)
+      .eq("status", "published")
       .maybeSingle();
 
-    if (error || !row) {
-      const defaultMatch = DEFAULT_NEWS_ARTICLES.find((a) => a.slug === slug);
-      return defaultMatch || null;
-    }
+    if (error) console.error("fetchNewsArticleBySlug Supabase error:", error);
+    if (!row) return null;
 
     const { category, authorName, content } = parseArticleContent(row.content);
     const pubDate = row.published_at || row.created_at;
     const formattedDate = pubDate
       ? new Date(pubDate).toLocaleDateString("id-ID", {
+          timeZone: "Asia/Jakarta",
           day: "numeric",
           month: "long",
           year: "numeric",

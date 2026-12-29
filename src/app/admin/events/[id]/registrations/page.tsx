@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { downloadCsv } from "@/lib/download-csv";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -102,13 +103,7 @@ export default function EventRegistrationsPage() {
       ].join(",")
     );
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers, ...rows].join("\n");
-    const link = document.createElement("a");
-    link.setAttribute("href", encodeURI(csvContent));
-    link.setAttribute("download", `participants_${eventId}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`participants_${eventId}.csv`, [headers, ...rows].join("\n"));
   };
 
   return (

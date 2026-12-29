@@ -17,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { formatRupiah } from "@/lib/utils";
+import { isEventPast } from "@/lib/event-schedule";
+import { getSystemSettings } from "@/features/settings/queries";
 
 export const metadata = {
   title: "Detail Keikutsertaan Event — Portal Member",
@@ -38,9 +40,13 @@ export default async function MemberEventDetailPage({
     .eq("id", id)
     .maybeSingle();
 
-  if (eventErr || !event) {
+  if (eventErr || !event || event.status === "draft") {
     notFound();
   }
+
+  const settings = await getSystemSettings();
+  const category = event.description?.match(/<!--CATEGORY:([\s\S]*?)-->/)?.[1]?.trim();
+  const description = (event.description || "").replace(/<!--[\s\S]*?-->/g, "").trim();
 
   // 2. Fetch User & Member
   const {
@@ -54,7 +60,7 @@ export default async function MemberEventDetailPage({
   if (user) {
     const { data: memData } = await adminSupabase
       .from("members")
-      .select("id, full_name, member_number")
+      .select("id, member_number")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -77,6 +83,8 @@ export default async function MemberEventDetailPage({
         .select("*")
         .eq("event_id", id)
         .eq("member_id", member.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       invoice = invData;
@@ -84,7 +92,12 @@ export default async function MemberEventDetailPage({
   }
 
   const isFree = !event.fee || event.fee === 0;
-  const isRegistered = !!registration;
+  const isRegistered = !!registration && registration.status !== "cancelled";
+  const hasDeadline = !event.description?.includes("<!--NO_REGISTRATION_DEADLINE:true-->");
+  const isOpen =
+    event.status === "published" &&
+    !isEventPast(event) &&
+    !(hasDeadline && event.registration_deadline && new Date(event.registration_deadline) < new Date());
   const isPaid = isFree || invoice?.status === "paid";
   const isSubmitted = invoice?.status === "submitted";
 
@@ -128,7 +141,7 @@ export default async function MemberEventDetailPage({
                 <Badge variant="outline">BELUM TERDAFTAR</Badge>
               )}
               <span className="text-xs font-mono text-muted-gold">
-                {event.category?.toUpperCase() || "TOURING"}
+                {category?.toUpperCase() || "TOURING"}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-serif font-black uppercase text-bone">
@@ -142,21 +155,23 @@ export default async function MemberEventDetailPage({
 
           <div className="flex flex-col items-end gap-2 shrink-0">
             {isRegistered ? (
-              <Link href="/member/attendance">
+              <Link href={`/member/attendance?eventId=${event.id}`}>
                 <Button size="sm" variant="default" className="text-xs font-bold gap-2">
                   <QrCode className="h-4 w-4" />
                   <span>Buka Tiket Presensi QR</span>
                 </Button>
               </Link>
-            ) : (
+            ) : isOpen ? (
               <Link href="/member/events">
                 <Button size="sm" variant="gold" className="text-xs font-bold">
                   Daftar Sekarang di Agenda
                 </Button>
               </Link>
+            ) : (
+              <span className="text-xs text-bone-muted">Pendaftaran ditutup</span>
             )}
 
-            {!isPaid && invoice && (
+            {isRegistered && !isPaid && !isSubmitted && invoice && (
               <Link href={`/member/payments/${invoice.id}`}>
                 <Button size="sm" variant="secondary" className="text-xs font-bold gap-1.5">
                   <CreditCard className="h-3.5 w-3.5" />
@@ -223,12 +238,9 @@ export default async function MemberEventDetailPage({
           <CardContent className="space-y-3 text-xs text-bone-muted">
             <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
               <p className="font-semibold text-bone">Deskripsi Acara</p>
-              <div
-                className="text-xs leading-relaxed text-bone-muted prose prose-invert max-w-none"
-                dangerouslySetInnerHTML={{
-                  __html: event.description || "<p>Tidak ada rincian tambahan.</p>",
-                }}
-              />
+              <p className="whitespace-pre-line text-xs leading-relaxed text-bone-muted">
+                {description || "Tidak ada rincian tambahan."}
+              </p>
             </div>
             <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
               <p className="font-semibold text-bone">Kelayakan BBM & Kendaraan</p>
@@ -244,19 +256,19 @@ export default async function MemberEventDetailPage({
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Phone className="h-4 w-4 text-muted-gold" />
-              <span>Kontak Petugas Touring (Road Captain)</span>
+              <span>Kontak Panitia</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs text-bone-muted">
             <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
               <p className="font-semibold text-bone">Sekretariat Brotherhood</p>
-              <p className="text-muted-gold font-mono">+62 812-3344-5566</p>
+              <a
+                href={`tel:${settings.hotlinePhone.replace(/[^+\d]/g, "")}`}
+                className="inline-flex min-h-11 items-center text-muted-gold font-mono hover:underline"
+              >
+                {settings.hotlinePhone}
+              </a>
               <p className="text-xs">Pusat koordinasi dan informasi resmi kegiatan</p>
-            </div>
-            <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
-              <p className="font-semibold text-bone">Tim Safety Officer & Sweeper</p>
-              <p className="text-muted-gold font-mono">+62 813-7788-9900</p>
-              <p className="text-xs">Sweeper penutup barisan & bantuan teknis darurat</p>
             </div>
           </CardContent>
         </Card>

@@ -22,6 +22,7 @@ import {
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/notice";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { replyPostSchema, type ReplyPostInput } from "@/features/forum/schemas";
@@ -78,6 +79,8 @@ export default function MemberTopicDetailPage() {
   const [showReportModal, setShowReportModal] = React.useState(false);
   const [reportReason, setReportReason] = React.useState("");
   const [isReporting, setIsReporting] = React.useState(false);
+  const [reportError, setReportError] = React.useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [reportSuccess, setReportSuccess] = React.useState(false);
 
   const [isSubmittingReply, setIsSubmittingReply] = React.useState(false);
@@ -104,6 +107,7 @@ export default function MemberTopicDetailPage() {
         cache: "no-store",
       });
       const json = await res.json();
+      setLoadFailed(!json.success && res.status !== 404);
       if (json.success && json.data) {
         const d: TopicDetail = json.data;
         setTopic(d);
@@ -121,6 +125,7 @@ export default function MemberTopicDetailPage() {
       }
     } catch (err) {
       console.error("Error loading topic detail:", err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -153,6 +158,8 @@ export default function MemberTopicDetailPage() {
       if (json.success && json.data) {
         setIsTopicLiked(json.data.isLiked);
         setTopicLikes(json.data.likeCount);
+      } else {
+        throw new Error(json.message);
       }
     } catch (err) {
       console.error("Error toggling topic like:", err);
@@ -195,6 +202,8 @@ export default function MemberTopicDetailPage() {
             r.id === postId ? { ...r, likes: json.data.likeCount } : r
           )
         );
+      } else {
+        throw new Error(json.message);
       }
     } catch (err) {
       console.error("Error toggling post like:", err);
@@ -251,6 +260,7 @@ export default function MemberTopicDetailPage() {
   const handleSendReport = async () => {
     if (!topic || !reportReason || reportReason.trim().length < 5) return;
     setIsReporting(true);
+    setReportError(null);
     try {
       const res = await fetch(`/api/member/forum/${topic.id}`, {
         method: "POST",
@@ -265,9 +275,12 @@ export default function MemberTopicDetailPage() {
           setShowReportModal(false);
           setReportReason("");
         }, 2000);
+      } else {
+        setReportError(json.message || "Laporan belum terkirim. Silakan coba lagi.");
       }
     } catch (err) {
       console.error("Report error:", err);
+      setReportError("Laporan belum terkirim. Periksa koneksi internet Anda.");
     } finally {
       setIsReporting(false);
     }
@@ -297,6 +310,10 @@ export default function MemberTopicDetailPage() {
         <p className="text-xs font-mono text-bone-muted">Memuat isi diskusi forum...</p>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <LoadError what="topik diskusi" onRetry={loadTopicDetail} />;
   }
 
   if (!topic) {
@@ -591,6 +608,12 @@ export default function MemberTopicDetailPage() {
                     className="text-xs"
                   />
                 </div>
+
+                {reportError && (
+                  <p role="alert" className="text-xs text-red-300">
+                    {reportError}
+                  </p>
+                )}
 
                 <div className="flex justify-end gap-2 pt-2 border-t border-white/5">
                   <Button

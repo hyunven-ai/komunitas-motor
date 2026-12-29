@@ -136,9 +136,9 @@ export default function MemberForumPage() {
         throw new Error(json.message || "Gagal membuat topik diskusi.");
       }
 
-      await loadForumData();
       setShowCreateModal(false);
       reset();
+      await loadForumData();
       setSuccessToast("Topik diskusi berhasil diterbitkan ke forum!");
       setTimeout(() => setSuccessToast(null), 4000);
     } catch (err: unknown) {

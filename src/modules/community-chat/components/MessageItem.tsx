@@ -39,14 +39,20 @@ export function MessageItem({
 }) {
   const [showEmojiPicker, setShowEmojiPicker] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  // Touch screens have no hover: a tap on the message shows its actions
+  const [showActions, setShowActions] = React.useState(false);
 
   const roleConfig = getRoleBadgeConfig(message.sender.role);
   const isOwn = currentUser?.id === message.sender.id;
   const canDelete = currentUser ? canDeleteMessage(currentUser.id, message.sender.id, currentUser.role) : false;
   const canPin = currentUser ? canPinMessage(currentUser.role) : false;
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(message.content);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+    } catch {
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -125,7 +131,10 @@ export function MessageItem({
         </div>
 
         {/* Message Content */}
-        <div className="mt-1 text-sm text-bone/90 leading-relaxed break-words whitespace-pre-wrap font-sans">
+        <div
+          onClick={() => setShowActions((shown) => !shown)}
+          className="mt-1 text-sm text-bone/90 leading-relaxed break-words whitespace-pre-wrap font-sans"
+        >
           {message.content}
         </div>
 
@@ -202,7 +211,11 @@ export function MessageItem({
       </div>
 
       {/* Floating Action Bar on Hover */}
-      <div className="absolute right-4 -top-3.5 opacity-0 group-hover:opacity-100 transition-opacity bg-[#12141C] border border-white/10 rounded-md shadow-xl flex items-center p-0.5 z-10">
+      <div
+        className={`absolute right-4 -top-3.5 group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 transition-opacity bg-[#12141C] border border-white/10 rounded-md shadow-xl flex items-center p-0.5 z-10 ${
+          showActions ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      >
         <button
           onClick={() => setShowEmojiPicker(!showEmojiPicker)}
           className="p-1.5 text-bone-muted hover:text-amber-400 hover:bg-white/5 rounded transition-colors"

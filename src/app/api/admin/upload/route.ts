@@ -5,13 +5,13 @@ import { uploadToR2, getR2PublicUrl } from "@/lib/storage/r2";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_MIME_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-  "image/gif",
-];
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/avif": ".avif",
+  "image/gif": ".gif",
+};
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -19,7 +19,13 @@ export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    const folder = (formData.get("folder") as string) || "gallery";
+    // Letters, digits, "-", "_" and "/" only, so the path stays inside the upload area
+    const folder =
+      String(formData.get("folder") || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9_/-]/g, "-")
+        .replace(/\/+/g, "/")
+        .replace(/^\/|\/$/g, "") || "gallery";
 
     if (!file) {
       return NextResponse.json(
@@ -28,7 +34,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+    if (!Object.hasOwn(EXTENSIONS, file.type)) {
       return NextResponse.json(
         {
           success: false,
@@ -52,9 +58,9 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(bytes);
 
     // Sanitize and generate unique filename
-    const ext = path.extname(file.name) || `.${file.type.split("/")[1] || "jpg"}`;
+    const ext = EXTENSIONS[file.type];
     const cleanBase = path
-      .basename(file.name, ext)
+      .basename(file.name, path.extname(file.name))
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, "-")
       .substring(0, 30);

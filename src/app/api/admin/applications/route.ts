@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { ApplicationStatus } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -92,14 +93,48 @@ export async function PUT(req: NextRequest) {
       const result = await approveApplicationAndCreateMember(id);
       return NextResponse.json({
         success: true,
-        message: `Pendaftaran disetujui! KTA resmi ${result.member?.member_number || ""} telah diterbitkan dan data otomatis masuk ke Database Anggota.`,
+        message: `Pendaftaran disetujui! KTA resmi ${result.member.member_number} telah diterbitkan dan data otomatis masuk ke Database Anggota.`,
         data: result.member,
+        account: { username: result.username, temporaryPassword: result.temporaryPassword },
       });
     }
 
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+
     const supabase = createAdminClient();
+    const { data: application, error: findError } = await supabase
+      .from("membership_applications")
+      .select("status, user_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (findError) throw new Error(findError.message);
+    if (!application) {
+      return NextResponse.json({ success: false, message: "Pendaftaran tidak ditemukan." }, { status: 404 });
+    }
+
+    // An approved applicant is a member; that is managed in the member database
+    if (application.status === "approved" && application.user_id) {
+      const { data: member, error: memberError } = await supabase
+        .from("members")
+        .select("member_number")
+        .eq("user_id", application.user_id)
+        .maybeSingle();
+      if (memberError) throw new Error(memberError.message);
+      if (member) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Pendaftar ini sudah menjadi anggota (${member.member_number}). Ubah statusnya di Database Anggota.`,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     const updatePayload: Record<string, unknown> = {
       status,
+      reviewed_by: staffId,
       reviewed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };

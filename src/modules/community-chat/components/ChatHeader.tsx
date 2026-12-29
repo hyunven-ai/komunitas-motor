@@ -55,6 +55,7 @@ export function ChatHeader({
         {onToggleMobileSidebar && (
           <button
             onClick={onToggleMobileSidebar}
+            aria-label="Buka daftar channel"
             className="md:hidden p-1.5 text-bone-muted hover:text-white rounded-lg"
           >
             <Menu className="w-5 h-5" />
@@ -112,7 +113,7 @@ export function ChatHeader({
         {/* Member sidebar toggle */}
         <button
           onClick={onToggleMembers}
-          className={`p-2 rounded-lg transition-colors ${
+          className={`hidden lg:block p-2 rounded-lg transition-colors ${
             showMembers
               ? "text-bone bg-white/10"
               : "text-bone-muted hover:text-white hover:bg-white/5"

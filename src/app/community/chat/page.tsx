@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ChatLayout, ChatSenderProfile } from "@/modules/community-chat";
 import { constructMetadata } from "@/lib/seo/config";
 import { AppRole } from "@/types/database";
+import { primaryRole } from "@/lib/permissions/primary-role";
 
 export const dynamic = "force-dynamic";
 
@@ -40,22 +41,22 @@ export default async function CommunityChatPage({ searchParams }: PageProps) {
         const adminSupabase = createAdminClient();
         const [profileRes, roleRes, memberRes] = await Promise.all([
           adminSupabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-          adminSupabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle(),
+          adminSupabase.from("user_roles").select("role").eq("user_id", user.id),
           adminSupabase.from("members").select("member_number").eq("user_id", user.id).maybeSingle(),
         ]);
 
         profile = profileRes.data;
-        role = (roleRes.data?.role as AppRole) || "member";
+        role = primaryRole((roleRes.data ?? []).map((r: { role: AppRole }) => r.role));
         memberNumber = memberRes.data?.member_number || "BMC-MEMBER";
       } catch {
         const [profileRes, roleRes, memberRes] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-          supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle(),
+          supabase.from("user_roles").select("role").eq("user_id", user.id),
           supabase.from("members").select("member_number").eq("user_id", user.id).maybeSingle(),
         ]);
 
         profile = profileRes.data;
-        role = (roleRes.data?.role as AppRole) || "member";
+        role = primaryRole((roleRes.data ?? []).map((r: { role: AppRole }) => r.role));
         memberNumber = memberRes.data?.member_number || "BMC-MEMBER";
       }
 

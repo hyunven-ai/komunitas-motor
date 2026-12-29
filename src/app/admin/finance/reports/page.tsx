@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { downloadCsv } from "@/lib/download-csv";
 import Link from "next/link";
 import {
   Download,
@@ -327,7 +328,7 @@ export default function AdminFinanceReportsPage() {
       `Event: ${report.eventName}`,
       `Tanggal: ${report.eventDate}`,
       `Peserta: ${report.participantsCount} Rider | HTM: ${report.ticketPrice}`,
-      `Generated: ${new Date().toLocaleString("id-ID")}`,
+      `Generated: ${new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}`,
       ``,
       `--- REKAP PENERIMAAN ---`,
       `Uraian,Nominal (IDR)`,
@@ -346,17 +347,7 @@ export default function AdminFinanceReportsPage() {
       `SURPLUS / (DEFISIT),${report.netSurplus}`,
     ];
 
-    const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + lines.join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `laporan_keuangan_${report.eventName.toLowerCase().replace(/[^a-z0-9]/g, "_")}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`laporan_keuangan_${report.eventName.toLowerCase().replace(/[^a-z0-9]/g, "_")}.csv`, lines.join("\n"));
   };
 
   return (
@@ -438,7 +429,7 @@ export default function AdminFinanceReportsPage() {
       )}
 
       {errorMessage && (
-        <div className="flex items-center justify-between p-4 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 text-xs shadow-lg animate-in fade-in">
+        <div role="alert" className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-xl flex items-center justify-between p-4 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 text-xs shadow-lg animate-in fade-in">
           <div className="flex items-center gap-2">
             <XCircle className="h-4 w-4 text-red-400 shrink-0" />
             <span>{errorMessage}</span>

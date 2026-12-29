@@ -192,12 +192,12 @@ export async function fetchEventsList(): Promise<EventItem[]> {
       .order("start_time", { ascending: false });
 
     if (error) {
-      console.warn("fetchEventsList error:", error.message);
-      return DEFAULT_EVENTS;
+      console.error("fetchEventsList error:", error.message);
+      return [];
     }
 
     if (!dbEvents || dbEvents.length === 0) {
-      return DEFAULT_EVENTS;
+      return [];
     }
 
     // Fetch registration counts for each event
@@ -213,6 +213,8 @@ export async function fetchEventsList(): Promise<EventItem[]> {
 
       if (regs) {
         for (const r of regs) {
+          // A cancelled registration frees its slot
+          if (r.status === "cancelled") continue;
           regCounts[r.event_id] = (regCounts[r.event_id] || 0) + 1;
           if (r.status === "attended") {
             attendedCounts[r.event_id] = (attendedCounts[r.event_id] || 0) + 1;
@@ -234,11 +236,8 @@ export async function fetchEventsList(): Promise<EventItem[]> {
         rawDesc = rawDesc.replace(/<!--CATEGORY:[\s\S]*?-->/, "").trim();
       }
 
-      // Check default fallback
-      const matchingDefault = DEFAULT_EVENTS.find((d) => d.slug === item.slug);
-
       // 2. Extract itinerary
-      let itinerary: ItineraryItem[] = matchingDefault?.itinerary || [];
+      let itinerary: ItineraryItem[] = [];
       const itinMatch = rawDesc.match(/<!--ITINERARY:([\s\S]*?)-->/);
       if (itinMatch) {
         try {
@@ -248,7 +247,7 @@ export async function fetchEventsList(): Promise<EventItem[]> {
       }
 
       // 3. Extract includes / facilities
-      let includes: string[] = matchingDefault?.includes || [];
+      let includes: string[] = [];
       const incMatch = rawDesc.match(/<!--INCLUDES:([\s\S]*?)-->/);
       if (incMatch) {
         try {
@@ -258,7 +257,7 @@ export async function fetchEventsList(): Promise<EventItem[]> {
       }
 
       // 4. Extract mandatory gears
-      let mandatoryGears: string[] = matchingDefault?.mandatoryGears || [];
+      let mandatoryGears: string[] = [];
       const gearMatch = rawDesc.match(/<!--MANDATORY_GEARS:([\s\S]*?)-->/);
       if (gearMatch) {
         try {
@@ -275,18 +274,13 @@ export async function fetchEventsList(): Promise<EventItem[]> {
         rawDesc = rawDesc.replace(/<!--NO_REGISTRATION_DEADLINE:[\s\S]*?-->/, "").trim();
       }
 
-      const computedRegistered =
-        regCounts[item.id] !== undefined
-          ? regCounts[item.id]
-          : matchingDefault?.registeredCount || 0;
-
       return {
         id: item.id,
         title: item.title,
         slug: item.slug,
         description: rawDesc,
         category,
-        cover_image_url: item.cover_image_url || matchingDefault?.cover_image_url || null,
+        cover_image_url: item.cover_image_url || null,
         location_name: item.location_name,
         location_address: item.location_address || null,
         map_link: item.map_link || null,
@@ -298,7 +292,7 @@ export async function fetchEventsList(): Promise<EventItem[]> {
         fee: Number(item.fee) || 0,
         status: item.status || "published",
         created_at: item.created_at,
-        registeredCount: computedRegistered,
+        registeredCount: regCounts[item.id] || 0,
         attendedCount: attendedCounts[item.id] || 0,
         itinerary,
         includes,
@@ -309,6 +303,6 @@ export async function fetchEventsList(): Promise<EventItem[]> {
     return formattedEvents;
   } catch (err: unknown) {
     console.error("fetchEventsList unexpected error:", err);
-    return DEFAULT_EVENTS;
+    return [];
   }
 }

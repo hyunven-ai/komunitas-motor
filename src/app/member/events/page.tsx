@@ -24,6 +24,7 @@ import { createClient } from "@/lib/supabase/client";
 interface MemberEventItem {
   id: string;
   title: string;
+  status?: string;
   slug: string;
   description: string;
   coverImageUrl?: string | null;
@@ -232,7 +233,11 @@ export default function MemberEventsPage() {
                     <div className="space-y-2.5 flex-1">
                       {/* Status Badges */}
                       <div className="flex flex-wrap items-center gap-2">
-                        {event.isRegistered ? (
+                        {event.status === "cancelled" ? (
+                          <Badge variant="destructive" className="text-xs">
+                            EVENT DIBATALKAN
+                          </Badge>
+                        ) : event.isRegistered ? (
                           event.fee === 0 || event.invoiceStatus === "paid" ? (
                             <>
                               <Badge variant="gold" className="text-xs">
@@ -323,7 +328,7 @@ export default function MemberEventsPage() {
 
                     {/* Action Buttons */}
                     <div className="flex items-center gap-2.5 shrink-0">
-                      {event.isRegistered ? (
+                      {event.status === "cancelled" ? null : event.isRegistered ? (
                         event.fee === 0 || event.invoiceStatus === "paid" ? (
                           <Link href={`/member/attendance?eventId=${event.id}`}>
                             <Button variant="gold" size="sm" className="font-bold text-xs gap-1.5 shadow-md">
@@ -339,10 +344,10 @@ export default function MemberEventsPage() {
                             </Button>
                           </Link>
                         ) : (
-                          <Link href={`/member/payments/${event.invoiceId}`}>
+                          <Link href={event.invoiceId ? `/member/payments/${event.invoiceId}` : "/member/payments"}>
                             <Button variant="gold" size="sm" className="font-bold text-xs gap-1.5">
                               <CreditCard className="h-3.5 w-3.5" />
-                              <span>Bayar Tagihan ({formatRupiah(event.fee)})</span>
+                              <span>Bayar Tagihan ({formatRupiah(event.invoiceAmount ?? event.fee)})</span>
                             </Button>
                           </Link>
                         )
@@ -351,7 +356,10 @@ export default function MemberEventsPage() {
                           variant="outline"
                           size="sm"
                           disabled={event.isPastDeadline || event.isFull || registeringId === event.id}
-                          onClick={() => setConfirmEvent(event)}
+                          onClick={() => {
+                            setFeedback(null);
+                            setConfirmEvent(event);
+                          }}
                           className="text-xs font-bold gap-1.5 border-muted-gold/40 hover:border-muted-gold hover:text-muted-gold"
                         >
                           <span>Daftar Sekarang</span>
@@ -380,6 +388,7 @@ export default function MemberEventsPage() {
               </div>
               <button
                 onClick={() => setConfirmEvent(null)}
+                aria-label="Tutup"
                 className="text-bone-muted hover:text-bone text-lg"
               >
                 ✕
@@ -406,6 +415,12 @@ export default function MemberEventsPage() {
             {confirmEvent.fee > 0 && (
               <p className="text-xs text-bone-muted leading-relaxed">
                 Catatan: Setelah konfirmasi pendaftaran, sistem akan otomatis menerbitkan invoice tagihan yang dapat dibayar melalui menu <strong>Invoice & Iuran</strong>.
+              </p>
+            )}
+
+            {feedback?.type === "error" && (
+              <p role="alert" className="text-xs text-red-300">
+                {feedback.message}
               </p>
             )}
 

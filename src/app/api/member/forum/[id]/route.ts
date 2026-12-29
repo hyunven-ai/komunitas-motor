@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { findStaffAuthors } from "@/lib/forum/staff-authors";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,12 @@ export async function GET(
 ) {
   try {
     const user = await resolveUser(req);
+    if (!user) {
+      return NextResponse.json(
+        { success: false, message: "Sesi login tidak ditemukan. Silakan login kembali." },
+        { status: 401 }
+      );
+    }
     const { id } = await params;
     const adminSupabase = createAdminClient();
 
@@ -81,7 +88,7 @@ export async function GET(
       query = query.eq("slug", id);
     }
 
-    const { data: topic, error: topErr } = await query.maybeSingle();
+    const { data: topic, error: topErr } = await query.eq("is_hidden", false).maybeSingle();
 
     if (topErr || !topic) {
       return NextResponse.json(
@@ -124,7 +131,16 @@ export async function GET(
       .eq("is_hidden", false)
       .order("created_at", { ascending: true });
 
+    if (postErr) {
+      console.error("GET /api/member/forum/[id] postErr:", postErr);
+      return NextResponse.json(
+        { success: false, message: "Gagal memuat balasan topik." },
+        { status: 500 }
+      );
+    }
+
     const replyAuthorIds = Array.from(new Set((posts || []).map((p: any) => p.author_id)));
+    const staffAuthors = await findStaffAuthors(adminSupabase, [topic.author_id, ...replyAuthorIds]);
     const { data: replyProfiles } = await adminSupabase
       .from("profiles")
       .select("id, full_name, display_name, avatar_url")
@@ -150,7 +166,7 @@ export async function GET(
         id: p.id,
         author: prof?.full_name || prof?.display_name || "Anggota",
         authorNumber: mem?.member_number || "BMC-MEMBER",
-        authorRole: p.author_id === "69b1ae80-facc-40e9-9b60-d08cb2152d28" ? "Pengurus Pusat" : "Member",
+        authorRole: staffAuthors.has(p.author_id) ? "Pengurus Pusat" : "Member",
         motorcycle: mem?.motorcycle_model ? `${mem.motorcycle_model} (${mem.motorcycle_year || ""})` : "Motor Member",
         content: p.content,
         createdAt: p.created_at,
@@ -182,7 +198,7 @@ export async function GET(
           memberNumber: authorMember?.member_number || "BMC-MEMBER",
           motorcycle: authorMember?.motorcycle_model || "Motor Member",
           motorcycleYear: authorMember?.motorcycle_year || "",
-          role: topic.author_id === "69b1ae80-facc-40e9-9b60-d08cb2152d28" ? "Pengurus Pusat" : "Member",
+          role: staffAuthors.has(topic.author_id) ? "Pengurus Pusat" : "Member",
         },
         replies: formattedReplies,
       },
@@ -227,7 +243,7 @@ export async function POST(
     } else {
       topicQuery = topicQuery.eq("slug", id);
     }
-    const { data: topic } = await topicQuery.maybeSingle();
+    const { data: topic } = await topicQuery.eq("is_hidden", false).maybeSingle();
 
     if (!topic) {
       return NextResponse.json(
@@ -254,18 +270,24 @@ export async function POST(
 
       likesData[targetType][targetId] = updatedList;
 
-      if (row?.id) {
-        await adminSupabase
-          .from("announcements")
-          .update({ content: JSON.stringify(likesData) })
-          .eq("id", row.id);
-      } else {
-        await adminSupabase.from("announcements").insert({
-          title: "__FORUM_LIKES__",
-          content: JSON.stringify(likesData),
-          author_id: user.id,
-          priority: "normal",
-        });
+      const { error: likeError } = row?.id
+        ? await adminSupabase
+            .from("announcements")
+            .update({ content: JSON.stringify(likesData) })
+            .eq("id", row.id)
+        : await adminSupabase.from("announcements").insert({
+            title: "__FORUM_LIKES__",
+            content: JSON.stringify(likesData),
+            author_id: user.id,
+            priority: "normal",
+          });
+
+      if (likeError) {
+        console.error("POST /api/member/forum/[id] like error:", likeError);
+        return NextResponse.json(
+          { success: false, message: "Tanda suka belum tersimpan." },
+          { status: 500 }
+        );
       }
 
       return NextResponse.json({
@@ -290,13 +312,21 @@ export async function POST(
         );
       }
 
-      await adminSupabase.from("forum_reports").insert({
+      const { error: reportError } = await adminSupabase.from("forum_reports").insert({
         topic_id: topic.id,
         post_id: postId || null,
         reported_by: user.id,
         reason,
         status: "pending",
       });
+
+      if (reportError) {
+        console.error("POST /api/member/forum/[id] report error:", reportError);
+        return NextResponse.json(
+          { success: false, message: "Laporan belum terkirim. Silakan coba lagi." },
+          { status: 500 }
+        );
+      }
 
       return NextResponse.json({
         success: true,

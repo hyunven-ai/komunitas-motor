@@ -40,6 +40,7 @@ interface InvoiceData {
   status: "unpaid" | "submitted" | "paid" | "rejected";
   dueDate: string;
   payments: Array<any>;
+  latestPayment?: { status: string; rejection_reason?: string | null } | null;
 }
 
 export default function MemberInvoicePaymentPage() {
@@ -102,15 +103,13 @@ export default function MemberInvoicePaymentPage() {
           }
           const found = (json.data?.invoices || []).find(
             (inv: InvoiceData) => inv.id === invoiceId || inv.invoiceNumber === invoiceId
-          ) || json.data?.invoices?.[0];
+          );
 
           if (found) {
             setInvoice(found);
             setValue("invoiceId", found.id);
             setValue("amount", found.amount);
-            if (found.status === "submitted" || found.status === "paid") {
-              setSubmitSuccess(found.status === "submitted");
-            }
+            setSubmitSuccess(found.status === "submitted");
           }
         }
       } catch (err) {
@@ -356,6 +355,19 @@ export default function MemberInvoicePaymentPage() {
                   <div className="flex items-center gap-2 rounded-md border border-red-500/40 bg-red-950/60 p-3 text-xs text-red-200">
                     <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
                     <span>{errorMessage}</span>
+                  </div>
+                )}
+
+                {invoice.status === "rejected" && (
+                  <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-950/40 p-3 text-xs text-amber-200">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>
+                      Bukti sebelumnya ditolak
+                      {invoice.latestPayment?.rejection_reason
+                        ? `: ${invoice.latestPayment.rejection_reason}`
+                        : ""}
+                      . Silakan kirim bukti yang baru.
+                    </span>
                   </div>
                 )}
 

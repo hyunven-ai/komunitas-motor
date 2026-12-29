@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LoadError } from "@/components/ui/notice";
 import {
   Save,
   CheckCircle2,
@@ -23,6 +24,7 @@ import { SystemSettings, DEFAULT_SYSTEM_SETTINGS } from "@/features/settings/typ
 
 export default function AdminSettingsPage() {
   const [settings, setSettings] = React.useState<SystemSettings>(DEFAULT_SYSTEM_SETTINGS);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [isSaving, setIsSaving] = React.useState<boolean>(false);
   const [savedSuccess, setSavedSuccess] = React.useState<string | null>(null);
@@ -37,10 +39,13 @@ export default function AdminSettingsPage() {
       const json = await res.json();
       if (json.success && json.data) {
         setSettings(json.data);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
       }
     } catch (err) {
       console.error("Gagal memuat pengaturan:", err);
-      setErrorMessage("Gagal memuat pengaturan terkini dari server.");
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -98,6 +103,10 @@ export default function AdminSettingsPage() {
       setIsSaving(false);
     }
   };
+
+  if (loadFailed && !isLoading) {
+    return <LoadError what="pengaturan" onRetry={fetchSettings} />;
+  }
 
   if (isLoading) {
     return (

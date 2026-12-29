@@ -1,229 +1,186 @@
 "use client";
 
 import * as React from "react";
-import { ChatMessage, ChatSenderProfile } from "../types/chat.types";
-import { fetchMessagesByRoom } from "../services/message.service";
+import { ChatAttachment, ChatMessage, ChatReactionGroup, ChatSenderProfile } from "../types/chat.types";
+import {
+  fetchMessagesByRoom,
+  postMessage,
+  removeMessage,
+  toggleMessageReaction,
+} from "../services/message.service";
 import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+
+const UNKNOWN_SENDER = "Anggota";
+
+/** Row of chat_messages as sent by Supabase Realtime. */
+type MessageRecord = Omit<ChatMessage, "sender" | "attachments" | "reactions" | "reply_message">;
+
+function toggleInGroups(
+  groups: ChatReactionGroup[],
+  emoji: string,
+  userId: string,
+  viewerId?: string
+): ChatReactionGroup[] {
+  const existing = groups.find((r) => r.emoji === emoji);
+  const userIds = !existing
+    ? [userId]
+    : existing.user_ids.includes(userId)
+      ? existing.user_ids.filter((uid) => uid !== userId)
+      : [...existing.user_ids, userId];
+  const next: ChatReactionGroup = {
+    emoji,
+    count: userIds.length,
+    user_ids: userIds,
+    has_reacted: !!viewerId && userIds.includes(viewerId),
+  };
+
+  if (!existing) return [...groups, next];
+  if (userIds.length === 0) return groups.filter((r) => r.emoji !== emoji);
+  return groups.map((r) => (r.emoji === emoji ? next : r));
+}
 
 export function useChatMessages({
   roomSlug,
   roomId,
   currentUser,
+  onIncoming,
 }: {
   roomSlug: string;
   roomId?: string;
   currentUser?: ChatSenderProfile | null;
+  /** Called when somebody else's message arrives. */
+  onIncoming?: () => void;
 }) {
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [actionError, setActionError] = React.useState<string | null>(null);
   const [replyingTo, setReplyingTo] = React.useState<ChatMessage | null>(null);
   const [isRealtimeConnected, setIsRealtimeConnected] = React.useState<boolean>(false);
+  const [reloadKey, setReloadKey] = React.useState(0);
   const channelRef = React.useRef<RealtimeChannel | null>(null);
+  const userId = currentUser?.id;
 
-  // 1. Initial Load of Messages
+  const onIncomingRef = React.useRef(onIncoming);
+  React.useEffect(() => {
+    onIncomingRef.current = onIncoming;
+  }, [onIncoming]);
+
+  // 1. Initial load of messages
   React.useEffect(() => {
     let mounted = true;
     async function load() {
       setLoading(true);
-      const data = await fetchMessagesByRoom(roomSlug, roomId);
-      if (mounted) {
-        setMessages(data);
-        setLoading(false);
+      setLoadFailed(false);
+      setActionError(null);
+      setReplyingTo(null);
+      setMessages([]);
+      if (!userId) setLoading(false);
+      if (!userId || !roomId) return;
+      try {
+        const data = await fetchMessagesByRoom(roomSlug, roomId);
+        if (!mounted) return;
+        // Keep messages that arrived live while the history was loading
+        setMessages((live) => [...data, ...live.filter((m) => !data.some((d) => d.id === m.id))]);
+      } catch (err) {
+        console.error("[useChatMessages] load:", err);
+        if (mounted) setLoadFailed(true);
+      } finally {
+        if (mounted) setLoading(false);
       }
     }
     load();
     return () => {
       mounted = false;
     };
-  }, [roomSlug, roomId]);
+  }, [roomSlug, roomId, userId, reloadKey]);
 
-  // 2. Realtime Subscription (Dual Engine: Broadcast + Postgres Changes)
+  // 2. Realtime: broadcast between open chats, plus changes read from the database
   React.useEffect(() => {
-    const channelName = `community_chat_${roomSlug || roomId || "general"}`;
     const supabase = createBrowserSupabase();
-
-    const channel = supabase.channel(channelName, {
-      config: {
-        broadcast: { self: false },
-      },
+    const channel = supabase.channel(`community_chat_${roomSlug || roomId || "general"}`, {
+      config: { broadcast: { self: false } },
     });
-
     channelRef.current = channel;
 
-    // A. Realtime Broadcast: Instant peer-to-peer relay (<50ms)
     channel
-      .on("broadcast", { event: "new_message" }, (eventPayload: { payload: any }) => {
-        const incoming = eventPayload.payload as ChatMessage;
-        if (!incoming || !incoming.id) return;
-
-        setMessages((prev) => {
-          // If message already exists by id, skip
-          if (prev.some((m) => m.id === incoming.id)) return prev;
-
-          // If there is an optimistic temp message from same sender with identical content, replace it
-          const tempIndex = prev.findIndex(
-            (m) =>
-              m.id.startsWith("msg_tmp_") &&
-              m.sender_id === incoming.sender_id &&
-              m.content === incoming.content
-          );
-
-          if (tempIndex !== -1) {
-            const next = [...prev];
-            next[tempIndex] = incoming;
-            return next;
-          }
-
-          return [...prev, incoming];
-        });
-      })
-      .on("broadcast", { event: "message_reaction" }, (eventPayload: { payload: any }) => {
-        const { messageId, emoji, userId } = eventPayload.payload || {};
-        if (!messageId || !emoji || !userId) return;
-
+      .on("broadcast", { event: "new_message" }, ({ payload }: { payload: ChatMessage }) => {
+        if (!payload?.id) return;
         setMessages((prev) =>
-          prev.map((msg) => {
-            if (msg.id !== messageId) return msg;
-            const currentReactions = msg.reactions || [];
-            const existing = currentReactions.find((r) => r.emoji === emoji);
-
-            if (existing) {
-              const already = existing.user_ids.includes(userId);
-              const newUserIds = already
-                ? existing.user_ids.filter((uid: string) => uid !== userId)
-                : [...existing.user_ids, userId];
-
-              if (newUserIds.length === 0) {
-                return {
-                  ...msg,
-                  reactions: currentReactions.filter((r) => r.emoji !== emoji),
-                };
-              }
-
-              return {
-                ...msg,
-                reactions: currentReactions.map((r) =>
-                  r.emoji === emoji
-                    ? {
-                        ...r,
-                        count: newUserIds.length,
-                        user_ids: newUserIds,
-                        has_reacted: currentUser ? newUserIds.includes(currentUser.id) : false,
-                      }
-                    : r
-                ),
-              };
-            } else {
-              return {
-                ...msg,
-                reactions: [
-                  ...currentReactions,
-                  {
-                    emoji,
-                    count: 1,
-                    user_ids: [userId],
-                    has_reacted: currentUser ? userId === currentUser.id : false,
-                  },
-                ],
-              };
-            }
-          })
+          prev.some((m) => m.id === payload.id)
+            ? // The database event came first and does not know the sender or the attachments
+              prev.map((m) => (m.id === payload.id ? { ...payload, reactions: m.reactions } : m))
+            : [...prev, payload]
         );
+        onIncomingRef.current?.();
       })
-      .on("broadcast", { event: "message_deleted" }, (eventPayload: { payload: any }) => {
-        const { messageId } = eventPayload.payload || {};
-        if (messageId) {
-          setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      .on(
+        "broadcast",
+        { event: "message_reaction" },
+        ({ payload }: { payload: { messageId?: string; emoji?: string; userId?: string } }) => {
+          const { messageId, emoji, userId: reactorId } = payload || {};
+          if (!messageId || !emoji || !reactorId) return;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === messageId
+                ? { ...m, reactions: toggleInGroups(m.reactions || [], emoji, reactorId, userId) }
+                : m
+            )
+          );
+        }
+      )
+      .on("broadcast", { event: "message_deleted" }, ({ payload }: { payload: { messageId?: string } }) => {
+        if (payload?.messageId) {
+          setMessages((prev) => prev.filter((m) => m.id !== payload.messageId));
         }
       });
 
-    // B. Postgres Changes: Catch direct inserts or admin actions from database
     if (roomId) {
+      const source = { schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` };
       channel
-        .on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "chat_messages",
-            filter: `room_id=eq.${roomId}`,
-          },
-          (payload: { new: any }) => {
-            const newRecord = payload.new as any;
-            if (!newRecord?.id) return;
-
-            setMessages((prev) => {
-              if (prev.some((m) => m.id === newRecord.id)) return prev;
-
-              // Check if replacing an optimistic message
-              const tempMatch = prev.find(
-                (m) =>
-                  m.id.startsWith("msg_tmp_") &&
-                  m.content === newRecord.content &&
-                  m.sender_id === newRecord.sender_id
-              );
-
-              if (tempMatch) {
-                return prev.map((m) =>
-                  m.id === tempMatch.id
-                    ? { ...m, id: newRecord.id, created_at: newRecord.created_at }
+        .on("postgres_changes", { event: "INSERT", ...source }, (payload: { new: unknown }) => {
+          const record = payload.new as MessageRecord;
+          // Own messages are added by sendMessage
+          if (!record?.id || record.sender_id === userId) return;
+          setMessages((prev) =>
+            prev.some((m) => m.id === record.id)
+              ? prev
+              : [
+                  ...prev,
+                  {
+                    ...record,
+                    sender: {
+                      id: record.sender_id,
+                      full_name: UNKNOWN_SENDER,
+                      display_name: UNKNOWN_SENDER,
+                      role: "member",
+                    },
+                    attachments: [],
+                    reactions: [],
+                  },
+                ]
+          );
+        })
+        .on("postgres_changes", { event: "UPDATE", ...source }, (payload: { new: unknown }) => {
+          const updated = payload.new as MessageRecord;
+          setMessages((prev) =>
+            updated.is_deleted
+              ? prev.filter((m) => m.id !== updated.id)
+              : prev.map((m) =>
+                  m.id === updated.id
+                    ? {
+                        ...m,
+                        content: updated.content,
+                        is_edited: updated.is_edited,
+                        is_pinned: updated.is_pinned,
+                      }
                     : m
-                );
-              }
-
-              const incoming: ChatMessage = {
-                id: newRecord.id,
-                room_id: newRecord.room_id,
-                sender_id: newRecord.sender_id,
-                content: newRecord.content,
-                reply_to: newRecord.reply_to,
-                message_type: newRecord.message_type || "text",
-                is_edited: false,
-                is_pinned: false,
-                is_deleted: false,
-                created_at: newRecord.created_at,
-                updated_at: newRecord.updated_at,
-                sender: {
-                  id: newRecord.sender_id,
-                  full_name: "Anggota Brotherhood",
-                  display_name: "Bikers",
-                  role: "member",
-                },
-                reactions: [],
-              };
-              return [...prev, incoming];
-            });
-          }
-        )
-        .on(
-          "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "chat_messages",
-            filter: `room_id=eq.${roomId}`,
-          },
-          (payload: { new: any }) => {
-            const updated = payload.new as any;
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === updated.id
-                  ? {
-                      ...m,
-                      content: updated.content,
-                      is_edited: updated.is_edited,
-                      is_pinned: updated.is_pinned,
-                      is_deleted: updated.is_deleted,
-                    }
-                  : m
-              )
-            );
-          }
-        );
+                )
+          );
+        });
     }
 
-    // C. Subscribe and monitor connection health
     channel.subscribe((status: string) => {
       if (status === "SUBSCRIBED") {
         setIsRealtimeConnected(true);
@@ -237,22 +194,25 @@ export function useChatMessages({
       supabase.removeChannel(channel);
       channelRef.current = null;
     };
-  }, [roomSlug, roomId, currentUser]);
+  }, [roomSlug, roomId, userId]);
 
-  // 3. Send message with Instant Realtime Broadcast & DB Persistence
+  const broadcast = (event: string, payload: object) => {
+    channelRef.current?.send({ type: "broadcast", event, payload });
+  };
+
+  // 3. Send a message. Resolves to false when it was not saved, so the composer can keep the text.
   const sendMessage = React.useCallback(
-    async (content: string, attachments?: any[]) => {
-      if (!content.trim() && (!attachments || attachments.length === 0)) return;
-      if (!currentUser) return;
+    async (content: string, attachments: ChatAttachment[] = []): Promise<boolean> => {
+      const text = content.trim();
+      if (!text || !currentUser || !roomId) return false;
 
-      const tempId = `msg_tmp_${Date.now()}`;
-      const targetRoomId = roomId || "4e966ba6-7ce8-4c84-b97b-87a2556c45a9"; // default general UUID
-
-      const optimisticMessage: ChatMessage = {
+      const tempId = `msg_tmp_${crypto.randomUUID()}`;
+      const now = new Date().toISOString();
+      const draft: ChatMessage = {
         id: tempId,
-        room_id: targetRoomId,
+        room_id: roomId,
         sender_id: currentUser.id,
-        content: content.trim(),
+        content: text,
         reply_to: replyingTo?.id || null,
         reply_message: replyingTo
           ? {
@@ -261,172 +221,83 @@ export function useChatMessages({
               content: replyingTo.content,
             }
           : null,
-        message_type: "text",
+        message_type: attachments.length ? "attachment" : "text",
         is_edited: false,
         is_pinned: false,
         is_deleted: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        created_at: now,
+        updated_at: now,
         sender: currentUser,
-        attachments: attachments || [],
+        attachments,
         reactions: [],
       };
 
-      // A. Local Optimistic Update
-      setMessages((prev) => [...prev, optimisticMessage]);
+      setActionError(null);
+      setMessages((prev) => [...prev, draft]);
       setReplyingTo(null);
 
-      // B. Immediate Realtime Broadcast to connected peers (<50ms)
-      if (channelRef.current) {
-        channelRef.current.send({
-          type: "broadcast",
-          event: "new_message",
-          payload: optimisticMessage,
-        });
-      }
-
-      // C. Persist to Supabase Database
       try {
-        const supabase = createBrowserSupabase();
-        const { data, error } = await supabase
-          .from("chat_messages")
-          .insert({
-            room_id: targetRoomId,
-            sender_id: currentUser.id,
-            content: content.trim(),
-            reply_to: replyingTo?.id || null,
-            message_type: "text",
-          })
-          .select("id, created_at")
-          .single();
-
-        if (data && !error) {
-          // Reconcile optimistic ID with database ID
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === tempId ? { ...m, id: data.id, created_at: data.created_at } : m
-            )
-          );
-        }
+        const saved = await postMessage({ roomId, content: text, replyTo: draft.reply_to, attachments });
+        const message: ChatMessage = { ...draft, ...saved };
+        setMessages((prev) => prev.map((m) => (m.id === tempId ? message : m)));
+        broadcast("new_message", message);
+        return true;
       } catch (err) {
-        console.warn("[useChatMessages] Persist fallback:", err);
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        setReplyingTo((current) => current ?? replyingTo);
+        setActionError(err instanceof Error ? err.message : "Pesan belum terkirim.");
+        return false;
       }
     },
     [roomId, currentUser, replyingTo]
   );
 
-  // 4. Toggle Emoji Reaction with Realtime Broadcast
+  // 4. Add or remove an emoji reaction
   const toggleReaction = React.useCallback(
     async (messageId: string, emoji: string) => {
-      if (!currentUser) return;
+      if (!userId || messageId.startsWith("msg_tmp_")) return;
+      const apply = () =>
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId
+              ? { ...m, reactions: toggleInGroups(m.reactions || [], emoji, userId, userId) }
+              : m
+          )
+        );
 
-      // Local optimistic update
-      setMessages((prev) =>
-        prev.map((msg) => {
-          if (msg.id !== messageId) return msg;
-
-          const currentReactions = msg.reactions || [];
-          const existingGroup = currentReactions.find((r) => r.emoji === emoji);
-
-          let updatedReactions;
-          if (existingGroup) {
-            const hasReacted = existingGroup.user_ids.includes(currentUser.id);
-            if (hasReacted) {
-              const remainingUsers = existingGroup.user_ids.filter((uid) => uid !== currentUser.id);
-              if (remainingUsers.length === 0) {
-                updatedReactions = currentReactions.filter((r) => r.emoji !== emoji);
-              } else {
-                updatedReactions = currentReactions.map((r) =>
-                  r.emoji === emoji
-                    ? {
-                        ...r,
-                        count: r.count - 1,
-                        user_ids: remainingUsers,
-                        has_reacted: false,
-                      }
-                    : r
-                );
-              }
-            } else {
-              updatedReactions = currentReactions.map((r) =>
-                r.emoji === emoji
-                  ? {
-                      ...r,
-                      count: r.count + 1,
-                      user_ids: [...r.user_ids, currentUser.id],
-                      has_reacted: true,
-                    }
-                  : r
-              );
-            }
-          } else {
-            updatedReactions = [
-              ...currentReactions,
-              {
-                emoji,
-                count: 1,
-                user_ids: [currentUser.id],
-                has_reacted: true,
-              },
-            ];
-          }
-
-          return { ...msg, reactions: updatedReactions };
-        })
-      );
-
-      // Broadcast reaction to peers
-      if (channelRef.current) {
-        channelRef.current.send({
-          type: "broadcast",
-          event: "message_reaction",
-          payload: { messageId, emoji, userId: currentUser.id },
-        });
-      }
-
-      // Persist to DB
+      setActionError(null);
+      apply();
       try {
-        const supabase = createBrowserSupabase();
-        await supabase
-          .from("chat_reactions")
-          .insert({
-            message_id: messageId,
-            user_id: currentUser.id,
-            emoji,
-          });
-      } catch {
-        // Optimistic state remains intact
+        await toggleMessageReaction(messageId, emoji);
+        broadcast("message_reaction", { messageId, emoji, userId });
+      } catch (err) {
+        apply();
+        setActionError(err instanceof Error ? err.message : "Reaksi belum tersimpan.");
       }
     },
-    [currentUser]
+    [userId]
   );
 
-  // 5. Delete Message with Realtime Broadcast
+  // 5. Delete a message
   const deleteMessage = React.useCallback(async (messageId: string) => {
-    setMessages((prev) => prev.filter((m) => m.id !== messageId));
-
-    if (channelRef.current) {
-      channelRef.current.send({
-        type: "broadcast",
-        event: "message_deleted",
-        payload: { messageId },
-      });
-    }
-
+    if (messageId.startsWith("msg_tmp_")) return;
+    setActionError(null);
     try {
-      const supabase = createBrowserSupabase();
-      await supabase
-        .from("chat_messages")
-        .update({ is_deleted: true, content: "[Pesan telah dihapus]" })
-        .eq("id", messageId);
-    } catch {
-      // Optimistic delete handled
+      await removeMessage(messageId);
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      broadcast("message_deleted", { messageId });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Pesan belum terhapus.");
     }
   }, []);
 
   return {
     messages,
     loading,
+    loadFailed,
+    reload: () => setReloadKey((k) => k + 1),
+    actionError,
+    clearActionError: () => setActionError(null),
     isRealtimeConnected,
     sendMessage,
     toggleReaction,

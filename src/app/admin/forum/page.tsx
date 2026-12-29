@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 interface ReportedItem {
   id: string;
   topicId: string;
+  postId: string | null;
   topicTitle: string;
   authorName: string;
   authorNumber: string;
@@ -44,12 +45,20 @@ interface ModTopic {
   date: string;
 }
 
+const CONNECTION_ERROR = "Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.";
+
 export default function AdminForumPage() {
   const [loading, setLoading] = React.useState(true);
   const [reports, setReports] = React.useState<ReportedItem[]>([]);
   const [topics, setTopics] = React.useState<ModTopic[]>([]);
   const [notification, setNotification] = React.useState<string | null>(null);
+  const [errorText, setErrorText] = React.useState<string | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
+
+  const showError = React.useCallback((message?: string) => {
+    setErrorText(message || "Terjadi kesalahan. Coba lagi.");
+    setTimeout(() => setErrorText(null), 6000);
+  }, []);
 
   const loadData = React.useCallback(async () => {
     try {
@@ -59,13 +68,16 @@ export default function AdminForumPage() {
       if (json.success && json.data) {
         setReports(json.data.reports || []);
         setTopics(json.data.topics || []);
+      } else {
+        showError(json.message || "Gagal memuat data forum.");
       }
     } catch (err) {
       console.error("Error loading admin forum data:", err);
+      showError(CONNECTION_ERROR);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showError]);
 
   React.useEffect(() => {
     loadData();
@@ -75,7 +87,7 @@ export default function AdminForumPage() {
 
   const handleResolveReport = async (
     reportId: string,
-    action: "dismiss" | "delete_content" | "warn_member"
+    action: "dismiss" | "warn_member"
   ) => {
     setIsProcessing(true);
     try {
@@ -95,8 +107,11 @@ export default function AdminForumPage() {
         );
         setNotification(json.message || "Status laporan berhasil diperbarui.");
         setTimeout(() => setNotification(null), 4000);
+      } else {
+        showError(json.message);
       }
     } catch (err) {
+      showError(CONNECTION_ERROR);
       console.error("Error resolving report:", err);
     } finally {
       setIsProcessing(false);
@@ -121,8 +136,11 @@ export default function AdminForumPage() {
         );
         setNotification(json.message);
         setTimeout(() => setNotification(null), 3000);
+      } else {
+        showError(json.message);
       }
     } catch (err) {
+      showError(CONNECTION_ERROR);
       console.error("Error toggling pin:", err);
     }
   };
@@ -145,8 +163,11 @@ export default function AdminForumPage() {
         );
         setNotification(json.message);
         setTimeout(() => setNotification(null), 3000);
+      } else {
+        showError(json.message);
       }
     } catch (err) {
+      showError(CONNECTION_ERROR);
       console.error("Error toggling lock:", err);
     }
   };
@@ -165,11 +186,39 @@ export default function AdminForumPage() {
       const json = await res.json();
       if (json.success) {
         setTopics((prev) => prev.filter((t) => t.id !== topicId));
+        // Reports about a topic are removed together with it
+        setReports((prev) => prev.filter((r) => r.topicId !== topicId));
         setNotification(json.message || "Topik diskusi berhasil dihapus.");
         setTimeout(() => setNotification(null), 3000);
+      } else {
+        showError(json.message);
       }
     } catch (err) {
+      showError(CONNECTION_ERROR);
       console.error("Error deleting topic:", err);
+    }
+  };
+
+  const handleDeleteReported = async (report: ReportedItem) => {
+    if (!report.postId) {
+      if (report.topicId) await handleDeleteTopic(report.topicId);
+      return;
+    }
+    if (!confirm("Hapus balasan yang dilaporkan ini dari forum?")) return;
+    try {
+      const res = await fetch("/api/admin/forum", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "deletePost", postId: report.postId }),
+      });
+      const json = await res.json();
+      if (!json.success) return showError(json.message);
+      setReports((prev) => prev.filter((r) => r.postId !== report.postId));
+      setNotification(json.message);
+      setTimeout(() => setNotification(null), 3000);
+    } catch (err) {
+      showError(CONNECTION_ERROR);
+      console.error("Error deleting reply:", err);
     }
   };
 
@@ -179,12 +228,13 @@ export default function AdminForumPage() {
       const date = new Date(dateStr);
       return (
         date.toLocaleDateString("id-ID", {
+          timeZone: "Asia/Jakarta",
           day: "numeric",
           month: "short",
           year: "numeric",
         }) +
         ", " +
-        date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) +
+        date.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }) +
         " WIB"
       );
     } catch {
@@ -218,6 +268,13 @@ export default function AdminForumPage() {
         <div className="flex items-center gap-2 p-3.5 rounded-lg border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{notification}</span>
+        </div>
+      )}
+
+      {errorText && (
+        <div role="alert" className="flex items-center gap-2 p-3.5 rounded-lg border border-red-500/40 bg-red-950/60 text-red-200 text-xs">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{errorText}</span>
         </div>
       )}
 
@@ -309,15 +366,10 @@ export default function AdminForumPage() {
                           size="sm"
                           variant="destructive"
                           disabled={isProcessing}
-                          onClick={() => {
-                            if (rep.topicId) {
-                              handleDeleteTopic(rep.topicId);
-                            }
-                            handleResolveReport(rep.id, "delete_content");
-                          }}
+                          onClick={() => handleDeleteReported(rep)}
                           className="text-xs"
                         >
-                          Hapus Topik & Selesaikan
+                          {rep.postId ? "Hapus Balasan & Selesaikan" : "Hapus Topik & Selesaikan"}
                         </Button>
                         <Button
                           size="sm"

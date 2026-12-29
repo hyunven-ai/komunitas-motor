@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LoadError } from "@/components/ui/notice";
 import Link from "next/link";
 import {
   History,
@@ -37,6 +38,7 @@ interface ApplicationWithKTA extends MembershipApplication {
 
 export default function ApplicationsHistoryPage() {
   const [historyApps, setHistoryApps] = React.useState<ApplicationWithKTA[]>([]);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [selectedApp, setSelectedApp] = React.useState<ApplicationWithKTA | null>(null);
   const [statusFilter, setStatusFilter] = React.useState<"all" | "approved" | "rejected">("all");
@@ -53,12 +55,15 @@ export default function ApplicationsHistoryPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setHistoryApps(json.data);
+        setLoadFailed(false);
       } else {
+        setLoadFailed(true);
         setHistoryApps([]);
       }
     } catch (err) {
       console.error("Gagal memuat log riwayat pendaftaran:", err);
       setHistoryApps([]);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -195,6 +200,8 @@ export default function ApplicationsHistoryPage() {
           </Button>
         </div>
       </div>
+
+      {loadFailed && <LoadError what="riwayat pendaftaran" onRetry={fetchHistory} />}
 
       {actionFeedback && (
         <div className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-950/60 p-4 text-xs text-emerald-300 shadow-md">
@@ -445,6 +452,7 @@ export default function ApplicationsHistoryPage() {
                           Ditinjau pada:{" "}
                           <strong className="text-bone">
                             {new Date(app.reviewed_at).toLocaleDateString("id-ID", {
+                              timeZone: "Asia/Jakarta",
                               day: "numeric",
                               month: "long",
                               year: "numeric",
@@ -469,17 +477,20 @@ export default function ApplicationsHistoryPage() {
                       <span>Detail Lengkap</span>
                     </Button>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs w-full justify-center gap-1.5 border-white/10 hover:border-amber-400/50 hover:bg-amber-950/20 text-bone-muted hover:text-amber-300"
-                      disabled={actionProcessing}
-                      title="Kembalikan pendaftaran ini ke antrean review jika ingin ditinjau ulang"
-                      onClick={() => handleRestoreToPending(app.id, app.full_name)}
-                    >
-                      <RotateCcw className="h-3.5 w-3.5 text-amber-400" />
-                      <span>Review Ulang</span>
-                    </Button>
+                    {/* Someone who is a member already is managed in the member database */}
+                    {!app.member_number && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs w-full justify-center gap-1.5 border-white/10 hover:border-amber-400/50 hover:bg-amber-950/20 text-bone-muted hover:text-amber-300"
+                        disabled={actionProcessing}
+                        title="Kembalikan pendaftaran ini ke antrean review jika ingin ditinjau ulang"
+                        onClick={() => handleRestoreToPending(app.id, app.full_name)}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5 text-amber-400" />
+                        <span>Review Ulang</span>
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -598,6 +609,7 @@ export default function ApplicationsHistoryPage() {
                       <p className="text-[11px] text-bone-muted/80">
                         Waktu Keputusan:{" "}
                         {new Date(selectedApp.reviewed_at).toLocaleDateString("id-ID", {
+                          timeZone: "Asia/Jakarta",
                           day: "numeric",
                           month: "long",
                           year: "numeric",
@@ -696,16 +708,18 @@ export default function ApplicationsHistoryPage() {
 
             {/* Modal Actions */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs border-amber-500/30 text-amber-300 hover:bg-amber-950/20"
-                onClick={() => handleRestoreToPending(selectedApp.id, selectedApp.full_name)}
-                disabled={actionProcessing}
-              >
-                <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                Kembalikan ke Antrean Review
-              </Button>
+              {!selectedApp.member_number && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs border-amber-500/30 text-amber-300 hover:bg-amber-950/20"
+                  onClick={() => handleRestoreToPending(selectedApp.id, selectedApp.full_name)}
+                  disabled={actionProcessing}
+                >
+                  <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                  Kembalikan ke Antrean Review
+                </Button>
+              )}
 
               <div className="flex items-center gap-2">
                 <a

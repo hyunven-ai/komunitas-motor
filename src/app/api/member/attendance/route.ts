@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { isEventPast } from "@/lib/event-schedule";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -88,10 +89,18 @@ export async function GET(req: NextRequest) {
     }
 
     // 3. Fetch all attendance records for this member
-    const { data: attendanceRecords } = await adminSupabase
+    const { data: attendanceRecords, error: attError } = await adminSupabase
       .from("attendance_records")
-      .select("id, event_id, scanned_at, method, notes")
+      .select("id, event_id, checked_in_at, method, notes")
       .eq("member_id", member.id);
+
+    if (attError) {
+      console.error("GET /api/member/attendance attError:", attError);
+      return NextResponse.json(
+        { success: false, message: "Gagal memuat riwayat presensi." },
+        { status: 500 }
+      );
+    }
 
     const attendanceMap = new Map();
     (attendanceRecords || []).forEach((rec: any) => {
@@ -117,11 +126,13 @@ export async function GET(req: NextRequest) {
 
     for (const reg of registrations || []) {
       const event: any = reg.event;
-      if (!event) continue;
+      if (!event || reg.status === "cancelled") continue;
 
       const attendance = attendanceMap.get(event.id);
       const invoice = invoiceMap.get(event.id);
       const isAttended = reg.status === "attended" || !!attendance;
+      const isOver =
+        event.status === "completed" || event.status === "cancelled" || isEventPast(event, now);
 
       // Determine or create check-in token
       let tokenHash = "";
@@ -135,7 +146,7 @@ export async function GET(req: NextRequest) {
 
       if (existingToken) {
         tokenHash = existingToken.token_hash;
-      } else {
+      } else if (!isOver) {
         // Generate new token
         const randomStr = crypto.randomBytes(6).toString("hex").toUpperCase();
         const cleanMemberNumber = member.member_number.replace(/[^a-zA-Z0-9]/g, "");
@@ -144,12 +155,17 @@ export async function GET(req: NextRequest) {
         const expiryDate = new Date();
         expiryDate.setFullYear(expiryDate.getFullYear() + 1);
 
-        await adminSupabase.from("attendance_tokens").insert({
+        const { error: tokenError } = await adminSupabase.from("attendance_tokens").insert({
           event_id: event.id,
           member_id: member.id,
           token_hash: tokenHash,
           expires_at: expiryDate.toISOString(),
         });
+        if (tokenError) {
+          // A QR code that is not stored could never be scanned successfully
+          console.error("GET /api/member/attendance token error:", tokenError);
+          tokenHash = "";
+        }
       }
 
       const item = {
@@ -166,7 +182,7 @@ export async function GET(req: NextRequest) {
         registeredAt: reg.registered_at,
         tokenHash,
         isAttended,
-        attendedAt: attendance?.scanned_at || null,
+        attendedAt: attendance?.checked_in_at || null,
         checkinMethod: attendance?.method || null,
         invoice: invoice
           ? {
@@ -178,19 +194,11 @@ export async function GET(req: NextRequest) {
           : null,
       };
 
-      // If already attended or event ended in the past, add to history
-      const eventEndTime = new Date(event.end_time || event.start_time);
-      if (isAttended || eventEndTime < now) {
-        history.push(item);
-      }
-
-      // If active (not cancelled, and event is not yet finished or attended recently)
-      if (reg.status !== "cancelled") {
-        tickets.push(item);
-      }
+      if (isAttended || isOver) history.push(item);
+      if (!isOver) tickets.push(item);
     }
 
-    const totalRegistered = (registrations || []).length;
+    const totalRegistered = (registrations || []).filter((r) => r.status !== "cancelled").length;
     const totalAttended = history.filter((h) => h.isAttended).length;
     const attendanceRate = totalRegistered > 0 ? Math.round((totalAttended / totalRegistered) * 100) : 100;
 

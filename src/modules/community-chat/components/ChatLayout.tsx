@@ -13,7 +13,9 @@ import { MessageInput } from "./MessageInput";
 import { MemberSidebar } from "./MemberSidebar";
 import { MemberProfileModal } from "./MemberProfile";
 import { TypingIndicator } from "./TypingIndicator";
-import { submitMessageReport } from "../services/moderation.service";
+import { reportMessage } from "../services/message.service";
+import { playMessageSound } from "../utils/chat-sound";
+import { LoadError } from "@/components/ui/notice";
 
 export function ChatLayout({
   initialSlug = "general",
@@ -33,6 +35,7 @@ export function ChatLayout({
     activeRoom,
     activeSlug,
     setActiveSlug,
+    loading: roomsLoading,
     searchQuery,
     setSearchQuery,
   } = useChatRooms(initialSlug);
@@ -40,6 +43,11 @@ export function ChatLayout({
   // Hook 2: Messages in active room
   const {
     messages,
+    loading,
+    loadFailed,
+    reload,
+    actionError,
+    clearActionError,
     sendMessage,
     toggleReaction,
     deleteMessage,
@@ -48,8 +56,10 @@ export function ChatLayout({
     isRealtimeConnected,
   } = useChatMessages({
     roomSlug: activeSlug,
-    roomId: activeRoom?.id,
+    // The rooms shown while loading are placeholders
+    roomId: roomsLoading ? undefined : activeRoom?.id,
     currentUser,
+    onIncoming: soundEnabled ? playMessageSound : undefined,
   });
 
   // Hook 3: Realtime presence
@@ -66,16 +76,22 @@ export function ChatLayout({
     setMobileSidebarOpen(false);
   };
 
+  const handleDelete = (messageId: string) => {
+    if (window.confirm("Hapus pesan ini? Pesan yang dihapus tidak bisa dikembalikan.")) {
+      deleteMessage(messageId);
+    }
+  };
+
   const handleReport = async (msg: ChatMessage) => {
     const reason = window.prompt("Alasan melaporkan pesan ini ke moderator:");
     if (!reason || !reason.trim() || !currentUser) return;
 
-    const res = await submitMessageReport({
-      messageId: msg.id,
-      reporterId: currentUser.id,
-      reason: reason.trim(),
-    });
-    alert(res.message);
+    try {
+      await reportMessage(msg.id, reason);
+      alert("Laporan sudah dikirim ke pengurus.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Laporan belum terkirim. Silakan coba lagi.");
+    }
   };
 
   if (!activeRoom) {
@@ -126,13 +142,21 @@ export function ChatLayout({
           isRealtimeConnected={isRealtimeConnected}
         />
 
+        {loadFailed && (
+          <div className="px-4 pt-4">
+            <LoadError what="percakapan" onRetry={reload} />
+          </div>
+        )}
+
         <MessageList
           room={activeRoom}
+          loading={loading}
+          loadFailed={loadFailed}
           messages={messages}
           currentUser={currentUser}
           onReply={(msg) => setReplyingTo(msg)}
           onReact={toggleReaction}
-          onDelete={deleteMessage}
+          onDelete={handleDelete}
           onReport={handleReport}
           onInspectMember={(sender) => setInspectedMember(sender)}
         />
@@ -141,6 +165,18 @@ export function ChatLayout({
         <div className="px-4">
           <TypingIndicator label={typingLabel} />
         </div>
+
+        {actionError && (
+          <div
+            role="alert"
+            className="mx-4 mb-2 flex items-center gap-3 rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-2 text-xs text-red-200"
+          >
+            <span className="flex-1">{actionError}</span>
+            <button type="button" onClick={clearActionError} className="font-semibold hover:underline">
+              Tutup
+            </button>
+          </div>
+        )}
 
         {/* Composer Input */}
         <MessageInput
@@ -168,9 +204,6 @@ export function ChatLayout({
         <MemberProfileModal
           member={inspectedMember}
           onClose={() => setInspectedMember(null)}
-          onStartDirectMessage={(uid) => {
-            alert(`Pesan langsung ke anggota ${uid} sedang disiapkan.`);
-          }}
         />
       )}
     </div>

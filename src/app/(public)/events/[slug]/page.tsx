@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   Calendar,
   MapPin,
@@ -29,81 +30,25 @@ interface PageProps {
   searchParams?: Promise<{ lang?: string }>;
 }
 
-const SAMPLE_EVENTS: Record<string, {
-  title: string;
-  category: string;
-  fee: number;
-  capacity: number;
-  registeredCount: number;
-  startDate: string;
-  endDate: string;
-  registrationDeadline: string;
-  locationName: string;
-  locationAddress: string;
-  mapLink: string;
-  roadCaptain: string;
-  description: string;
-  coverImageUrl?: string;
-  itinerary: { time: string; title: string; note: string }[];
-  includes: string[];
-  mandatoryGears: string[];
-}> = {
-  "touring-jalur-selatan-2026": {
-    title: "Touring Jalur Selatan Jawa: Pangandaran - Yogyakarta",
-    category: "Touring Akbar",
-    fee: 350000,
-    capacity: 50,
-    registeredCount: 36,
-    startDate: "24 November 2026",
-    endDate: "26 November 2026",
-    registrationDeadline: "18 November 2026",
-    locationName: "Basecamp Brotherhood, Jl. Puncak No. 45, Bogor",
-    locationAddress: "Kumpul pukul 05.00 WIB, Rolling Thunder Start 05.45 WIB",
-    mapLink: "https://maps.google.com",
-    roadCaptain: "Kapten Dimas Prabowo (RC)",
-    description: "Ekspedisi menyusuri keindahan bentang aspal pesisir laut selatan Jawa sepanjang 420 KM. Rute menantang dengan perpaduan tikungan mulus, panorama tebing samudra, serta agenda bakti sosial penyaluran bantuan ke Panti Asuhan Cilacap.",
-    coverImageUrl: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=1200&auto=format&fit=crop",
-    itinerary: [
-      { time: "Hari 1 - 05.30 WIB", title: "Start Basecamp Bogor & Etape 1", note: "Briefing safety, pembagian formasi regu konvoi menuju Garut - Tasikmalaya." },
-      { time: "Hari 1 - 16.00 WIB", title: "Tiba di Pangandaran", note: "Check-in penginapan, makan malam bersama, dan santunan anak yatim piatu pesisir." },
-      { time: "Hari 2 - 08.00 WIB", title: "Etape 2: Pangandaran ke Yogyakarta", note: "Menikmati aspal lintas selatan via Kebumen, rest area pantai Menganti." },
-      { time: "Hari 2 - 18.00 WIB", title: "Gala Dinner di Yogyakarta", note: "Malam ramah tamah persaudaraan dan penyerahan pin plakat touring." },
-      { time: "Hari 3 - 09.00 WIB", title: "Perjalanan Kembali / Bebas", note: "Pelepasan konvoi balik menuju domisili masing-masing." },
-    ],
-    includes: [
-      "Penginapan hotel 2 malam (shared twin)",
-      "Official T-Shirt & Emblem Touring Resmi",
-      "Sticker Pack & Pin Logam Ekspedisi",
-      "Mobil Sweeper & Tim Medis Darurat",
-      "Pengawalan & Barisan Safety Officer",
-      "Konsumsi & Gala Dinner Yogyakarta",
-    ],
-    mandatoryGears: [
-      "Helm Full Face / Modular standar SNI / DOT",
-      "Jaket riding dengan protektor siku & bahu",
-      "Sarung tangan kulit / tekstil full finger",
-      "Sepatu riding kokoh menutup mata kaki",
-      "Surat kendaraan lengkap (STNK & SIM C aktif)",
-      "Jas hujan berkualitas (two-piece)",
-    ],
-  },
-};
+/** Published, finished and cancelled events have a public page; drafts do not. */
+async function getPublicEvent(slug: string) {
+  const events = await fetchEventsList();
+  return events.find((e) => e.slug === slug && e.status !== "draft") ?? null;
+}
 
 export async function generateMetadata({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const sParams = searchParams ? await searchParams : {};
   const isEn = sParams.lang === "en";
 
-  const allEvents = await fetchEventsList();
-  const matchedEvent = allEvents.find((e) => e.slug === slug);
-  const fallback = SAMPLE_EVENTS[slug] || SAMPLE_EVENTS["touring-jalur-selatan-2026"];
+  const event = await getPublicEvent(slug);
+  if (!event) return { title: "Event Tidak Ditemukan" };
 
-  const title = matchedEvent?.title || fallback?.title || "Detail Event Touring";
+  const title = event.title;
   const desc =
-    matchedEvent?.description ||
-    fallback?.description ||
+    event.description ||
     "Rute, itinerary, kapasitas kuota, dan registrasi touring resmi Borneo Brotherhood.";
-  const cover = matchedEvent?.cover_image_url || fallback?.coverImageUrl || undefined;
+  const cover = event.cover_image_url || undefined;
 
   return constructMetadata({
     title: `${title} — Agenda Touring Borneo Brotherhood`,
@@ -122,56 +67,62 @@ export default async function PublicEventDetailPage({
   searchParams,
 }: PageProps) {
   const { slug } = await params;
-  const [allEvents, eventSponsors] = await Promise.all([
-    fetchEventsList(),
+  const [matchedEvent, eventSponsors] = await Promise.all([
+    getPublicEvent(slug),
     getEventSponsors(slug),
   ]);
-  const matchedEvent = allEvents.find((e) => e.slug === slug);
-
-  const fallback = SAMPLE_EVENTS[slug] || SAMPLE_EVENTS["touring-jalur-selatan-2026"];
+  if (!matchedEvent) notFound();
 
   const event = {
-    title: matchedEvent?.title || fallback.title,
-    category: matchedEvent?.category || fallback.category,
-    fee: matchedEvent?.fee !== undefined ? matchedEvent.fee : fallback.fee,
-    capacity: matchedEvent?.capacity || fallback.capacity,
-    registeredCount: matchedEvent?.registeredCount ?? fallback.registeredCount,
-    startDate: matchedEvent?.start_time ? formatDate(matchedEvent.start_time) : fallback.startDate,
-    endDate: matchedEvent?.end_time ? formatDate(matchedEvent.end_time) : fallback.endDate,
-    hasRegistrationDeadline: matchedEvent?.has_registration_deadline !== false,
-    registrationDeadline: matchedEvent?.registration_deadline ? formatDate(matchedEvent.registration_deadline) : fallback.registrationDeadline,
-    locationName: matchedEvent?.location_name || fallback.locationName,
-    locationAddress: matchedEvent?.location_address || fallback.locationAddress,
-    mapLink: matchedEvent?.map_link || fallback.mapLink,
-    roadCaptain: fallback.roadCaptain || "Safety Officer Brotherhood",
-    description: matchedEvent?.description || fallback.description,
-    coverImageUrl: matchedEvent?.cover_image_url || fallback.coverImageUrl,
-    itinerary:
-      matchedEvent?.itinerary && matchedEvent.itinerary.length > 0
-        ? matchedEvent.itinerary
-        : fallback.itinerary,
-    includes:
-      matchedEvent?.includes && matchedEvent.includes.length > 0
-        ? matchedEvent.includes
-        : fallback.includes,
-    mandatoryGears:
-      matchedEvent?.mandatoryGears && matchedEvent.mandatoryGears.length > 0
-        ? matchedEvent.mandatoryGears
-        : fallback.mandatoryGears,
+    title: matchedEvent.title,
+    category: matchedEvent.category,
+    fee: matchedEvent.fee,
+    capacity: matchedEvent.capacity,
+    registeredCount: matchedEvent.registeredCount,
+    startDate: formatDate(matchedEvent.start_time),
+    endDate: formatDate(matchedEvent.end_time || matchedEvent.start_time),
+    hasRegistrationDeadline:
+      matchedEvent.has_registration_deadline !== false && !!matchedEvent.registration_deadline,
+    registrationDeadline: matchedEvent.registration_deadline
+      ? formatDate(matchedEvent.registration_deadline)
+      : "",
+    locationName: matchedEvent.location_name,
+    locationAddress: matchedEvent.location_address,
+    mapLink: matchedEvent.map_link,
+    description: matchedEvent.description,
+    coverImageUrl: matchedEvent.cover_image_url || undefined,
+    itinerary: matchedEvent.itinerary ?? [],
+    includes: matchedEvent.includes ?? [],
+    mandatoryGears: matchedEvent.mandatoryGears ?? [],
   };
 
-  const isPast = matchedEvent
-    ? matchedEvent.status === "completed" || isEventPast(matchedEvent)
-    : false;
-  const quotaPercent = Math.round((event.registeredCount / Math.max(1, event.capacity)) * 100);
+  const isPast = matchedEvent.status === "completed" || isEventPast(matchedEvent);
+  const isCancelled = matchedEvent.status === "cancelled";
+  const isDeadlinePassed =
+    event.hasRegistrationDeadline && new Date(matchedEvent.registration_deadline) < new Date();
+  const quotaPercent = Math.min(
+    100,
+    Math.round((event.registeredCount / Math.max(1, event.capacity)) * 100)
+  );
   const remainingQuota = Math.max(0, event.capacity - event.registeredCount);
+
+  /** Why registration is not possible, or null while it is open */
+  const closedReason = isCancelled
+    ? "Kegiatan ini dibatalkan."
+    : isPast
+      ? "Kegiatan ini sudah terlaksana."
+      : isDeadlinePassed
+        ? "Pendaftaran untuk kegiatan ini sudah ditutup."
+        : remainingQuota === 0
+          ? "Kuota peserta sudah penuh."
+          : null;
 
   const eventSchema = generateEventSchema({
     title: event.title,
     description: event.description,
     slug,
-    startTime: matchedEvent?.start_time || new Date().toISOString(),
-    endTime: matchedEvent?.end_time,
+    startTime: matchedEvent.start_time,
+    endTime: matchedEvent.end_time,
     locationName: event.locationName,
     coverImageUrl: event.coverImageUrl,
     fee: event.fee,
@@ -220,9 +171,7 @@ export default async function PublicEventDetailPage({
               <Badge variant="secondary" className="font-mono">
                 {event.fee === 0 ? "GRATIS" : formatRupiah(event.fee)}
               </Badge>
-              <span className="text-xs font-mono text-muted-gold">
-                Road Captain: {event.roadCaptain}
-              </span>
+              {isCancelled && <Badge variant="destructive">DIBATALKAN</Badge>}
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-display font-black uppercase text-bone leading-tight">
@@ -249,7 +198,7 @@ export default async function PublicEventDetailPage({
                 <div>
                   <p className="text-xs uppercase">Batas Pendaftaran</p>
                   <p className="font-bold text-bone">
-                    {isPast ? (
+                    {isPast || isCancelled || isDeadlinePassed ? (
                       <span>Pendaftaran Ditutup</span>
                     ) : event.hasRegistrationDeadline ? (
                       event.registrationDeadline
@@ -264,7 +213,18 @@ export default async function PublicEventDetailPage({
                 <MapPin className="h-4 w-4 text-muted-gold" />
                 <div>
                   <p className="text-xs uppercase">Titik Kumpul Start</p>
-                  <p className="font-bold text-bone truncate">{event.locationName}</p>
+                  <p className="font-bold text-bone">{event.locationName}</p>
+                  {event.locationAddress && <p>{event.locationAddress}</p>}
+                  {event.mapLink && (
+                    <a
+                      href={event.mapLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-11 items-center font-semibold text-muted-gold hover:underline"
+                    >
+                      Buka di Peta
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -276,6 +236,7 @@ export default async function PublicEventDetailPage({
           {/* LEFT 2 COLS: ITINERARY, INCLUSIONS, GEARS */}
           <div className="lg:col-span-2 space-y-8">
             {/* Itinerary */}
+            {event.itinerary.length > 0 && (
             <Card className="border-white/10 bg-asphalt/50">
               <CardHeader>
                 <CardTitle className="text-xl flex items-center gap-2">
@@ -301,8 +262,10 @@ export default async function PublicEventDetailPage({
                 ))}
               </CardContent>
             </Card>
+            )}
 
             {/* Inclusions */}
+            {event.includes.length > 0 && (
             <Card className="border-white/10 bg-asphalt/50">
               <CardHeader>
                 <CardTitle className="text-xl flex items-center gap-2">
@@ -321,8 +284,10 @@ export default async function PublicEventDetailPage({
                 </div>
               </CardContent>
             </Card>
+            )}
 
             {/* Mandatory Safety Gears */}
+            {event.mandatoryGears.length > 0 && (
             <Card className="border-white/10 bg-asphalt/50">
               <CardHeader>
                 <CardTitle className="text-xl flex items-center gap-2">
@@ -344,6 +309,7 @@ export default async function PublicEventDetailPage({
                 </p>
               </CardContent>
             </Card>
+            )}
           </div>
 
           {/* RIGHT 1 COL: CAPACITY MONITOR & REGISTRATION CTA */}
@@ -375,7 +341,7 @@ export default async function PublicEventDetailPage({
                     style={{ width: `${quotaPercent}%` }}
                   />
                 </div>
-                {!isPast && (
+                {!closedReason && (
                   <p className="text-xs text-emerald-400 font-medium">
                     Tersisa {remainingQuota} slot sebelum kuota rombongan ditutup.
                   </p>
@@ -384,10 +350,10 @@ export default async function PublicEventDetailPage({
 
               {/* Action Buttons */}
               <div className="space-y-3 pt-2">
-                {isPast ? (
+                {closedReason ? (
                   <>
                     <p className="text-sm font-semibold text-bone">
-                      Kegiatan ini sudah terlaksana.
+                      {closedReason}
                     </p>
                     <Link href="/events" className="block">
                       <Button size="lg" className="w-full font-bold text-sm gap-2">

@@ -48,13 +48,17 @@ export async function GET(req: NextRequest) {
       .maybeSingle();
 
     // 3. Fallback to membership_applications if needed
-    const { data: app } = await adminSupabase
-      .from("membership_applications")
-      .select("*")
-      .or(`user_id.eq.${user.id},email.ilike.${user.email}`)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const latestApplication = (column: "user_id" | "email", value: string) =>
+      adminSupabase
+        .from("membership_applications")
+        .select("*")
+        .eq(column, value)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    let { data: app } = await latestApplication("user_id", user.id);
+    if (!app && user.email) ({ data: app } = await latestApplication("email", user.email));
 
     const fullName =
       profile?.full_name ||
@@ -129,14 +133,37 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const adminSupabase = createAdminClient();
 
+    const fullName = String(body.fullName ?? "").trim();
+    if (fullName.length < 3) {
+      return NextResponse.json(
+        { success: false, message: "Nama lengkap minimal 3 karakter." },
+        { status: 400 }
+      );
+    }
+    const displayName = String(body.displayName ?? "").trim() || fullName.split(" ")[0];
+    const bloodType = String(body.bloodType ?? "").trim();
+    if (bloodType.length > 5) {
+      return NextResponse.json(
+        { success: false, message: "Golongan darah maksimal 5 karakter, contoh: O+." },
+        { status: 400 }
+      );
+    }
+    const motorcycleYear = Number(body.motorcycleYear) || undefined;
+    if (motorcycleYear !== undefined && (!Number.isInteger(motorcycleYear) || motorcycleYear < 1950 || motorcycleYear > 2100)) {
+      return NextResponse.json(
+        { success: false, message: "Tahun motor tidak valid." },
+        { status: 400 }
+      );
+    }
+
     // 1. Update Profile
     const { error: profErr } = await adminSupabase.from("profiles").upsert({
       id: user.id,
-      full_name: body.fullName,
-      display_name: body.displayName,
+      full_name: fullName,
+      display_name: displayName,
       phone_number: body.phoneNumber,
       city: body.city,
-      blood_type: body.bloodType,
+      blood_type: bloodType || null,
       bio: body.bio,
       emergency_contact_name: body.emergencyContactName,
       emergency_contact_phone: body.emergencyContactPhone,
@@ -158,29 +185,39 @@ export async function PUT(req: NextRequest) {
       };
       if (body.motorcycleModel !== undefined) memberUpdate.motorcycle_model = body.motorcycleModel;
       if (body.motorcyclePlate !== undefined) memberUpdate.motorcycle_plate = body.motorcyclePlate;
-      if (body.motorcycleYear !== undefined) memberUpdate.motorcycle_year = Number(body.motorcycleYear) || undefined;
+      if (body.motorcycleYear !== undefined) memberUpdate.motorcycle_year = motorcycleYear;
 
-      await adminSupabase
+      const { error: memberErr } = await adminSupabase
         .from("members")
         .update(memberUpdate)
         .eq("user_id", user.id);
+
+      if (memberErr) {
+        console.error("PUT /api/member/profile members error:", memberErr);
+        return NextResponse.json(
+          { success: false, message: "Data motor belum tersimpan. Silakan coba lagi." },
+          { status: 500 }
+        );
+      }
     }
 
     // 3. Keep membership_applications in sync
-    await adminSupabase
+    const { error: appErr } = await adminSupabase
       .from("membership_applications")
       .update({
-        full_name: body.fullName,
+        full_name: fullName,
         phone_number: body.phoneNumber,
         city: body.city,
         motorcycle_model: body.motorcycleModel,
         motorcycle_plate: body.motorcyclePlate,
-        motorcycle_year: Number(body.motorcycleYear) || undefined,
+        motorcycle_year: motorcycleYear,
         emergency_contact_name: body.emergencyContactName,
         emergency_contact_phone: body.emergencyContactPhone,
         updated_at: new Date().toISOString(),
       })
       .eq("user_id", user.id);
+    // The profile and member rows are what the site shows; the application is only a copy
+    if (appErr) console.error("PUT /api/member/profile application sync error:", appErr);
 
     return NextResponse.json({
       success: true,

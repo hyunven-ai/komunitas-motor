@@ -78,7 +78,13 @@ export default function MemberAttendancePage() {
 
         if (isMounted) setLoadFailed(!json.success);
         if (isMounted && json.success && json.data) {
+          const loadedTickets: { eventId: string }[] = json.data.tickets || [];
           setTickets(json.data.tickets || []);
+          // "Lihat Tiket" on the agenda links here with the event to show
+          const wanted = new URLSearchParams(window.location.search).get("eventId");
+          const wantedIndex = loadedTickets.findIndex((t) => t.eventId === wanted);
+          setSelectedTicketIndex(wantedIndex === -1 ? 0 : wantedIndex);
+          if (wanted && wantedIndex === -1) setActiveTab("history");
           setHistory(json.data.history || []);
           if (json.data.stats) {
             setStats(json.data.stats);
@@ -385,7 +391,7 @@ export default function MemberAttendancePage() {
                 </div>
 
                 {/* Action Buttons if unpaid */}
-                {activeTicket.eventFee > 0 && activeTicket.invoice?.status === "unpaid" && (
+                {activeTicket.eventFee > 0 && (activeTicket.invoice?.status === "unpaid" || activeTicket.invoice?.status === "rejected") && (
                   <div className="pt-2">
                     <Link href={`/member/payments/${activeTicket.invoice.id}`}>
                       <Button variant="gold" size="sm" className="gap-2 font-bold text-xs">

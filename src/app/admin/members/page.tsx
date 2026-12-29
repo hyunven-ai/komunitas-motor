@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { downloadCsv, todayForFilename } from "@/lib/download-csv";
 import {
   Search,
   Filter,
@@ -206,14 +207,7 @@ export default function AdminMembersPage() {
       ].join(",")
     );
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers, ...rows].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `brotherhood_members_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`brotherhood_members_${todayForFilename()}.csv`, [headers, ...rows].join("\n"));
   };
 
   // Open Edit Modal
@@ -842,7 +836,7 @@ export default function AdminMembersPage() {
                     onChange={(e) =>
                       setEditingMember({
                         ...editingMember,
-                        username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""),
+                        username: e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ""),
                       })
                     }
                     className="text-xs bg-charcoal font-mono"

@@ -164,6 +164,31 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const newUsername = username?.trim().toLowerCase() || null;
+    const newEmail = email?.trim().toLowerCase() || null;
+
+    if (newUsername) {
+      if (!/^[a-z0-9_.-]{3,30}$/.test(newUsername)) {
+        return NextResponse.json(
+          { success: false, message: "Username harus 3 sampai 30 karakter: huruf, angka, titik, strip, atau garis bawah." },
+          { status: 400 }
+        );
+      }
+      const { data: taken, error: takenErr } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("username", newUsername)
+        .neq("id", currentMember.user_id)
+        .limit(1);
+      if (takenErr) throw new Error(takenErr.message);
+      if (taken.length) {
+        return NextResponse.json(
+          { success: false, message: "Username ini sudah dipakai anggota lain." },
+          { status: 409 }
+        );
+      }
+    }
+
     // 2. Prepare member update payload
     const memberUpdate: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
@@ -185,6 +210,32 @@ export async function PUT(req: NextRequest) {
     if (motorcycle_year !== undefined) memberUpdate.motorcycle_year = Number(motorcycle_year);
     if (joined_date !== undefined) memberUpdate.joined_date = joined_date;
 
+    // The login account goes first: it is the step that can be refused, for example for a used email
+    const { data: account, error: accountErr } = await supabase.auth.admin.getUserById(currentMember.user_id);
+    if (accountErr) throw new Error("Akun login anggota tidak ditemukan: " + accountErr.message);
+    const accountUpdate: { email?: string; email_confirm?: boolean; user_metadata?: Record<string, unknown> } = {};
+    if (newEmail && newEmail !== account.user.email?.toLowerCase()) {
+      accountUpdate.email = newEmail;
+      accountUpdate.email_confirm = true;
+    }
+    if (username !== undefined) {
+      accountUpdate.user_metadata = {
+        ...account.user.user_metadata,
+        username: newUsername,
+        ...(full_name ? { full_name } : {}),
+      };
+    }
+    if (Object.keys(accountUpdate).length > 0) {
+      const { error } = await supabase.auth.admin.updateUserById(currentMember.user_id, accountUpdate);
+      if (error) {
+        const taken = error.code === "email_exists" || /already/i.test(error.message);
+        return NextResponse.json(
+          { success: false, message: taken ? "Email ini sudah dipakai akun lain." : "Akun login gagal diperbarui: " + error.message },
+          { status: taken ? 409 : 500 }
+        );
+      }
+    }
+
     const { data: updatedMember, error: memErr } = await supabase
       .from("members")
       .update(memberUpdate)
@@ -205,7 +256,7 @@ export async function PUT(req: NextRequest) {
         updated_at: new Date().toISOString(),
       };
       if (username !== undefined) {
-        profileUpdate.username = username ? username.toLowerCase().trim() : null;
+        profileUpdate.username = newUsername;
       }
       if (full_name !== undefined) profileUpdate.full_name = full_name;
       if (display_name !== undefined) profileUpdate.display_name = display_name;
@@ -214,10 +265,11 @@ export async function PUT(req: NextRequest) {
       if (blood_type !== undefined) profileUpdate.blood_type = blood_type;
 
       if (Object.keys(profileUpdate).length > 1) {
-        await supabase
+        const { error } = await supabase
           .from("profiles")
           .update(profileUpdate)
           .eq("id", currentMember.user_id);
+        if (error) throw new Error("Data profil gagal disimpan: " + error.message);
       }
 
       // Also keep membership_applications in sync if matched
@@ -229,7 +281,7 @@ export async function PUT(req: NextRequest) {
       ) {
         const appUpdate: Record<string, unknown> = {};
         if (username !== undefined) {
-          appUpdate.username = username ? username.toLowerCase().trim() : null;
+          appUpdate.username = newUsername;
         }
         if (full_name !== undefined) appUpdate.full_name = full_name;
         if (phone_number !== undefined) appUpdate.phone_number = phone_number;
@@ -238,31 +290,11 @@ export async function PUT(req: NextRequest) {
         if (motorcycle_plate !== undefined) appUpdate.motorcycle_plate = motorcycle_plate;
         if (motorcycle_year !== undefined) appUpdate.motorcycle_year = Number(motorcycle_year);
 
-        await supabase
+        const { error } = await supabase
           .from("membership_applications")
           .update(appUpdate)
           .eq("user_id", currentMember.user_id);
-      }
-
-      // Sync username and/or email in Auth User metadata
-      if (username !== undefined || (email !== undefined && email.trim())) {
-        try {
-          const authUpdatePayload: Record<string, unknown> = {};
-          if (email !== undefined && email.trim()) {
-            authUpdatePayload.email = email.trim();
-            authUpdatePayload.email_confirm = true;
-          }
-          if (username !== undefined) {
-            authUpdatePayload.user_metadata = {
-              username: username ? username.toLowerCase().trim() : null,
-              full_name: full_name || undefined,
-            };
-          }
-
-          await supabase.auth.admin.updateUserById(currentMember.user_id, authUpdatePayload);
-        } catch (e) {
-          console.warn("Failed to update user auth/metadata:", e);
-        }
+        if (error) throw new Error("Data pendaftaran gagal disamakan: " + error.message);
       }
     }
 
@@ -316,7 +348,27 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    // 2. Delete member record
+    // 2. Received money must stay traceable, so a member with approved payments is kept
+    const { data: payments, error: payErr } = await supabase
+      .from("payments")
+      .select("id, status")
+      .eq("member_id", id);
+    if (payErr) throw new Error(payErr.message);
+    if (payments.some((p) => p.status === "approved")) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Anggota ini punya pembayaran yang sudah dibukukan, jadi tidak bisa dihapus. Ubah statusnya menjadi Nonaktif.",
+        },
+        { status: 409 }
+      );
+    }
+    if (payments.length) {
+      const { error } = await supabase.from("payments").delete().eq("member_id", id);
+      if (error) throw new Error("Data pembayaran gagal dihapus: " + error.message);
+    }
+
+    // 3. Delete member record together with its registrations, and the access that came with it
     const { error: memDelErr } = await supabase
       .from("members")
       .delete()
@@ -328,6 +380,13 @@ export async function DELETE(req: NextRequest) {
         { status: 500 }
       );
     }
+
+    const { error: roleErr } = await supabase
+      .from("user_roles")
+      .delete()
+      .eq("user_id", member.user_id)
+      .eq("role", "member");
+    if (roleErr) throw new Error("Anggota terhapus, tetapi aksesnya gagal dicabut: " + roleErr.message);
 
     return NextResponse.json({
       success: true,

@@ -48,7 +48,8 @@ export function useChatRooms(initialSlug = "general") {
     rooms,
     groupedRooms,
     activeRoom,
-    activeSlug,
+    // An unknown ?channel= opens the first room
+    activeSlug: activeRoom?.slug ?? activeSlug,
     setActiveSlug,
     loading,
     searchQuery,

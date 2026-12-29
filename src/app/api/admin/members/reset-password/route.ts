@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { writeAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,9 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
 
     const supabase = createAdminClient();
 
@@ -79,7 +84,7 @@ export async function POST(req: NextRequest) {
       // Generate password recovery link or send reset email
       const origin = req.nextUrl.origin || "http://localhost:3000";
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(userEmail, {
-        redirectTo: `${origin}/member`,
+        redirectTo: `${origin}/reset-password`,
       });
 
       if (resetErr) {
@@ -90,21 +95,17 @@ export async function POST(req: NextRequest) {
       }
 
       // Insert audit log
-      try {
-        await supabase.from("audit_logs").insert({
-          action: "RESET_PASSWORD_EMAIL_SENT",
-          entity_type: "members",
-          entity_id: memberId || targetUserId,
-          details: {
-            member_number: memberNumber,
-            email: userEmail,
-            action_type: "send_email_link",
-          },
-          created_at: new Date().toISOString(),
-        });
-      } catch (logErr) {
-        console.warn("Audit log insert warning:", logErr);
-      }
+      await writeAudit(supabase, {
+        userId: staffId,
+        action: "RESET_PASSWORD_EMAIL_SENT",
+        entityType: "members",
+        entityId: memberId || targetUserId,
+        newData: {
+          member_number: memberNumber,
+          email: userEmail,
+          action_type: "send_email_link",
+        },
+      });
 
       return NextResponse.json({
         success: true,
@@ -133,22 +134,18 @@ export async function POST(req: NextRequest) {
     }
 
     // Insert audit log
-    try {
-      await supabase.from("audit_logs").insert({
-        action: "RESET_PASSWORD_DIRECT",
-        entity_type: "members",
-        entity_id: memberId || targetUserId,
-        details: {
-          member_number: memberNumber,
-          member_name: memberName,
-          email: userEmail,
-          action_type: "set_password_by_admin",
-        },
-        created_at: new Date().toISOString(),
-      });
-    } catch (logErr) {
-      console.warn("Audit log insert warning:", logErr);
-    }
+    await writeAudit(supabase, {
+      userId: staffId,
+      action: "RESET_PASSWORD_DIRECT",
+      entityType: "members",
+      entityId: memberId || targetUserId,
+      newData: {
+        member_number: memberNumber,
+        member_name: memberName,
+        email: userEmail,
+        action_type: "set_password_by_admin",
+      },
+    });
 
     return NextResponse.json({
       success: true,

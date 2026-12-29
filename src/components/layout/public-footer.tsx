@@ -4,7 +4,7 @@ import { Shield, MapPin, Phone, Mail } from "lucide-react";
 import { SystemSettings } from "@/features/settings/types";
 
 interface PublicFooterProps {
-  settings?: SystemSettings;
+  settings?: Pick<SystemSettings, "siteName" | "basecampAddress" | "hotlinePhone" | "secretariatEmail">;
 }
 
 export function PublicFooter({ settings }: PublicFooterProps) {

@@ -20,7 +20,7 @@ const NAV_LINKS = [
 import { SystemSettings } from "@/features/settings/types";
 
 interface PublicNavbarProps {
-  settings?: SystemSettings;
+  settings?: Pick<SystemSettings, "siteName" | "basecampAddress" | "hotlinePhone" | "secretariatEmail">;
 }
 
 export function PublicNavbar({ settings }: PublicNavbarProps) {

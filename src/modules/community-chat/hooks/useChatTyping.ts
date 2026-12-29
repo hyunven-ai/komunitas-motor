@@ -17,7 +17,7 @@ export function useChatTyping(
 
     try {
       const supabase = createBrowserSupabase();
-      const channelName = `community_chat_${roomSlugOrId}`;
+      const channelName = `community_chat_typing_${roomSlugOrId}`;
       const channel = supabase
         .channel(channelName, {
           config: { broadcast: { self: false } },
@@ -54,6 +54,8 @@ export function useChatTyping(
 
       return () => {
         clearInterval(interval);
+        supabase.removeChannel(channel);
+        setTypingUsers(new Map());
         channelRef.current = null;
       };
     } catch {

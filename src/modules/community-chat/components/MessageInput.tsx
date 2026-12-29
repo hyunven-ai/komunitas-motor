@@ -10,7 +10,7 @@ import {
   Image as ImageIcon,
   Loader2,
 } from "lucide-react";
-import { ChatMessage, ChatRoom, ChatSenderProfile } from "../types/chat.types";
+import { ChatAttachment, ChatMessage, ChatRoom, ChatSenderProfile } from "../types/chat.types";
 import { canSendMessageInRoom } from "../utils/chat-permissions";
 import { EmojiPicker } from "./EmojiPicker";
 
@@ -26,7 +26,7 @@ export function MessageInput({
   currentUser?: ChatSenderProfile | null;
   replyingTo?: ChatMessage | null;
   onCancelReply: () => void;
-  onSendMessage: (content: string, attachments?: any[]) => void;
+  onSendMessage: (content: string, attachments?: ChatAttachment[]) => Promise<boolean>;
   onTyping?: () => void;
 }) {
   const [text, setText] = React.useState("");
@@ -60,15 +60,16 @@ export function MessageInput({
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!text.trim()) return;
     if (!permission.allowed) return;
 
-    onSendMessage(text);
+    const sent = text;
     setText("");
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
+    if (!(await onSendMessage(sent))) setText((current) => current || sent);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -91,7 +92,7 @@ export function MessageInput({
 
       const json = await res.json();
       if (json.success && json.data) {
-        onSendMessage(text || (isImage ? "Foto dibagikan:" : `File: ${file.name}`), [
+        const sent = await onSendMessage(text.trim() || (isImage ? "Foto dibagikan:" : `File: ${file.name}`), [
           {
             id: `att_${Date.now()}`,
             message_id: "tmp",
@@ -102,13 +103,13 @@ export function MessageInput({
             mime_type: json.data.mime_type,
           },
         ]);
-        setText("");
+        if (sent) setText("");
       } else {
         alert(json.message || "Gagal mengunggah lampiran.");
       }
     } catch (err) {
       console.error("Chat upload failed:", err);
-      alert("Terjadi kendala saat mengunggah ke Cloudflare R2 storage.");
+      alert("Lampiran belum terunggah. Periksa koneksi internet Anda, lalu coba lagi.");
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -140,6 +141,7 @@ export function MessageInput({
           </div>
           <button
             onClick={onCancelReply}
+            aria-label="Batal membalas"
             className="p-1 text-bone-muted hover:text-white rounded"
           >
             <X className="w-3.5 h-3.5" />
@@ -168,14 +170,14 @@ export function MessageInput({
               type="file"
               onChange={handleFileUpload}
               className="hidden"
-              accept="image/*,application/pdf"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif,application/pdf"
             />
             <button
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
               className="p-1.5 text-bone-muted hover:text-white hover:bg-white/5 rounded-lg transition-colors disabled:opacity-50"
-              title="Unggah lampiran / foto ke Cloudflare R2"
+              title="Kirim foto atau PDF"
             >
               {isUploading ? (
                 <Loader2 className="w-4 h-4 animate-spin text-crimson" />
@@ -201,6 +203,7 @@ export function MessageInput({
               type="button"
               onClick={handleSubmit}
               disabled={!text.trim()}
+              aria-label="Kirim pesan"
               className="p-2 rounded-lg bg-crimson hover:bg-crimson-hover disabled:bg-zinc-800 disabled:text-zinc-600 text-white font-semibold transition-all"
             >
               <Send className="w-4 h-4" />

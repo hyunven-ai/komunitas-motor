@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@supabase/supabase-js";
+import { authErrorMessage } from "@/lib/auth/messages";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = React.useState("");
@@ -33,13 +34,26 @@ export default function ForgotPasswordPage() {
     }
 
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      // Implicit flow, so the emailed link also works on another device or browser
+      const supabase = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          auth: {
+            flowType: "implicit",
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+            storageKey: "password-reset-request",
+          },
+        }
+      );
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(authErrorMessage(error));
       } else {
         setSuccess(true);
       }

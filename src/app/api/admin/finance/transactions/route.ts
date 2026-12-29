@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { writeAudit } from "@/lib/audit";
 import { manualTransactionSchema } from "@/features/finance/schemas";
+import { deleteLedgerRow, paymentLinkViolation } from "@/features/finance/ledger";
 import { syncFinanceAccountsWithSettings } from "@/features/finance/sync-accounts";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +40,7 @@ export async function GET() {
       const dateObj = new Date(t.transaction_date || t.created_at);
       const formattedDate = !isNaN(dateObj.getTime())
         ? dateObj.toLocaleDateString("id-ID", {
+            timeZone: "Asia/Jakarta",
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -112,6 +116,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+
     const body = await req.json();
 
     const validation = manualTransactionSchema.safeParse(body);
@@ -130,10 +137,6 @@ export async function POST(req: NextRequest) {
 
     const supabase = createAdminClient();
 
-    // Default admin user ID
-    const { data: adminUsers } = await supabase.auth.admin.listUsers();
-    const adminId = adminUsers?.users?.[0]?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-    const ipAddress = req.headers.get("x-forwarded-for") || "127.0.0.1";
 
     const { data: inserted, error: insErr } = await supabase
       .from("finance_transactions")
@@ -144,7 +147,7 @@ export async function POST(req: NextRequest) {
         category: category,
         description: description,
         reference_number: referenceNumber || null,
-        recorded_by: adminId,
+        recorded_by: staffId,
         transaction_date: new Date().toISOString(),
       })
       .select("*")
@@ -159,12 +162,12 @@ export async function POST(req: NextRequest) {
     }
 
     // Record audit log
-    await supabase.from("audit_logs").insert({
-      user_id: adminId,
+    await writeAudit(supabase, {
+      userId: staffId,
       action: "CREATE_TRANSACTION",
-      entity_type: "finance_transactions",
-      entity_id: inserted.id,
-      new_data: {
+      entityType: "finance_transactions",
+      entityId: inserted.id,
+      newData: {
         type,
         amount,
         category,
@@ -172,7 +175,6 @@ export async function POST(req: NextRequest) {
         account_id: accountId,
         reference_number: referenceNumber || null,
       },
-      ip_address: ipAddress,
     });
 
     return NextResponse.json({
@@ -191,6 +193,9 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+
     const body = await req.json();
     const { id, accountId, type, amount, category, description, referenceNumber } = body;
 
@@ -237,10 +242,11 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    // Default admin user ID
-    const { data: adminUsers } = await supabase.auth.admin.listUsers();
-    const adminId = adminUsers?.users?.[0]?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-    const ipAddress = req.headers.get("x-forwarded-for") || "127.0.0.1";
+
+    const violation = paymentLinkViolation(existing, validation.data);
+    if (violation) {
+      return NextResponse.json({ success: false, message: violation }, { status: 409 });
+    }
 
     const { data: updated, error: updateErr } = await supabase
       .from("finance_transactions")
@@ -265,12 +271,12 @@ export async function PUT(req: NextRequest) {
     }
 
     // Record audit log
-    await supabase.from("audit_logs").insert({
-      user_id: adminId,
+    await writeAudit(supabase, {
+      userId: staffId,
       action: "UPDATE_TRANSACTION",
-      entity_type: "finance_transactions",
-      entity_id: id,
-      old_data: {
+      entityType: "finance_transactions",
+      entityId: id,
+      oldData: {
         type: existing.type,
         amount: existing.amount,
         category: existing.category,
@@ -278,7 +284,7 @@ export async function PUT(req: NextRequest) {
         account_id: existing.account_id,
         reference_number: existing.reference_number,
       },
-      new_data: {
+      newData: {
         type: updated.type,
         amount: updated.amount,
         category: updated.category,
@@ -286,7 +292,6 @@ export async function PUT(req: NextRequest) {
         account_id: updated.account_id,
         reference_number: updated.reference_number,
       },
-      ip_address: ipAddress,
     });
 
     return NextResponse.json({
@@ -305,6 +310,9 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
 
@@ -331,40 +339,14 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    // Delete transaction
-    const { error: delErr } = await supabase
-      .from("finance_transactions")
-      .delete()
-      .eq("id", id);
+    await deleteLedgerRow(supabase, existing);
 
-    if (delErr) {
-      console.error("DELETE /api/admin/finance/transactions error:", delErr);
-      return NextResponse.json(
-        { success: false, message: "Gagal menghapus transaksi: " + delErr.message },
-        { status: 500 }
-      );
-    }
-
-    // If this transaction was tied to a payment, update payment status back to pending so data remains accurate
-    if (existing.payment_id) {
-      await supabase
-        .from("payments")
-        .update({ status: "pending", reviewed_by: null, reviewed_at: null })
-        .eq("id", existing.payment_id);
-    }
-
-    // Record audit log
-    const { data: adminUsers } = await supabase.auth.admin.listUsers();
-    const adminId = adminUsers?.users?.[0]?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-    const ipAddress = req.headers.get("x-forwarded-for") || "127.0.0.1";
-
-    await supabase.from("audit_logs").insert({
-      user_id: adminId,
+    await writeAudit(supabase, {
+      userId: staffId,
       action: "DELETE_TRANSACTION",
-      entity_type: "finance_transactions",
-      entity_id: id,
-      old_data: existing,
-      ip_address: ipAddress,
+      entityType: "finance_transactions",
+      entityId: id,
+      oldData: existing,
     });
 
     return NextResponse.json({

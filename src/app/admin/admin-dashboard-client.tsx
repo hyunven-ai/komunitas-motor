@@ -93,13 +93,14 @@ export function AdminDashboardClient() {
       const now = new Date();
       setCurrentTime(
         now.toLocaleDateString("id-ID", {
+          timeZone: "Asia/Jakarta",
           weekday: "long",
           day: "numeric",
           month: "short",
           year: "numeric",
         }) +
           " • " +
-          now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) +
+          now.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }) +
           " WIB"
       );
     };

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LoadError } from "@/components/ui/notice";
 import Link from "next/link";
 import {
   Globe,
@@ -61,6 +62,8 @@ export default function AdminSeoPage() {
   // GSC Ping status
   const [pingStatus, setPingStatus] = React.useState<string | null>(null);
 
+  const [loadFailed, setLoadFailed] = React.useState(false);
+
   // Load settings on mount
   React.useEffect(() => {
     async function load() {
@@ -68,7 +71,8 @@ export default function AdminSeoPage() {
       try {
         const res = await fetch("/api/admin/settings");
         const json = await res.json();
-        if (json.success && json.data) {
+        if (!json.success) throw new Error(json.message);
+        if (json.data) {
           setSettings(json.data);
           setCustomTitleId(json.data.siteName || DEFAULT_SYSTEM_SETTINGS.siteName);
           setCustomTitleEn(
@@ -82,6 +86,7 @@ export default function AdminSeoPage() {
         }
       } catch (err) {
         console.warn("Gagal memuat pengaturan:", err);
+        setLoadFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -178,6 +183,10 @@ export default function AdminSeoPage() {
     }, 1200);
   };
 
+  if (loadFailed) {
+    return <LoadError what="pengaturan" onRetry={() => window.location.reload()} />;
+  }
+
   return (
     <div className="space-y-8 max-w-6xl mx-auto pb-16">
       {/* Top Header */}
@@ -198,7 +207,7 @@ export default function AdminSeoPage() {
         <div className="flex items-center gap-3">
           <Button
             onClick={handleSaveSettings}
-            disabled={isSaving}
+            disabled={isSaving || isLoading || loadFailed}
             className="text-xs font-display font-bold uppercase tracking-wider bg-muted-gold hover:bg-muted-gold-hover text-charcoal shadow-lg flex items-center gap-2"
           >
             {isSaving ? (

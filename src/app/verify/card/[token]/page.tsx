@@ -23,9 +23,10 @@ export default async function VerifyCardPage({
   const adminSupabase = createAdminClient();
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(decodedToken);
 
-  let query = adminSupabase
-    .from("members")
-    .select(`
+  const findMember = (column: "id" | "qr_verification_token" | "member_number", value: string) =>
+    adminSupabase
+      .from("members")
+      .select(`
       id,
       user_id,
       member_number,
@@ -35,15 +36,15 @@ export default async function VerifyCardPage({
       motorcycle_year,
       joined_date,
       qr_verification_token
-    `);
+    `)
+      .eq(column, value)
+      .maybeSingle();
 
-  if (isUuid) {
-    query = query.or(`id.eq.${decodedToken},qr_verification_token.eq.${decodedToken}`);
-  } else {
-    query = query.or(`qr_verification_token.eq.${decodedToken},member_number.ilike.${decodedToken}`);
-  }
-
-  const { data: member } = await query.maybeSingle();
+  // QR codes carry the token (or member id); the form on /verify sends the member number
+  let { data: member } = await findMember("qr_verification_token", decodedToken);
+  if (!member && isUuid) ({ data: member } = await findMember("id", decodedToken));
+  if (!member && !isUuid)
+    ({ data: member } = await findMember("member_number", decodedToken.toUpperCase()));
 
   let fullName = "Anggota Brotherhood";
   let city = "-";
@@ -86,6 +87,7 @@ export default async function VerifyCardPage({
     if (!dateStr) return "-";
     try {
       return new Date(dateStr).toLocaleDateString("id-ID", {
+        timeZone: "Asia/Jakarta",
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -138,7 +140,7 @@ export default async function VerifyCardPage({
                 TIDAK TERDAFTAR
               </Badge>
               <CardTitle className="text-xl font-display font-black uppercase text-bone">
-                Token Tidak Valid
+                KTA Tidak Ditemukan
               </CardTitle>
             </div>
           )}
@@ -206,12 +208,15 @@ export default async function VerifyCardPage({
             </div>
           ) : (
             <p className="text-xs text-bone-muted text-center py-4 leading-relaxed">
-              Kode QR atau tautan verifikasi ini tidak cocok dengan data keanggotaan aktif yang sah di Brotherhood. Waspada terhadap potensi pemalsuan kartu atau keanggotaan.
+              Nomor anggota, kode QR, atau tautan ini tidak cocok dengan data keanggotaan aktif yang sah di Brotherhood. Waspada terhadap potensi pemalsuan kartu atau keanggotaan.
             </p>
           )}
         </CardContent>
 
         <CardFooter className="flex flex-col gap-2 pt-0 border-t border-white/5">
+          <Link href="/verify" className="w-full">
+            <Button className="w-full text-xs">Periksa Kartu Lain</Button>
+          </Link>
           <Link href="/" className="w-full">
             <Button variant="outline" className="w-full text-xs gap-2">
               <ArrowLeft className="h-4 w-4" />

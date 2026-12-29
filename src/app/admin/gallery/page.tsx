@@ -92,51 +92,9 @@ interface FileToUpload {
   errorMsg?: string;
 }
 
-const INITIAL_ALBUMS: AdminAlbum[] = [
-  {
-    id: "alb-01",
-    slug: "ekspedisi-dieng-plateau-2026",
-    title: "Ekspedisi Dieng Plateau: Kabut Negeri Atas Awan",
-    location: "Wonosobo - Banjarnegara",
-    date: "Oktober 2026",
-    photoCount: 64,
-    description:
-      "Dokumentasi barisan konvoi saat melintasi tanjakan ekstrem Sikatok dan penyerahan santunan pendidikan.",
-    coverImageUrl:
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80",
-    isPublic: true,
-  },
-  {
-    id: "alb-02",
-    slug: "jalur-kemenyan-karang-hawu",
-    title: "Jelajah Jalur Kemenyan & Pantai Karang Hawu",
-    location: "Pelabuhan Ratu, Sukabumi",
-    date: "Agustus 2026",
-    photoCount: 48,
-    description:
-      "Pesona aspal pesisir laut selatan dan keakraban api unggun kopdar wajib malam kemerdekaan.",
-    coverImageUrl:
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=800&q=80",
-    isPublic: true,
-  },
-  {
-    id: "alb-03",
-    slug: "touring-lintas-flores-kelimutu",
-    title: "Touring Lintas Flores & Kelimutu Tri-Color",
-    location: "Labuan Bajo - Ende, NTT",
-    date: "Mei 2026",
-    photoCount: 112,
-    description:
-      "Ekspedisi jarak jauh lintas pulau rider Brotherhood mengarungi medan perbukitan eksotis Nusa Tenggara Timur.",
-    coverImageUrl:
-      "https://images.unsplash.com/photo-1558980664-769d59546b3d?auto=format&fit=crop&w=800&q=80",
-    isPublic: true,
-  },
-];
-
 export default function AdminGalleryPage() {
   const [activeTab, setActiveTab] = React.useState<"albums" | "media">("albums");
-  const [albums, setAlbums] = React.useState<AdminAlbum[]>(INITIAL_ALBUMS);
+  const [albums, setAlbums] = React.useState<AdminAlbum[]>([]);
   const [isLoadingAlbums, setIsLoadingAlbums] = React.useState<boolean>(true);
   const [mediaList, setMediaList] = React.useState<UploadedMediaItem[]>([]);
   const [isLoadingMedia, setIsLoadingMedia] = React.useState<boolean>(true);
@@ -200,9 +158,12 @@ export default function AdminGalleryPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setMediaList(json.data);
+      } else {
+        setNotification(json.message || "Gagal memuat daftar foto.");
       }
     } catch (err) {
       console.error("Gagal memuat daftar media Cloudflare R2:", err);
+      setNotification("Gagal memuat daftar foto. Periksa koneksi lalu muat ulang.");
     } finally {
       setIsLoadingMedia(false);
     }
@@ -216,9 +177,12 @@ export default function AdminGalleryPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setAlbums(json.data);
+      } else {
+        setNotification(json.message || "Gagal memuat album.");
       }
     } catch (err) {
       console.error("Gagal memuat album galeri dari server:", err);
+      setNotification("Gagal memuat album. Periksa koneksi lalu muat ulang.");
     } finally {
       setIsLoadingAlbums(false);
     }
@@ -249,7 +213,6 @@ export default function AdminGalleryPage() {
       coverImageUrl:
         "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80",
       isPublic: true,
-      photoCount: 1,
     },
   });
 
@@ -588,6 +551,7 @@ export default function AdminGalleryPage() {
       }
     }
 
+    let linkError = "";
     if (successfulItems.length > 0) {
       // Refresh media list directly from Cloudflare R2
       await fetchMedia();
@@ -595,33 +559,46 @@ export default function AdminGalleryPage() {
       // If target album was chosen, link photos permanently to database album
       if (targetAlbum) {
         try {
-          await fetch("/api/admin/albums", {
+          const res = await fetch("/api/admin/albums", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               albumSlug: targetAlbum,
               action: "add_photos",
               photoUrls: successfulItems.map((it) => it.url),
+              captions: Object.fromEntries(successfulItems.map((it) => [it.url, it.caption])),
             }),
           });
+          const linked = await res.json();
+          if (!linked.success) linkError = linked.message || "Gagal menautkan foto ke album.";
         } catch (albumErr) {
           console.error("Gagal menautkan foto ke album:", albumErr);
+          linkError = "Gagal menautkan foto ke album.";
         }
         // Refresh albums from database
         await fetchAlbums();
       }
 
+      const failedCount = filesQueue.length - successfulItems.length;
       setNotification(
-        `Sukses mengunggah ${successfulItems.length} foto ke Cloudflare R2 Storage!`
+        linkError
+          ? `Foto terunggah, tetapi belum masuk album: ${linkError}`
+          : failedCount > 0
+            ? `${successfulItems.length} foto terunggah, ${failedCount} gagal. Lihat daftar unggahan.`
+            : `Sukses mengunggah ${successfulItems.length} foto ke Cloudflare R2 Storage!`
       );
       setTimeout(() => setNotification(null), 5000);
 
-      // Clean up after 1.5 seconds if all succeeded
-      setTimeout(() => {
-        handleClearQueue();
-        setGlobalCaption("");
-        setShowUploadModal(false);
-      }, 1200);
+      if (failedCount > 0) {
+        // Keep only the failed files, so sending again does not upload the others twice
+        setFilesQueue((prev) => prev.filter((it) => it.status !== "success"));
+      } else {
+        setTimeout(() => {
+          handleClearQueue();
+          setGlobalCaption("");
+          setShowUploadModal(false);
+        }, 1200);
+      }
     }
 
     setIsUploading(false);
@@ -1993,19 +1970,7 @@ export default function AdminGalleryPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="photoCount" className="text-xs">
-                    Jumlah Foto *
-                  </Label>
-                  <Input
-                    id="photoCount"
-                    type="number"
-                    {...register("photoCount", { valueAsNumber: true })}
-                    className="text-xs font-mono"
-                  />
-                </div>
-
+              <div>
                 <div className="space-y-1.5">
                   <Label htmlFor="isPublic" className="text-xs">
                     Visibilitas Album *

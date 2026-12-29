@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { writeAudit } from "@/lib/audit";
+import { deleteLedgerRow, paymentLinkViolation } from "@/features/finance/ledger";
 import { syncFinanceAccountsWithSettings } from "@/features/finance/sync-accounts";
 
 export const dynamic = "force-dynamic";
@@ -27,19 +30,22 @@ export async function GET() {
     }
 
     // 3. Fetch event registrations
-    const { data: registrations } = await supabase
+    const { data: registrations, error: regErr } = await supabase
       .from("event_registrations")
       .select("id, event_id, status");
 
     // 4. Fetch invoices & transactions for events
-    const { data: invoices } = await supabase
+    const { data: invoices, error: invErr } = await supabase
       .from("event_invoices")
       .select("id, event_id, amount, status");
 
-    const { data: transactions } = await supabase
+    const { data: transactions, error: txErr } = await supabase
       .from("finance_transactions")
-      .select("id, event_id, account_id, type, amount, category, description, reference_number, transaction_date")
+      .select("id, event_id, payment_id, account_id, type, amount, category, description, reference_number, transaction_date")
       .order("transaction_date", { ascending: false });
+
+    const loadErr = regErr || invErr || txErr;
+    if (loadErr) throw new Error("Gagal memuat laporan event: " + loadErr.message);
 
     const reports = (events || []).map((evt) => {
       // Registrations for event
@@ -62,8 +68,8 @@ export async function GET() {
       const incomeTxs = eventTxs.filter((tx) => tx.type === "income");
       const expenseTxs = eventTxs.filter((tx) => tx.type === "expense");
 
-      // Additional income (sponsorship / donasi)
-      const additionalIncomeTxs = incomeTxs.filter((tx) => tx.category !== "Event Registration");
+      // Additional income (sponsorship / donasi). Registration fees are counted from paid invoices.
+      const additionalIncomeTxs = incomeTxs.filter((tx) => !tx.payment_id);
       const sponsorshipIncome = additionalIncomeTxs.reduce(
         (sum, tx) => sum + (Number(tx.amount) || 0),
         0
@@ -104,8 +110,8 @@ export async function GET() {
       const start = new Date(evt.start_time);
       const end = new Date(evt.end_time);
       const formattedDate = !isNaN(start.getTime())
-        ? `${start.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}` +
-          (!isNaN(end.getTime()) ? ` - ${end.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}` : "")
+        ? `${start.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" })}` +
+          (!isNaN(end.getTime()) ? ` - ${end.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" })}` : "")
         : "Tanggal Belum Ditentukan";
 
       return {
@@ -143,6 +149,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+
     const body = await req.json();
     const { eventId, accountId, type, amount, category, description, referenceNumber } = body;
 
@@ -163,10 +172,6 @@ export async function POST(req: NextRequest) {
 
     const supabase = createAdminClient();
 
-    // Default admin user ID
-    const { data: adminUsers } = await supabase.auth.admin.listUsers();
-    const adminId = adminUsers?.users?.[0]?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-    const ipAddress = req.headers.get("x-forwarded-for") || "127.0.0.1";
 
     const { data: inserted, error: insErr } = await supabase
       .from("finance_transactions")
@@ -178,7 +183,7 @@ export async function POST(req: NextRequest) {
         category: category.trim(),
         description: description.trim(),
         reference_number: referenceNumber ? referenceNumber.trim() : null,
-        recorded_by: adminId,
+        recorded_by: staffId,
         transaction_date: new Date().toISOString(),
       })
       .select("*")
@@ -193,12 +198,12 @@ export async function POST(req: NextRequest) {
     }
 
     // Record audit log
-    await supabase.from("audit_logs").insert({
-      user_id: adminId,
+    await writeAudit(supabase, {
+      userId: staffId,
       action: type === "income" ? "CREATE_EVENT_INCOME" : "CREATE_EVENT_EXPENSE",
-      entity_type: "finance_transactions",
-      entity_id: inserted.id,
-      new_data: {
+      entityType: "finance_transactions",
+      entityId: inserted.id,
+      newData: {
         event_id: eventId,
         account_id: accountId,
         type: type === "income" ? "income" : "expense",
@@ -207,7 +212,6 @@ export async function POST(req: NextRequest) {
         description: description.trim(),
         reference_number: referenceNumber || null,
       },
-      ip_address: ipAddress,
     });
 
     return NextResponse.json({
@@ -226,6 +230,9 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+
     const body = await req.json();
     const { id, accountId, type, amount, category, description, referenceNumber } = body;
 
@@ -260,6 +267,14 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const violation = paymentLinkViolation(existing, {
+      type: type === "income" ? "income" : "expense",
+      amount: numAmount,
+    });
+    if (violation) {
+      return NextResponse.json({ success: false, message: violation }, { status: 409 });
+    }
+
     // Update
     const { data: updated, error: updErr } = await supabase
       .from("finance_transactions")
@@ -283,19 +298,14 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    // Audit log
-    const { data: adminUsers } = await supabase.auth.admin.listUsers();
-    const adminId = adminUsers?.users?.[0]?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-    const ipAddress = req.headers.get("x-forwarded-for") || "127.0.0.1";
 
-    await supabase.from("audit_logs").insert({
-      user_id: adminId,
+    await writeAudit(supabase, {
+      userId: staffId,
       action: "UPDATE_EVENT_EXPENSE",
-      entity_type: "finance_transactions",
-      entity_id: id,
-      old_data: existing,
-      new_data: updated,
-      ip_address: ipAddress,
+      entityType: "finance_transactions",
+      entityId: id,
+      oldData: existing,
+      newData: updated,
     });
 
     return NextResponse.json({
@@ -314,6 +324,9 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const staffId = await currentStaffId();
+    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
 
@@ -340,32 +353,14 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    // Delete
-    const { error: delErr } = await supabase
-      .from("finance_transactions")
-      .delete()
-      .eq("id", id);
+    await deleteLedgerRow(supabase, existing);
 
-    if (delErr) {
-      console.error("DELETE /api/admin/finance/reports error:", delErr);
-      return NextResponse.json(
-        { success: false, message: "Gagal menghapus pengeluaran: " + delErr.message },
-        { status: 500 }
-      );
-    }
-
-    // Audit log
-    const { data: adminUsers } = await supabase.auth.admin.listUsers();
-    const adminId = adminUsers?.users?.[0]?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-    const ipAddress = req.headers.get("x-forwarded-for") || "127.0.0.1";
-
-    await supabase.from("audit_logs").insert({
-      user_id: adminId,
+    await writeAudit(supabase, {
+      userId: staffId,
       action: "DELETE_EVENT_EXPENSE",
-      entity_type: "finance_transactions",
-      entity_id: id,
-      old_data: existing,
-      ip_address: ipAddress,
+      entityType: "finance_transactions",
+      entityId: id,
+      oldData: existing,
     });
 
     return NextResponse.json({

@@ -8,6 +8,8 @@ import { MessageItem } from "./MessageItem";
 export function MessageList({
   room,
   messages,
+  loading,
+  loadFailed,
   currentUser,
   onReply,
   onReact,
@@ -18,6 +20,8 @@ export function MessageList({
 }: {
   room: ChatRoom;
   messages: ChatMessage[];
+  loading?: boolean;
+  loadFailed?: boolean;
   currentUser?: ChatSenderProfile | null;
   onReply: (message: ChatMessage) => void;
   onReact: (messageId: string, emoji: string) => void;
@@ -38,24 +42,23 @@ export function MessageList({
     }
   };
 
-  React.useEffect(() => {
-    scrollToBottom(false);
-  }, [room.id]);
+  const atBottomRef = React.useRef(true);
 
   React.useEffect(() => {
-    // If near bottom, auto scroll
-    if (containerRef.current) {
-      const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
-      const isNearBottom = scrollHeight - scrollTop - clientHeight < 150;
-      if (isNearBottom) {
-        scrollToBottom(true);
-      }
-    }
-  }, [messages.length]);
+    atBottomRef.current = true;
+  }, [room.id]);
+
+  // Follow new messages unless the reader scrolled up. Own messages always scroll into view.
+  const lastMessage = messages[messages.length - 1];
+  const lastIsOwn = !!currentUser && lastMessage?.sender_id === currentUser.id;
+  React.useEffect(() => {
+    if (atBottomRef.current || lastIsOwn) scrollToBottom(false);
+  }, [room.id, messages.length, lastIsOwn]);
 
   const handleScroll = () => {
     if (containerRef.current) {
       const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
+      atBottomRef.current = scrollHeight - scrollTop - clientHeight < 150;
       setShowScrollBottom(scrollHeight - scrollTop - clientHeight > 250);
     }
   };
@@ -89,7 +92,13 @@ export function MessageList({
       {/* Messages */}
       {messages.length === 0 ? (
         <div className="py-12 text-center text-xs text-bone-muted/60">
-          Belum ada percakapan. Jadilah yang pertama mengirim pesan!
+          {loading
+            ? "Memuat percakapan..."
+            : !currentUser
+              ? "Silakan login untuk membaca percakapan."
+              : loadFailed
+                ? "Percakapan belum bisa ditampilkan."
+                : "Belum ada percakapan. Jadilah yang pertama mengirim pesan!"}
         </div>
       ) : (
         <div className="space-y-1">
@@ -113,7 +122,7 @@ export function MessageList({
       {showScrollBottom && (
         <button
           onClick={() => scrollToBottom(true)}
-          className="fixed bottom-24 right-72 z-20 p-2.5 rounded-full bg-crimson hover:bg-crimson-hover text-white shadow-xl transition-transform hover:scale-110 active:scale-95"
+          className="fixed bottom-36 right-6 lg:right-72 z-20 p-2.5 rounded-full bg-crimson hover:bg-crimson-hover text-white shadow-xl transition-transform hover:scale-110 active:scale-95"
           title="Scroll ke pesan terbaru"
         >
           <ArrowDown className="w-4 h-4" />

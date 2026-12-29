@@ -114,6 +114,7 @@ export function SessionExpiredModal({
           const d = new Date(draft.savedAt);
           setSavedTime(
             d.toLocaleTimeString("id-ID", {
+              timeZone: "Asia/Jakarta",
               hour: "2-digit",
               minute: "2-digit",
               second: "2-digit",
@@ -127,6 +128,7 @@ export function SessionExpiredModal({
           const d = new Date(existing.savedAt);
           setSavedTime(
             d.toLocaleTimeString("id-ID", {
+              timeZone: "Asia/Jakarta",
               hour: "2-digit",
               minute: "2-digit",
               second: "2-digit",
@@ -135,6 +137,7 @@ export function SessionExpiredModal({
         } else {
           setSavedTime(
             new Date().toLocaleTimeString("id-ID", {
+              timeZone: "Asia/Jakarta",
               hour: "2-digit",
               minute: "2-digit",
               second: "2-digit",

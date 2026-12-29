@@ -144,6 +144,8 @@ export default function JoinPage() {
     return [
       `*PERMOHONAN PENDAFTARAN ANGGOTA BARU*`,
       `*BORNEO BROTHERHOOD COMMUNITY*`,
+      ``,
+      whatsAppGreeting,
       `━━━━━━━━━━━━━━━━━━━━━━━━`,
       `*Status:* ⏳ Menunggu Persetujuan (Pending Approval)`,
       `*No. Registrasi:* \`${refId}\``,
@@ -357,7 +359,7 @@ export default function JoinPage() {
               </span>
             </div>
             <span className="text-xs text-bone-muted/70">
-              Pukul: {new Date(lastSaved.savedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
+              Pukul: {new Date(lastSaved.savedAt).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })}
             </span>
           </div>
         )}

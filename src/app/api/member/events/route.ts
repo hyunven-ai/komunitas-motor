@@ -83,7 +83,15 @@ export async function GET(req: NextRequest) {
 
     const now = new Date();
 
-    const formattedEvents = (events || []).map((ev) => {
+    // Drafts stay hidden; a cancelled event only matters to members who had registered
+    const visibleEvents = (events || []).filter(
+      (ev) =>
+        ev.status === "published" ||
+        ev.status === "completed" ||
+        (ev.status === "cancelled" && memberRegs[ev.id] && memberRegs[ev.id].status !== "cancelled")
+    );
+
+    const formattedEvents = visibleEvents.map((ev) => {
       const evRegs = (allRegs || []).filter(
         (r) => r.event_id === ev.id && ["registered", "confirmed", "attended"].includes(r.status)
       );
@@ -94,13 +102,15 @@ export async function GET(req: NextRequest) {
 
       const hasDeadline = !ev.description?.includes("<!--NO_REGISTRATION_DEADLINE:true-->");
       const deadline = hasDeadline && ev.registration_deadline ? new Date(ev.registration_deadline) : null;
-      const isPastDeadline = isEventPast(ev, now) || (deadline ? now > deadline : false);
+      const isPastDeadline =
+        ev.status !== "published" || isEventPast(ev, now) || (deadline ? now > deadline : false);
       const isFull = ev.capacity ? registeredCount >= ev.capacity : false;
 
       return {
         id: ev.id,
         title: ev.title,
         slug: ev.slug,
+        status: ev.status,
         description: ev.description,
         coverImageUrl: ev.cover_image_url,
         locationName: ev.location_name,
@@ -169,6 +179,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (member.status === "inactive" || member.status === "suspended") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Status keanggotaan Anda sedang tidak aktif. Hubungi pengurus untuk mendaftar event.",
+        },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const { eventId, notes } = body;
 
@@ -201,6 +221,13 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date();
+    if (isEventPast(event, now)) {
+      return NextResponse.json(
+        { success: false, message: "Kegiatan ini sudah terlaksana." },
+        { status: 400 }
+      );
+    }
+
     const hasDeadline = !event.description?.includes("<!--NO_REGISTRATION_DEADLINE:true-->");
     if (hasDeadline && event.registration_deadline && now > new Date(event.registration_deadline)) {
       return NextResponse.json(
@@ -238,52 +265,94 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Insert registration
-    const { data: newReg, error: regErr } = await adminSupabase
-      .from("event_registrations")
-      .insert({
-        event_id: eventId,
-        member_id: member.id,
-        status: event.fee > 0 ? "registered" : "confirmed",
-        notes: notes || "Pendaftaran mandiri via Portal Member",
-      })
-      .select()
-      .single();
+    // 5. Save the registration. A cancelled one is reopened: each member has one row per event.
+    const registration = {
+      status: event.fee > 0 ? "registered" : "confirmed",
+      notes: notes || "Pendaftaran mandiri via Portal Member",
+      registered_at: now.toISOString(),
+    };
+    const { data: newReg, error: regErr } = await (existingReg
+      ? adminSupabase
+          .from("event_registrations")
+          .update(registration)
+          .eq("id", existingReg.id)
+          .select()
+          .single()
+      : adminSupabase
+          .from("event_registrations")
+          .insert({ ...registration, event_id: eventId, member_id: member.id })
+          .select()
+          .single());
 
     if (regErr || !newReg) {
+      console.error("POST /api/member/events registration error:", regErr);
       return NextResponse.json(
-        { success: false, message: "Gagal menyimpan pendaftaran: " + (regErr?.message || "") },
+        { success: false, message: "Pendaftaran belum tersimpan. Silakan coba lagi." },
         { status: 500 }
       );
     }
 
-    // 6. If event has fee, create invoice
+    // 6. If event has fee, make sure there is an open invoice
     let invoiceData = null;
     if (event.fee > 0) {
-      const invNum = `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${newReg.id.slice(0, 6).toUpperCase()}`;
-      const { data: newInv, error: invErr } = await adminSupabase
+      const { data: oldInvoices } = await adminSupabase
         .from("event_invoices")
-        .insert({
-          invoice_number: invNum,
-          event_id: eventId,
-          member_id: member.id,
-          amount: event.fee,
-          status: "unpaid",
-          due_date: event.registration_deadline || new Date(Date.now() + 7 * 86400000).toISOString(),
-        })
-        .select()
-        .single();
+        .select("*")
+        .eq("event_id", eventId)
+        .eq("member_id", member.id)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      const oldInvoice = oldInvoices?.[0];
 
-      if (!invErr && newInv) {
-        invoiceData = newInv;
+      const dueDate =
+        hasDeadline && event.registration_deadline
+          ? event.registration_deadline
+          : new Date(Date.now() + 7 * 86400000).toISOString();
+      const invNum = `INV-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${newReg.id.slice(0, 6).toUpperCase()}`;
+
+      const { data: invoice, error: invErr } =
+        oldInvoice && oldInvoice.status !== "cancelled"
+          ? { data: oldInvoice, error: null }
+          : oldInvoice
+            ? await adminSupabase
+                .from("event_invoices")
+                .update({ status: "unpaid", amount: event.fee, due_date: dueDate })
+                .eq("id", oldInvoice.id)
+                .select()
+                .single()
+            : await adminSupabase
+                .from("event_invoices")
+                .insert({
+                  invoice_number: invNum,
+                  event_id: eventId,
+                  member_id: member.id,
+                  amount: event.fee,
+                  status: "unpaid",
+                  due_date: dueDate,
+                })
+                .select()
+                .single();
+
+      if (invErr || !invoice) {
+        // Without an invoice the member could never pay, so give the slot back
+        console.error("POST /api/member/events invoice error:", invErr);
+        await adminSupabase
+          .from("event_registrations")
+          .update({ status: "cancelled" })
+          .eq("id", newReg.id);
+        return NextResponse.json(
+          { success: false, message: "Tagihan belum bisa dibuat, jadi pendaftaran dibatalkan. Silakan coba lagi." },
+          { status: 500 }
+        );
       }
+      invoiceData = invoice;
     }
 
     return NextResponse.json({
       success: true,
       message:
         event.fee > 0
-          ? `Pendaftaran berhasil! Silakan lakukan pembayaran tagihan event sebesar ${new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(event.fee)}.`
+          ? `Pendaftaran berhasil! Silakan lakukan pembayaran tagihan event sebesar ${new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(event.fee)}.`
           : "Pendaftaran berhasil! Anda resmi terdaftar dalam event ini.",
       data: {
         registrationId: newReg.id,

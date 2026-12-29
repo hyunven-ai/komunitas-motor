@@ -12,7 +12,7 @@ export const metadata = {
 export default async function PublicGalleryPage() {
   // Fetch real albums directly from Supabase & Cloudflare R2 on the server
   // This guarantees ZERO flash of default/mock data on the frontend
-  const albums = await fetchGalleryAlbumsList();
+  const albums = await fetchGalleryAlbumsList({ publicOnly: true });
 
   return <GalleryClient initialAlbums={albums} />;
 }

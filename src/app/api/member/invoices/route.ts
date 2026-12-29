@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSystemSettings } from "@/features/settings/queries";
+import { paymentSubmissionSchema } from "@/features/finance/schemas";
 
 export const dynamic = "force-dynamic";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function resolveUser(req: NextRequest) {
   const supabase = await createServerSupabase();
@@ -84,14 +87,15 @@ export async function GET(req: NextRequest) {
         due_date,
         created_at,
         event:events(id, title, location_name, start_time),
-        payments(id, amount, bank_name, account_name, proof_url, status, submitted_at, reviewed_at)
+        payments(id, amount, bank_name, account_name, proof_url, status, submitted_at, reviewed_at, rejection_reason)
       `)
       .order("created_at", { ascending: false });
 
+    query = query.eq("member_id", member.id);
     if (invoiceQueryId) {
-      query = query.eq("id", invoiceQueryId);
-    } else {
-      query = query.eq("member_id", member.id);
+      query = UUID.test(invoiceQueryId)
+        ? query.eq("id", invoiceQueryId)
+        : query.eq("invoice_number", invoiceQueryId);
     }
 
     const { data: invoices, error: invErr } = await query;
@@ -103,6 +107,9 @@ export async function GET(req: NextRequest) {
         { status: 500 }
       );
     }
+
+    const newestFirst = (a: any, b: any) =>
+      new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime();
 
     const formattedInvoices = (invoices || []).map((inv: any) => ({
       id: inv.id,
@@ -116,7 +123,7 @@ export async function GET(req: NextRequest) {
       dueDate: inv.due_date ? inv.due_date.slice(0, 10) : "-",
       createdAt: inv.created_at,
       payments: inv.payments || [],
-      latestPayment: inv.payments && inv.payments.length > 0 ? inv.payments[inv.payments.length - 1] : null,
+      latestPayment: [...(inv.payments || [])].sort(newestFirst)[0] ?? null,
     }));
 
     return NextResponse.json({
@@ -165,12 +172,42 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { invoiceId, bankName, accountName, amount, proofUrl, notes } = body;
-
-    if (!invoiceId || !proofUrl || !bankName || !accountName) {
+    const parsed = paymentSubmissionSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, message: "Data bukti pembayaran belum lengkap." },
+        { success: false, message: parsed.error.issues[0]?.message || "Data bukti pembayaran belum lengkap." },
         { status: 400 }
+      );
+    }
+    const { invoiceId, bankName, accountName, amount, proofUrl } = parsed.data;
+
+    const { data: invoice } = UUID.test(invoiceId)
+      ? await adminSupabase
+          .from("event_invoices")
+          .select("id, status")
+          .eq("id", invoiceId)
+          .eq("member_id", member.id)
+          .maybeSingle()
+      : { data: null };
+
+    if (!invoice) {
+      return NextResponse.json(
+        { success: false, message: "Tagihan tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+    if (invoice.status !== "unpaid" && invoice.status !== "rejected") {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            invoice.status === "paid"
+              ? "Tagihan ini sudah lunas."
+              : invoice.status === "submitted"
+                ? "Bukti pembayaran untuk tagihan ini sedang diperiksa Bendahara."
+                : "Tagihan ini sudah dibatalkan.",
+        },
+        { status: 409 }
       );
     }
 
@@ -180,7 +217,7 @@ export async function POST(req: NextRequest) {
       .insert({
         invoice_id: invoiceId,
         member_id: member.id,
-        amount: Number(amount),
+        amount,
         bank_name: bankName,
         account_name: accountName,
         proof_url: proofUrl,
@@ -197,10 +234,19 @@ export async function POST(req: NextRequest) {
     }
 
     // Update invoice status to 'submitted'
-    await adminSupabase
+    const { error: statusError } = await adminSupabase
       .from("event_invoices")
       .update({ status: "submitted", updated_at: new Date().toISOString() })
       .eq("id", invoiceId);
+
+    if (statusError) {
+      console.error("POST /api/member/invoices status error:", statusError);
+      await adminSupabase.from("payments").delete().eq("id", payRecord.id);
+      return NextResponse.json(
+        { success: false, message: "Bukti pembayaran belum tersimpan. Silakan coba lagi." },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,

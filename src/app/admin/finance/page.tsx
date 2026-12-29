@@ -285,7 +285,7 @@ export default function AdminFinancePage() {
           className={`flex items-center justify-between p-4 rounded-lg border text-xs shadow-lg animate-in fade-in duration-200 ${
             notification.type === "success"
               ? "bg-emerald-950/80 border-emerald-500/40 text-emerald-200"
-              : "bg-red-950/80 border-red-500/40 text-red-200"
+              : "fixed inset-x-4 top-4 z-[60] mx-auto max-w-xl bg-red-950/95 border-red-500/40 text-red-200"
           }`}
         >
           <div className="flex items-center gap-2">

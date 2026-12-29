@@ -1,6 +1,7 @@
 "use server";
 
-import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { currentStaffId, isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { eventFormSchema, type EventFormInput, checkinTokenSchema, type CheckinTokenInput } from "./schemas";
 
@@ -16,6 +17,37 @@ export interface CheckinResultData {
   memberNumber: string;
   checkedInAt: string;
   method: "qr_scan" | "manual";
+}
+
+const EVENT_MISSING = "Event tidak ditemukan. Muat ulang halaman.";
+
+/** Times typed in a form carry no zone and mean WIB; the database stores an absolute time */
+function toInstant(value: string): string {
+  const zoned = /(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}+07:00`;
+  return new Date(zoned).toISOString();
+}
+
+/** Message for an impossible schedule, or null when it is fine */
+function checkSchedule(data: Partial<EventFormInput>): string | null {
+  const times = [data.startTime, data.endTime, data.registrationDeadline].filter((t) => !!t) as string[];
+  if (times.some((t) => Number.isNaN(Date.parse(t)))) return "Format tanggal event tidak dikenali.";
+  if (data.startTime && data.endTime && toInstant(data.startTime) >= toInstant(data.endTime)) {
+    return "Waktu selesai event harus setelah waktu mulai.";
+  }
+  if (
+    data.hasRegistrationDeadline !== false &&
+    data.registrationDeadline &&
+    data.endTime &&
+    toInstant(data.registrationDeadline) > toInstant(data.endTime)
+  ) {
+    return "Batas pendaftaran tidak boleh melewati waktu selesai event.";
+  }
+  return null;
+}
+
+/** Readable message for a failed save */
+function saveError(error: { code?: string; message: string }): string {
+  return error.code === "23505" ? "Slug URL ini sudah dipakai event lain. Ganti slug lalu simpan lagi." : error.message;
 }
 
 /**
@@ -77,8 +109,7 @@ export async function registerForEventAction(
  * Server-side QR Token verification and atomic check-in
  */
 export async function verifyAndCheckinAction(
-  input: CheckinTokenInput,
-  scannedById?: string
+  input: CheckinTokenInput
 ): Promise<ActionResult<CheckinResultData>> {
   if (!(await isStaff())) return STAFF_ONLY;
 
@@ -118,16 +149,15 @@ export async function verifyAndCheckinAction(
       data: {
         memberName: "Bambang Wijaya",
         memberNumber: "BMC-2026-0012",
-        checkedInAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+        checkedInAt: new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }),
         method: "qr_scan",
       },
     };
   }
 
   try {
-    const supabase = await createClient();
-    const { data: userAuth } = await supabase.auth.getUser();
-    const staffId = scannedById || userAuth?.user?.id;
+    const supabase = createAdminClient();
+    const staffId = await currentStaffId();
 
     if (!staffId) {
       return {
@@ -157,7 +187,7 @@ export async function verifyAndCheckinAction(
       data: {
         memberName: data.member_name,
         memberNumber: data.member_number,
-        checkedInAt: new Date(data.checked_in_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+        checkedInAt: new Date(data.checked_in_at).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }),
         method: "qr_scan",
       },
     };
@@ -188,17 +218,17 @@ export async function manualCheckinAction(
       data: {
         memberName: "Peserta Terdaftar",
         memberNumber: "BMC-2026-MANUAL",
-        checkedInAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+        checkedInAt: new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }),
         method: "manual",
       },
     };
   }
 
   try {
-    const supabase = await createClient();
-    const { data: userAuth } = await supabase.auth.getUser();
+    const supabase = createAdminClient();
+    const staffId = await currentStaffId();
 
-    if (!userAuth?.user) {
+    if (!staffId) {
       return { success: false, message: "Akses ditolak: Panitia belum login." };
     }
 
@@ -218,7 +248,7 @@ export async function manualCheckinAction(
     const { error: insertErr } = await supabase.from("attendance_records").insert({
       event_id: eventId,
       member_id: memberId,
-      scanned_by: userAuth.user.id,
+      scanned_by: staffId,
       method: "manual",
       notes: notes || "Manual check-in oleh Road Captain",
     });
@@ -240,7 +270,7 @@ export async function manualCheckinAction(
       data: {
         memberName: "Anggota Terverifikasi",
         memberNumber: "BMC-CONFIRMED",
-        checkedInAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+        checkedInAt: new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }),
         method: "manual",
       },
     };
@@ -262,7 +292,7 @@ export async function createEventAction(
   if (!validation.success) {
     return {
       success: false,
-      message: "Data event tidak valid.",
+      message: `Data event belum benar: ${validation.error.issues[0].message}`,
       errors: validation.error.flatten().fieldErrors,
     };
   }
@@ -283,23 +313,12 @@ export async function createEventAction(
   }
 
   try {
-    let supabase;
-    let userId: string | null = null;
+    const supabase = createAdminClient();
+    const userId = await currentStaffId();
+    if (!userId) return STAFF_ONLY;
 
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-      const { data: usersData } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1 });
-      userId = usersData?.users?.[0]?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-    } else {
-      supabase = await createClient();
-      const { data: userAuth } = await supabase.auth.getUser();
-      userId = userAuth?.user?.id || null;
-    }
-
-    if (!userId) {
-      return { success: false, message: "Sesi tidak valid. Harap login kembali." };
-    }
+    const scheduleError = checkSchedule(validation.data);
+    if (scheduleError) return { success: false, message: scheduleError };
 
     const category = validation.data.category || "Touring Akbar";
     const hasDeadline = validation.data.hasRegistrationDeadline !== false;
@@ -337,9 +356,9 @@ export async function createEventAction(
       location_name: validation.data.locationName,
       location_address: validation.data.locationAddress || null,
       map_link: validation.data.mapLink || null,
-      start_time: validation.data.startTime,
-      end_time: validation.data.endTime,
-      registration_deadline: finalDeadline,
+      start_time: toInstant(validation.data.startTime),
+      end_time: toInstant(validation.data.endTime),
+      registration_deadline: toInstant(finalDeadline),
       capacity: validation.data.capacity,
       fee: validation.data.fee,
       status: validation.data.status,
@@ -353,7 +372,7 @@ export async function createEventAction(
       .single();
 
     if (error) {
-      return { success: false, message: error.message };
+      return { success: false, message: saveError(error) };
     }
 
     return {
@@ -375,18 +394,24 @@ export async function createEventAction(
  */
 export async function updateEventAction(
   eventId: string,
-  data: Partial<EventFormInput>
+  input: Partial<EventFormInput>
 ): Promise<ActionResult<{ eventId: string }>> {
   if (!(await isStaff())) return STAFF_ONLY;
 
+  const validation = eventFormSchema.partial().safeParse(input);
+  if (!validation.success) {
+    return {
+      success: false,
+      message: `Data event belum benar: ${validation.error.issues[0].message}`,
+      errors: validation.error.flatten().fieldErrors,
+    };
+  }
+  const data = validation.data;
+  const scheduleError = checkSchedule(data);
+  if (scheduleError) return { success: false, message: scheduleError };
+
   try {
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      supabase = await createClient();
-    }
+    const supabase = createAdminClient();
 
     const updatePayload: Record<string, unknown> = {};
 
@@ -396,12 +421,12 @@ export async function updateEventAction(
     if (data.locationName !== undefined) updatePayload.location_name = data.locationName;
     if (data.locationAddress !== undefined) updatePayload.location_address = data.locationAddress || null;
     if (data.mapLink !== undefined) updatePayload.map_link = data.mapLink || null;
-    if (data.startTime !== undefined) updatePayload.start_time = data.startTime;
-    if (data.endTime !== undefined) updatePayload.end_time = data.endTime;
+    if (data.startTime !== undefined) updatePayload.start_time = toInstant(data.startTime);
+    if (data.endTime !== undefined) updatePayload.end_time = toInstant(data.endTime);
     if (data.hasRegistrationDeadline === false) {
-      updatePayload.registration_deadline = data.endTime || data.startTime || new Date().toISOString();
+      if (data.endTime) updatePayload.registration_deadline = toInstant(data.endTime);
     } else if (data.registrationDeadline) {
-      updatePayload.registration_deadline = data.registrationDeadline;
+      updatePayload.registration_deadline = toInstant(data.registrationDeadline);
     }
     if (data.capacity !== undefined) updatePayload.capacity = data.capacity;
     if (data.fee !== undefined) updatePayload.fee = data.fee;
@@ -416,15 +441,17 @@ export async function updateEventAction(
       data.hasRegistrationDeadline !== undefined
     ) {
       // Fetch existing row to preserve other metadata if partially updated
-      const { data: existingRow } = await supabase
+      const { data: existingRow, error: readError } = await supabase
         .from("events")
         .select("description, end_time")
         .eq("id", eventId)
         .maybeSingle();
+      if (readError) return { success: false, message: readError.message };
+      if (!existingRow) return { success: false, message: EVENT_MISSING };
 
-      const existingDesc = existingRow?.description || "";
+      const existingDesc = existingRow.description || "";
       if (data.hasRegistrationDeadline === false && !updatePayload.registration_deadline) {
-        updatePayload.registration_deadline = existingRow?.end_time || new Date().toISOString();
+        updatePayload.registration_deadline = existingRow.end_time || new Date().toISOString();
       }
 
       let cat = data.category;
@@ -490,14 +517,14 @@ export async function updateEventAction(
 
     updatePayload.updated_at = new Date().toISOString();
 
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("events")
       .update(updatePayload)
-      .eq("id", eventId);
+      .eq("id", eventId)
+      .select("id");
 
-    if (error) {
-      return { success: false, message: error.message };
-    }
+    if (error) return { success: false, message: saveError(error) };
+    if (!updated.length) return { success: false, message: EVENT_MISSING };
 
     return {
       success: true,
@@ -517,73 +544,48 @@ export async function deleteEventAction(eventId: string): Promise<ActionResult> 
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      supabase = await createClient();
-    }
+    const supabase = createAdminClient();
 
-    let realId: string | null = null;
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId);
+    const { data: invoices, error: invoiceError } = await supabase
+      .from("event_invoices")
+      .select("id, payments(status)")
+      .eq("event_id", eventId);
+    const { data: ledger, error: ledgerError } = await supabase
+      .from("finance_transactions")
+      .select("id")
+      .eq("event_id", eventId)
+      .limit(1);
+    const readError = invoiceError || ledgerError;
+    if (readError) return { success: false, message: readError.message };
 
-    if (isUUID) {
-      realId = eventId;
-    } else {
-      let targetSlug = eventId;
-      if (eventId.includes("safety-clinic")) targetSlug = "safety-clinic-2026";
-      else if (eventId.includes("jalur-selatan")) targetSlug = "touring-jalur-selatan-2026";
-      else if (eventId.includes("anniversary")) targetSlug = "anniversary-brotherhood-2027";
-
-      const { data: matched } = await supabase
-        .from("events")
-        .select("id")
-        .eq("slug", targetSlug)
-        .maybeSingle();
-
-      realId = matched?.id || null;
-    }
-
-    if (!realId) {
-      // Event not in database, consider already deleted
+    // Money that was received or booked must stay traceable
+    const hasPayment = invoices.some((invoice) =>
+      invoice.payments.some((payment) => payment.status !== "rejected")
+    );
+    if (hasPayment || ledger.length) {
       return {
-        success: true,
-        message: "Event berhasil dihapus.",
+        success: false,
+        message:
+          "Event ini sudah punya pembayaran atau catatan kas, jadi tidak bisa dihapus. Ubah statusnya menjadi Dibatalkan.",
       };
     }
 
-    // 1. Delete finance transactions referencing event
-    await supabase.from("finance_transactions").delete().eq("event_id", realId);
-
-    // 2. Delete payments referencing invoices of this event
-    const { data: invoices } = await supabase
-      .from("event_invoices")
-      .select("id")
-      .eq("event_id", realId);
-
-    if (invoices && invoices.length > 0) {
-      const invIds = invoices.map((i) => i.id);
-      await supabase.from("payments").delete().in("invoice_id", invIds);
-      await supabase.from("event_invoices").delete().eq("event_id", realId);
+    // Children first, since the database refuses to remove an event that still has them
+    const invoiceIds = invoices.map((invoice) => invoice.id);
+    const steps = [
+      () => supabase.from("payments").delete().in("invoice_id", invoiceIds),
+      () => supabase.from("event_invoices").delete().eq("event_id", eventId),
+      () => supabase.from("attendance_records").delete().eq("event_id", eventId),
+      () => supabase.from("event_registrations").delete().eq("event_id", eventId),
+    ];
+    for (const step of invoiceIds.length ? steps : steps.slice(1)) {
+      const { error } = await step();
+      if (error) return { success: false, message: "Event belum terhapus: " + error.message };
     }
 
-    // 3. Delete attendance records
-    await supabase.from("attendance_records").delete().eq("event_id", realId);
-
-    // 4. Delete event registrations
-    await supabase.from("event_registrations").delete().eq("event_id", realId);
-
-    // 5. Unlink gallery albums or forum topics if any
-    await supabase.from("gallery_albums").update({ event_id: null }).eq("event_id", realId);
-    await supabase.from("forum_topics").update({ event_id: null }).eq("event_id", realId);
-
-    // 6. Delete event from events table
-    const { error } = await supabase.from("events").delete().eq("id", realId);
-
-    if (error) {
-      return { success: false, message: error.message };
-    }
+    const { data: deleted, error } = await supabase.from("events").delete().eq("id", eventId).select("id");
+    if (error) return { success: false, message: "Event belum terhapus: " + error.message };
+    if (!deleted.length) return { success: false, message: EVENT_MISSING };
 
     return {
       success: true,

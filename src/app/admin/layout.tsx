@@ -107,6 +107,9 @@ export default function AdminPortalLayout({
   const [searchQuery, setSearchQuery] = React.useState("");
 
   React.useEffect(() => {
+    // Nobody is signed in yet on the login page
+    if (pathname === "/admin/login") return;
+
     async function loadPendingCount() {
       try {
         const res = await fetch("/api/admin/applications?scope=pending");

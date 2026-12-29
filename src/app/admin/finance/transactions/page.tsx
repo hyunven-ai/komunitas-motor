@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { downloadCsv, todayForFilename } from "@/lib/download-csv";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -313,19 +314,7 @@ export default function AdminTransactionsPage() {
       t.amount,
     ]);
 
-    const csvContent =
-      "data:text/csv;charset=utf-8,\uFEFF" +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `buku_kas_brotherhood_${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`buku_kas_brotherhood_${todayForFilename()}.csv`, [headers.join(","), ...rows.map((e) => e.join(","))].join("\n"));
   };
 
   return (
@@ -414,7 +403,7 @@ export default function AdminTransactionsPage() {
       )}
 
       {errorMessage && (
-        <div className="flex items-center justify-between p-4 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 text-xs shadow-lg animate-in fade-in">
+        <div role="alert" className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-xl flex items-center justify-between p-4 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 text-xs shadow-lg animate-in fade-in">
           <div className="flex items-center gap-2">
             <XCircle className="h-4 w-4 text-red-400 shrink-0" />
             <span>{errorMessage}</span>

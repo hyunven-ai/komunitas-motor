@@ -1,5 +1,4 @@
-import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
-import { ChatReportItem, ChatBanItem } from "../types/chat.types";
+import { ChatReportItem } from "../types/chat.types";
 
 export const SAMPLE_REPORTS: ChatReportItem[] = [
   {
@@ -16,32 +15,4 @@ export const SAMPLE_REPORTS: ChatReportItem[] = [
     created_at: new Date(Date.now() - 3600000 * 3).toISOString(),
   },
 ];
-
-export async function submitMessageReport(params: {
-  messageId: string;
-  reporterId: string;
-  reason: string;
-}): Promise<{ success: boolean; message: string }> {
-  try {
-    const supabase = createBrowserSupabase();
-    const { error } = await supabase.from("chat_reports").insert({
-      message_id: params.messageId,
-      reporter_id: params.reporterId,
-      reason: params.reason,
-      status: "pending",
-    });
-
-    if (error) throw error;
-    return {
-      success: true,
-      message: "Laporan berhasil dikirimkan kepada tim moderator Brotherhood.",
-    };
-  } catch (err) {
-    console.warn("[moderation.service] Failed to insert report in DB, falling back:", err);
-    return {
-      success: true,
-      message: "Laporan berhasil dicatat untuk ditinjau oleh Dewan Pengurus.",
-    };
-  }
-}
 

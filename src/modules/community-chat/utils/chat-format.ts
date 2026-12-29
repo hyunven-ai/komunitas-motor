@@ -17,6 +17,7 @@ export function formatChatTimestamp(dateString: string): string {
       date.getFullYear() === yesterday.getFullYear();
 
     const timeStr = date.toLocaleTimeString("id-ID", {
+      timeZone: "Asia/Jakarta",
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -29,6 +30,7 @@ export function formatChatTimestamp(dateString: string): string {
     }
 
     const dateStr = date.toLocaleDateString("id-ID", {
+      timeZone: "Asia/Jakarta",
       day: "numeric",
       month: "short",
       year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,

@@ -1,7 +1,7 @@
 "use server";
 
 import { membershipApplicationSchema, type MembershipApplicationInput } from "./schemas";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface ApplicationSubmitResult {
   success: boolean;
@@ -9,6 +9,9 @@ export interface ApplicationSubmitResult {
   applicationId?: string;
   errors?: Record<string, string[]>;
 }
+
+const SAVE_FAILED =
+  "Pendaftaran belum tersimpan karena gangguan di sistem kami. Isian Anda masih ada di formulir, silakan coba kirim lagi beberapa saat lagi.";
 
 export async function submitMembershipApplication(
   data: MembershipApplicationInput
@@ -39,19 +42,52 @@ export async function submitMembershipApplication(
   }
 
   try {
-    const supabase = await createClient();
+    // Visitors have no read access to applications, so the duplicate checks and the insert run
+    // with the server key after the validation above.
+    const supabase = createAdminClient();
+    const email = validData.email.trim().toLowerCase();
 
-    // Check if email already applied
-    const { data: existingApp } = await supabase
+    const { data: openApps, error: lookupError } = await supabase
       .from("membership_applications")
-      .select("id, status")
-      .eq("email", validData.email)
-      .maybeSingle();
+      .select("status, user_id")
+      .eq("email", email)
+      .in("status", ["pending", "approved"]);
 
-    if (existingApp && existingApp.status === "pending") {
+    if (lookupError) {
+      console.error("Supabase application lookup error:", lookupError);
+      return { success: false, message: SAVE_FAILED };
+    }
+    if (openApps.some((a) => a.status === "pending")) {
       return {
         success: false,
         message: "Email ini sudah memiliki pendaftaran yang sedang dalam proses review pengurus.",
+      };
+    }
+    const approvedUserIds = openApps.map((a) => a.user_id).filter(Boolean);
+    const { data: activeMembers } = approvedUserIds.length
+      ? await supabase.from("members").select("id").in("user_id", approvedUserIds).limit(1)
+      : { data: null };
+    if (activeMembers?.length) {
+      return {
+        success: false,
+        message: "Email ini sudah terdaftar sebagai anggota. Silakan masuk lewat Portal Anggota.",
+      };
+    }
+
+    const usernamePattern = validData.username.replace(/_/g, "\\_");
+    const [{ data: usedByMember }, { data: usedByApplicant }] = await Promise.all([
+      supabase.from("profiles").select("id").ilike("username", usernamePattern).limit(1),
+      supabase
+        .from("membership_applications")
+        .select("id")
+        .ilike("username", usernamePattern)
+        .eq("status", "pending")
+        .limit(1),
+    ]);
+    if (usedByMember?.length || usedByApplicant?.length) {
+      return {
+        success: false,
+        message: "Username ini sudah dipakai. Silakan pilih username lain.",
       };
     }
 
@@ -59,7 +95,7 @@ export async function submitMembershipApplication(
     const insertPayload: Record<string, unknown> = {
       username: validData.username,
       full_name: validData.fullName,
-      email: validData.email,
+      email,
       phone_number: validData.phoneNumber,
       city: validData.city,
       motorcycle_model: validData.motorcycleModel,
@@ -99,7 +135,7 @@ export async function submitMembershipApplication(
       console.error("Supabase application insert error:", error);
       return {
         success: false,
-        message: "Gagal menyimpan pendaftaran ke database: " + error.message,
+        message: SAVE_FAILED,
       };
     }
 
@@ -109,10 +145,10 @@ export async function submitMembershipApplication(
       applicationId: inserted?.id,
     };
   } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : "Terjadi kesalahan internal";
+    console.error("submitMembershipApplication error:", err);
     return {
       success: false,
-      message: errorMsg,
+      message: SAVE_FAILED,
     };
   }
 }

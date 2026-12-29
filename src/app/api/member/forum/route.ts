@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { findStaffAuthors } from "@/lib/forum/staff-authors";
+import { createTopicSchema } from "@/features/forum/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,13 @@ async function resolveUser(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
+    if (!(await resolveUser(req))) {
+      return NextResponse.json(
+        { success: false, message: "Sesi login tidak ditemukan. Silakan login kembali." },
+        { status: 401 }
+      );
+    }
+
     const adminSupabase = createAdminClient();
 
     // 1. Fetch Categories
@@ -72,6 +81,8 @@ export async function GET(req: NextRequest) {
     // 3. Collect author IDs and topic IDs for details and reply counts
     const authorIds = Array.from(new Set((topics || []).map((t: any) => t.author_id)));
     const topicIds = (topics || []).map((t: any) => t.id);
+
+    const staffAuthors = await findStaffAuthors(adminSupabase, authorIds);
 
     // Fetch author profiles & member numbers
     const { data: profiles } = await adminSupabase
@@ -130,7 +141,7 @@ export async function GET(req: NextRequest) {
         content: t.content,
         author: prof?.full_name || prof?.display_name || "Anggota Brotherhood",
         authorNumber: mem?.member_number || "BMC-MEMBER",
-        authorRole: t.author_id === "69b1ae80-facc-40e9-9b60-d08cb2152d28" ? "Pengurus Pusat" : "Member",
+        authorRole: staffAuthors.has(t.author_id) ? "Pengurus Pusat" : "Member",
         replies: replyCountMap.get(t.id) || 0,
         views: t.view_count || 0,
         likes: (topicLikesMap[t.id] || []).length,
@@ -173,23 +184,26 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { title, categoryId, content } = body;
-
-    if (!title || !categoryId || !content) {
+    const parsed = createTopicSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, message: "Judul, kategori, dan isi topik wajib diisi." },
+        { success: false, message: parsed.error.issues[0]?.message || "Isi topik belum lengkap." },
         { status: 400 }
       );
     }
+    const title = parsed.data.title.trim();
+    const { categoryId, content } = parsed.data;
 
     const adminSupabase = createAdminClient();
 
     const slug = title
       .toLowerCase()
       .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .concat(`-${Date.now().toString().slice(-4)}`);
+      .replace(/[\s-]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 80)
+      .concat(`-${Date.now().toString(36)}`)
+      .replace(/^-/, "topik-");
 
     const { data: inserted, error: insErr } = await adminSupabase
       .from("forum_topics")

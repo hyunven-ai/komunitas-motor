@@ -11,7 +11,7 @@ export const metadata = {
 export default async function MemberPerksPage() {
   const sponsors = await getActiveSponsors();
   // Filter only sponsors with memberPerk
-  const perksSponsors = sponsors.filter((s) => s.memberPerk !== undefined);
+  const perksSponsors = sponsors.filter((s) => !!s.memberPerk?.title);
 
   return <MemberPerksClient sponsors={perksSponsors} />;
 }

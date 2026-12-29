@@ -36,14 +36,16 @@ export async function POST(req: NextRequest) {
 
     const supabase = createAdminClient();
 
-    // 2. Query profiles by username or display_name
+    // "_", "%" and "*" are wildcards in an ilike filter, so they must match literally here
+    const pattern = identifier.replace(/\*/g, "").replace(/[\\%_]/g, "\\$&");
+
+    // 2. Query profiles by username first: two members may share a display name
     try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("id, username, display_name")
-        .or(`username.ilike.${identifier},display_name.ilike.${identifier}`)
-        .limit(1)
-        .maybeSingle();
+      const findProfile = (column: "username" | "display_name") =>
+        supabase.from("profiles").select("id").ilike(column, pattern).limit(1).maybeSingle();
+
+      let { data: profile } = await findProfile("username");
+      if (!profile) ({ data: profile } = await findProfile("display_name"));
 
       if (profile?.id) {
         const { data: userData } = await supabase.auth.admin.getUserById(profile.id);
@@ -63,7 +65,8 @@ export async function POST(req: NextRequest) {
       const { data: application } = await supabase
         .from("membership_applications")
         .select("email, username")
-        .ilike("username", identifier)
+        .ilike("username", pattern)
+        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
@@ -79,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     // 4. Query auth.users user_metadata by username
     try {
-      const { data: userList } = await supabase.auth.admin.listUsers();
+      const { data: userList } = await supabase.auth.admin.listUsers({ perPage: 1000 });
       const matched = userList?.users?.find((u) => {
         const metaUser = u.user_metadata?.username;
         return metaUser && String(metaUser).toLowerCase() === identifier;

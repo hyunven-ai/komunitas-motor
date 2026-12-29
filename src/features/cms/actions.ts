@@ -1,7 +1,9 @@
 "use server";
 
-import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
-import { createClient } from "@/lib/supabase/server";
+import { currentStaffId, isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { buildAlbumDescription } from "@/features/gallery/album-description";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   newsArticleSchema,
   type NewsArticleInput,
@@ -16,6 +18,25 @@ export interface CmsActionResult<T = unknown> {
   errors?: Record<string, string[]>;
 }
 
+/** Readable message for a failed save */
+function saveError(error: { code?: string; message: string }): string {
+  return error.code === "23505"
+    ? "Slug URL ini sudah dipakai. Ganti slug atau judulnya, lalu simpan lagi."
+    : error.message;
+}
+
+/** Publish date to store: set the first time an article goes live and kept after that */
+async function publishDate(supabase: SupabaseClient, articleId: string, status: string) {
+  if (status !== "published") return {};
+  const { data, error } = await supabase
+    .from("news_articles")
+    .select("published_at")
+    .eq("id", articleId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.published_at ? {} : { published_at: new Date().toISOString() };
+}
+
 /**
  * Admin creates or publishes a new news article
  */
@@ -28,7 +49,7 @@ export async function createNewsArticleAction(
   if (!validation.success) {
     return {
       success: false,
-      message: "Data artikel tidak valid.",
+      message: `Data artikel belum benar: ${validation.error.issues[0].message}`,
       errors: validation.error.flatten().fieldErrors,
     };
   }
@@ -46,20 +67,10 @@ export async function createNewsArticleAction(
   }
 
   try {
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      supabase = await createClient();
-    }
+    const supabase = createAdminClient();
 
-    const { data: userAuth } = await supabase.auth.getUser();
-    let authorId = userAuth?.user?.id;
-    if (!authorId) {
-      const { data: firstUser } = await supabase.from("users").select("id").limit(1).maybeSingle();
-      authorId = firstUser?.id || "69b1ae80-facc-40e9-9b60-d08cb2152d28";
-    }
+    const authorId = await currentStaffId();
+    if (!authorId) return STAFF_ONLY;
 
     const finalContent = `<!--CATEGORY:${validation.data.category}-->\n<!--AUTHOR:${validation.data.authorName}-->\n${validation.data.content}`;
 
@@ -79,7 +90,7 @@ export async function createNewsArticleAction(
       .single();
 
     if (error) {
-      return { success: false, message: error.message };
+      return { success: false, message: saveError(error) };
     }
 
     return {
@@ -106,19 +117,13 @@ export async function updateNewsArticleAction(
   if (!validation.success) {
     return {
       success: false,
-      message: "Data artikel tidak valid.",
+      message: `Data artikel belum benar: ${validation.error.issues[0].message}`,
       errors: validation.error.flatten().fieldErrors,
     };
   }
 
   try {
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      supabase = await createClient();
-    }
+    const supabase = createAdminClient();
 
     const finalContent = `<!--CATEGORY:${validation.data.category}-->\n<!--AUTHOR:${validation.data.authorName}-->\n${validation.data.content}`;
 
@@ -131,13 +136,13 @@ export async function updateNewsArticleAction(
         content: finalContent,
         cover_image_url: validation.data.coverImageUrl,
         status: validation.data.status,
-        published_at: validation.data.status === "published" ? new Date().toISOString() : null,
+        ...(await publishDate(supabase, articleId, validation.data.status)),
         updated_at: new Date().toISOString(),
       })
       .eq("id", articleId);
 
     if (error) {
-      return { success: false, message: error.message };
+      return { success: false, message: saveError(error) };
     }
 
     return {
@@ -161,24 +166,18 @@ export async function updateNewsArticleStatusAction(
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      supabase = await createClient();
-    }
+    const supabase = createAdminClient();
 
     const { error } = await supabase
       .from("news_articles")
       .update({
         status: newStatus,
-        published_at: newStatus === "published" ? new Date().toISOString() : null,
+        ...(await publishDate(supabase, articleId, newStatus)),
         updated_at: new Date().toISOString(),
       })
       .eq("id", articleId);
 
-    if (error) return { success: false, message: error.message };
+    if (error) return { success: false, message: saveError(error) };
     return { success: true, message: `Status artikel diubah menjadi ${newStatus.toUpperCase()}.` };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Terjadi kesalahan";
@@ -193,16 +192,10 @@ export async function deleteNewsArticleAction(articleId: string): Promise<CmsAct
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      supabase = await createClient();
-    }
+    const supabase = createAdminClient();
 
     const { error } = await supabase.from("news_articles").delete().eq("id", articleId);
-    if (error) return { success: false, message: error.message };
+    if (error) return { success: false, message: saveError(error) };
     return { success: true, message: "Artikel berhasil dihapus." };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Terjadi kesalahan";
@@ -222,7 +215,7 @@ export async function createGalleryAlbumAction(
   if (!validation.success) {
     return {
       success: false,
-      message: "Data album galeri tidak valid.",
+      message: `Data album galeri belum benar: ${validation.error.issues[0].message}`,
       errors: validation.error.flatten().fieldErrors,
     };
   }
@@ -240,33 +233,20 @@ export async function createGalleryAlbumAction(
   }
 
   try {
-    const supabase = await createClient();
-    const { data: userAuth } = await supabase.auth.getUser();
+    const supabase = createAdminClient();
+    const userId = await currentStaffId();
+    if (!userId) return STAFF_ONLY;
 
-    let userId: string | null = userAuth?.user?.id || null;
-
-    if (!userId && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      // Fallback: fetch first available user or admin user
-      const { createClient: createServiceClient } = await import("@supabase/supabase-js");
-      const serviceSb = createServiceClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!
-      );
-      const { data: firstUser } = await serviceSb.from("users").select("id").limit(1).single();
-      userId = firstUser?.id || null;
-    }
-
-    if (!userId) {
-      return { success: false, message: "Akses ditolak: Silakan login sebagai pengurus." };
-    }
-
-    // Embed location, category, and isolated initial photos into description
-    const cat = validation.data.category || "Touring Resmi";
-    const loc = validation.data.location ? `[${validation.data.location}] ` : "";
-    const initialPhotos = validation.data.coverImageUrl
-      ? [{ url: validation.data.coverImageUrl, caption: `${validation.data.title} - Foto Sampul` }]
-      : [];
-    const finalDescription = `${loc}${validation.data.description}\n<!--CATEGORY:${cat}-->\n<!--PHOTOS:${JSON.stringify(initialPhotos)}-->`;
+    // Location, category, date and photos have no column of their own
+    const finalDescription = buildAlbumDescription({
+      description: validation.data.description,
+      location: validation.data.location,
+      category: validation.data.category,
+      date: validation.data.date,
+      photos: [
+        { url: validation.data.coverImageUrl, caption: `${validation.data.title} - Foto Sampul` },
+      ],
+    });
 
     const payload = {
       title: validation.data.title,
@@ -277,31 +257,20 @@ export async function createGalleryAlbumAction(
       created_by: userId,
     };
 
-    let { data: inserted, error } = await supabase
+    const { data: inserted, error } = await supabase
       .from("gallery_albums")
       .insert(payload)
       .select("id")
       .single();
 
-    if (error && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createClient: createServiceClient } = await import("@supabase/supabase-js");
-      const serviceSb = createServiceClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!
-      );
-      const res = await serviceSb.from("gallery_albums").insert(payload).select("id").single();
-      inserted = res.data;
-      error = res.error;
-    }
-
     if (error) {
-      return { success: false, message: error.message };
+      return { success: false, message: saveError(error) };
     }
 
     return {
       success: true,
       message: "Album galeri berhasil dibuat dan tersimpan permanen!",
-      data: { albumId: inserted?.id || `alb_${Date.now()}` },
+      data: { albumId: inserted.id },
     };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Terjadi kesalahan internal";
@@ -316,43 +285,18 @@ export async function deleteGalleryAlbumAction(albumId: string): Promise<CmsActi
   if (!(await isStaff())) return STAFF_ONLY;
 
   try {
-    let supabase;
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      supabase = createAdminClient();
-    } else {
-      supabase = await createClient();
-    }
+    const supabase = createAdminClient();
 
+    // Photos linked in gallery_media are removed together with the album
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(albumId);
-    let targetId = albumId;
+    const { data: deleted, error } = await supabase
+      .from("gallery_albums")
+      .delete()
+      .eq(isUUID ? "id" : "slug", albumId)
+      .select("id");
 
-    if (!isUUID) {
-      let slugTarget = albumId;
-      if (albumId === "alb-01") slugTarget = "ekspedisi-dieng-plateau-2026";
-      else if (albumId === "alb-02") slugTarget = "jalur-kemenyan-karang-hawu";
-      else if (albumId === "alb-03") slugTarget = "touring-lintas-flores-kelimutu";
-
-      const { data: matched } = await supabase
-        .from("gallery_albums")
-        .select("id")
-        .or(`slug.eq.${slugTarget},id.eq.${albumId}`)
-        .maybeSingle();
-
-      if (matched?.id) {
-        targetId = matched.id;
-      }
-    }
-
-    // 1. Delete associated media
-    await supabase.from("gallery_media").delete().eq("album_id", targetId);
-
-    // 2. Delete album from database
-    const { error } = await supabase.from("gallery_albums").delete().eq("id", targetId);
-
-    if (error) {
-      return { success: false, message: error.message };
-    }
+    if (error) return { success: false, message: error.message };
+    if (!deleted.length) return { success: false, message: "Album tidak ditemukan. Muat ulang halaman." };
 
     return { success: true, message: "Album dokumentasi berhasil dihapus." };
   } catch (err: unknown) {

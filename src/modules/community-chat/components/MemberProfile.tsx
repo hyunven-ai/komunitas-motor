@@ -1,9 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
-import { Shield, Bike, Calendar, Hash, MapPin, X, MessageSquare } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Shield, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ChatMemberPresence, ChatSenderProfile } from "../types/chat.types";
 import { getRoleBadgeConfig } from "../utils/chat-permissions";
@@ -12,11 +10,9 @@ import { getInitials } from "../utils/chat-format";
 export function MemberProfileModal({
   member,
   onClose,
-  onStartDirectMessage,
 }: {
   member: ChatMemberPresence | ChatSenderProfile | null;
   onClose: () => void;
-  onStartDirectMessage?: (userId: string) => void;
 }) {
   if (!member) return null;
 
@@ -29,6 +25,7 @@ export function MemberProfileModal({
         <div className="h-24 bg-gradient-to-r from-red-900/60 via-zinc-900 to-black relative">
           <button
             onClick={onClose}
+            aria-label="Tutup profil"
             className="absolute top-3 right-3 p-1.5 rounded-full bg-black/40 text-bone-muted hover:text-white transition-colors"
           >
             <X className="w-4 h-4" />
@@ -98,30 +95,8 @@ export function MemberProfileModal({
               </div>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-black/30 border border-white/5 flex items-center gap-3">
-              <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
-              <div>
-                <span className="text-[10px] text-bone-muted block uppercase">Domisili Chapter</span>
-                <span className="font-semibold text-bone">Kalimantan Barat (Pontianak)</span>
-              </div>
-            </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="mt-6 flex items-center gap-2">
-            <Button
-              onClick={() => {
-                if (onStartDirectMessage) {
-                  onStartDirectMessage("user_id" in member ? member.user_id : member.id);
-                }
-                onClose();
-              }}
-              className="w-full bg-crimson hover:bg-crimson-hover text-white text-xs font-semibold py-2 rounded-lg transition-colors flex items-center justify-center gap-2"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              Kirim Pesan Langsung
-            </Button>
-          </div>
         </div>
       </div>
     </div>

@@ -193,6 +193,8 @@ export default function AdminEventsPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setEvents(json.data);
+      } else {
+        showToast(json.message || "Gagal memuat event dari server", "error");
       }
     } catch (err) {
       console.error("Gagal mengambil event:", err);

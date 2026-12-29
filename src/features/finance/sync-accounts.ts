@@ -16,16 +16,17 @@ export interface EnrichedFinanceAccount {
 export async function syncFinanceAccountsWithSettings(
   supabase: SupabaseClient
 ): Promise<EnrichedFinanceAccount[]> {
-  try {
     const settings = await getSystemSettings();
 
     // 1. Fetch current accounts
-    let { data: accounts } = await supabase
+    const { data, error } = await supabase
       .from("finance_accounts")
       .select("*")
       .order("created_at", { ascending: true });
+    if (error) throw new Error("Gagal memuat rekening kas: " + error.message);
 
-    if (!accounts || accounts.length === 0) {
+    let accounts = data ?? [];
+    if (accounts.length === 0) {
       const defaultAccounts = [
         {
           name: "BCA (Rekening Utama)",
@@ -88,8 +89,4 @@ export async function syncFinanceAccountsWithSettings(
         accountHolder: holder,
       };
     });
-  } catch (err) {
-    console.error("Error in syncFinanceAccountsWithSettings:", err);
-    return [];
-  }
 }

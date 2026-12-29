@@ -57,6 +57,8 @@ export default function AdminAnnouncementsPage() {
       const json = await res.json();
       if (json.success && json.data) {
         setAnnouncements(json.data);
+      } else {
+        alert(json.message || "Gagal memuat pengumuman.");
       }
     } catch (err) {
       console.error("Error loading announcements:", err);
@@ -142,8 +144,11 @@ export default function AdminAnnouncementsPage() {
         setAnnouncements((prev) => prev.filter((a) => a.id !== id));
         setNotification("Pengumuman berhasil dihapus.");
         setTimeout(() => setNotification(null), 3000);
+      } else {
+        alert(json.message || "Gagal menghapus pengumuman.");
       }
     } catch (err) {
+      alert("Tidak bisa terhubung. Pengumuman belum dihapus.");
       console.error("Delete error:", err);
     }
   };

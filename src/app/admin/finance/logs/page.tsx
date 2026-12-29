@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { LoadError } from "@/components/ui/notice";
+import { downloadCsv, todayForFilename } from "@/lib/download-csv";
 import Link from "next/link";
 import {
   History,
@@ -44,6 +46,7 @@ interface AuditLogItem {
 
 export default function AdminFinanceLogsPage() {
   const [logs, setLogs] = React.useState<AuditLogItem[]>([]);
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [actionFilter, setActionFilter] = React.useState<string>("all");
@@ -56,9 +59,13 @@ export default function AdminFinanceLogsPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setLogs(json.data);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
       }
     } catch (err) {
       console.error("Gagal memuat log keuangan:", err);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -97,19 +104,7 @@ export default function AdminFinanceLogsPage() {
       `"${JSON.stringify(l.newData || l.oldData || {}).replace(/"/g, '""')}"`,
     ]);
 
-    const csvContent =
-      "data:text/csv;charset=utf-8,\uFEFF" +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `log_keuangan_brotherhood_${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`log_keuangan_brotherhood_${todayForFilename()}.csv`, [headers.join(","), ...rows.map((e) => e.join(","))].join("\n"));
   };
 
   const getActionIcon = (action: string) => {
@@ -131,6 +126,7 @@ export default function AdminFinanceLogsPage() {
 
   return (
     <div className="space-y-6">
+      {loadFailed && <LoadError what="log keuangan" onRetry={loadLogs} />}
       {/* Top Banner & Navigation Sub-Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div>

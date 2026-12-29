@@ -765,6 +765,7 @@ export function SponsorsManagementClient({
                         </span>
                         <span className="text-[10px] font-mono text-slate-400">
                           {new Date(inq.createdAt).toLocaleDateString("id-ID", {
+                            timeZone: "Asia/Jakarta",
                             day: "numeric",
                             month: "short",
                             year: "numeric",

@@ -86,7 +86,7 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
               </Badge>
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 font-sans leading-relaxed">
-              Cukup tunjukkan **KTA Digital Holografik** Anda yang masih berlaku dengan status *ACTIVE RIDER* di kasir merchant, atau gunakan kode promo yang tertera di bawah saat bertransaksi online.
+              Cukup tunjukkan <strong>KTA Digital</strong> Anda yang masih berlaku dengan status aktif di kasir merchant, atau gunakan kode promo yang tertera di bawah saat bertransaksi online.
             </p>
           </div>
         </div>
@@ -190,7 +190,7 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
                   <div className="relative h-40 sm:h-44 w-full rounded-xl overflow-hidden mb-4 bg-[#080a12] border border-white/10 group-hover:border-red-500/40 transition-colors shadow-md">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={s.bannerUrl || s.logoUrl}
+                      src={s.bannerUrl || s.logoUrl || "/icon.png"}
                       alt={s.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                       loading="lazy"

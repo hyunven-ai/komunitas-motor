@@ -10,7 +10,9 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const settings = await getSystemSettings();
+  const { siteName, basecampAddress, hotlinePhone, secretariatEmail } = await getSystemSettings();
+  // The navbar runs in the browser, so only public fields may be passed on
+  const settings = { siteName, basecampAddress, hotlinePhone, secretariatEmail };
 
   return (
     <div className="flex min-h-screen flex-col bg-charcoal text-bone">

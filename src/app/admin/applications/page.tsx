@@ -28,6 +28,14 @@ import { Badge } from "@/components/ui/badge";
 import { LoadError } from "@/components/ui/notice";
 import { MembershipApplication, ApplicationStatus } from "@/types/database";
 
+interface NewAccount {
+  fullName: string;
+  phone: string;
+  memberNumber: string;
+  username: string;
+  password: string;
+}
+
 export default function AdminApplicationsPage() {
   const [applications, setApplications] = React.useState<MembershipApplication[]>([]);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
@@ -36,6 +44,7 @@ export default function AdminApplicationsPage() {
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [searchQuery, setSearchQuery] = React.useState<string>("");
   const [actionProcessing, setActionProcessing] = React.useState<boolean>(false);
+  const [newAccount, setNewAccount] = React.useState<NewAccount | null>(null);
   const [actionFeedback, setActionFeedback] = React.useState<string | null>(null);
 
   const fetchApplications = React.useCallback(async () => {
@@ -86,6 +95,16 @@ export default function AdminApplicationsPage() {
       const json = await res.json();
       if (json.success) {
         // Otomatis keluarkan dari antrean review dan pindahkan ke log history
+        const approved = applications.find((app) => app.id === appId);
+        if (approved && json.account?.temporaryPassword) {
+          setNewAccount({
+            fullName: approved.full_name,
+            phone: approved.phone_number,
+            memberNumber: json.data.member_number,
+            username: json.account.username,
+            password: json.account.temporaryPassword,
+          });
+        }
         setApplications((prev) => prev.filter((app) => app.id !== appId));
         window.dispatchEvent(new Event("application-status-changed"));
         setActionFeedback("Pendaftaran telah disetujui, KTA diterbitkan, dan formulir otomatis dipindahkan ke Riwayat Pendaftaran.");
@@ -164,11 +183,11 @@ export default function AdminApplicationsPage() {
     }
   };
 
-  const formatWhatsAppUrl = (phone: string, applicantName: string) => {
+  const formatWhatsAppUrl = (phone: string, applicantName: string, message?: string) => {
     const cleanPhone = phone.replace(/\D/g, "");
     const formatted = cleanPhone.startsWith("0") ? "62" + cleanPhone.slice(1) : cleanPhone;
     const text = encodeURIComponent(
-      `Halo Bro/Sis ${applicantName}, kami dari Pengurus Brotherhood Community terkait formulir pendaftaran calon anggota yang Anda kirimkan...`
+      message ?? `Halo Bro/Sis ${applicantName}, kami dari Pengurus Brotherhood Community terkait formulir pendaftaran calon anggota yang Anda kirimkan...`
     );
     return `https://wa.me/${formatted}?text=${text}`;
   };
@@ -222,6 +241,38 @@ export default function AdminApplicationsPage() {
           </Button>
         </div>
       </div>
+
+      {newAccount && (
+        <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-950/30 p-4 text-sm text-amber-100">
+          <p>
+            Akun untuk <strong>{newAccount.fullName}</strong> ({newAccount.memberNumber}) sudah dibuat. Kirim data
+            masuk ini ke anggota sekarang, karena kata sandinya hanya ditampilkan sekali.
+          </p>
+          <p className="font-mono">
+            Username: {newAccount.username}
+            <br />
+            Kata sandi sementara: {newAccount.password}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm">
+              <a
+                href={formatWhatsAppUrl(
+                  newAccount.phone,
+                  newAccount.fullName,
+                  `Halo ${newAccount.fullName}, pendaftaran Anda sudah disetujui. No. anggota: ${newAccount.memberNumber}\n\nMasuk di ${window.location.origin}/login\nUsername: ${newAccount.username}\nKata sandi sementara: ${newAccount.password}\n\nSetelah masuk, ganti kata sandi lewat menu Lupa Kata Sandi.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Kirim lewat WhatsApp
+              </a>
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setNewAccount(null)}>
+              Sudah dicatat, tutup
+            </Button>
+          </div>
+        </div>
+      )}
 
       {actionFeedback && (
         <div className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-950/60 p-4 text-xs text-emerald-300 shadow-md">
@@ -348,6 +399,7 @@ export default function AdminApplicationsPage() {
                         {app.created_at && (
                           <span className="text-[11px] text-bone-muted/80">
                             • {new Date(app.created_at).toLocaleDateString("id-ID", {
+                              timeZone: "Asia/Jakarta",
                               day: "numeric",
                               month: "short",
                               year: "numeric",

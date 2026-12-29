@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
+import { authErrorMessage } from "@/lib/auth/messages";
+import { safeRedirectPath } from "@/lib/auth/redirect";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -42,7 +44,7 @@ export default function AdminLoginPage() {
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(authErrorMessage(error));
         setLoading(false);
         return;
       }
@@ -67,7 +69,8 @@ export default function AdminLoginPage() {
           return;
         }
 
-        router.push("/admin");
+        const target = new URLSearchParams(window.location.search).get("redirectTo");
+        router.push(safeRedirectPath(target, ["/admin"], "/admin"));
       }
     } catch {
       setErrorMessage("Gagal menghubungkan ke server autentikasi.");

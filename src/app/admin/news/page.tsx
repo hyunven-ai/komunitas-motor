@@ -112,8 +112,11 @@ export default function AdminNewsPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setArticles(json.data);
+      } else {
+        alert(json.message || "Gagal memuat artikel.");
       }
     } catch (err) {
+      alert("Gagal memuat artikel. Periksa koneksi lalu muat ulang halaman.");
       console.error("Gagal memuat berita dari server:", err);
     } finally {
       setIsLoading(false);
@@ -130,8 +133,8 @@ export default function AdminNewsPage() {
     const generatedSlug = titleVal
       .toLowerCase()
       .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-");
+      .replace(/[\s-]+/g, "-")
+      .replace(/^-|-$/g, "");
     setValue("slug", generatedSlug);
   };
 
@@ -141,8 +144,8 @@ export default function AdminNewsPage() {
     const generatedSlug = titleVal
       .toLowerCase()
       .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-");
+      .replace(/[\s-]+/g, "-")
+      .replace(/^-|-$/g, "");
     setValueEdit("slug", generatedSlug);
   };
 

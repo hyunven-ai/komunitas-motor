@@ -42,6 +42,7 @@ export async function GET() {
           const filename = obj.Key.split("/").pop() || obj.Key;
           const dateStr = obj.LastModified
             ? new Date(obj.LastModified).toLocaleDateString("id-ID", {
+                timeZone: "Asia/Jakarta",
                 day: "numeric",
                 month: "short",
                 year: "numeric",
@@ -82,6 +83,7 @@ export async function GET() {
               filename: f,
               size: st.size,
               uploadedAt: new Date(st.mtime).toLocaleDateString("id-ID", {
+                timeZone: "Asia/Jakarta",
                 day: "numeric",
                 month: "short",
                 year: "numeric",

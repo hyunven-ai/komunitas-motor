@@ -259,7 +259,7 @@ async function SpotlightEventsSection() {
  */
 async function MediaCarouselSection() {
   const [galleryAlbums, newsArticles] = await Promise.all([
-    fetchGalleryAlbumsList(),
+    fetchGalleryAlbumsList({ publicOnly: true }),
     fetchNewsArticlesList("published"),
   ]);
 

@@ -97,6 +97,7 @@ export default function EventAttendanceScannerPage() {
 
   const scannerRef = React.useRef<Html5Qrcode | null>(null);
   const isProcessingRef = React.useRef(false);
+  const lastScanRef = React.useRef({ code: "", at: 0 });
 
   // Start Camera QR Scanner
   const startScanner = async () => {
@@ -114,15 +115,18 @@ export default function EventAttendanceScannerPage() {
           aspectRatio: 1.0,
         },
         async (decodedText) => {
-          if (isProcessingRef.current) return;
+          // The ticket stays in view after a scan; reading it again would replace the result with "already present"
+          const last = lastScanRef.current;
+          if (isProcessingRef.current || (last.code === decodedText && Date.now() - last.at < 10000)) return;
           isProcessingRef.current = true;
 
-          // Call server checkin action
-          const res = await verifyAndCheckinAction({
-            eventId,
-            tokenHash: decodedText,
-          });
-
+          let res: Awaited<ReturnType<typeof verifyAndCheckinAction>>;
+          try {
+            res = await verifyAndCheckinAction({ eventId, tokenHash: decodedText });
+            lastScanRef.current = { code: decodedText, at: Date.now() };
+          } catch {
+            res = { success: false, message: "Tidak bisa terhubung ke server. Pindai ulang tiket ini." };
+          }
           setLastResult(res);
 
           if (res.success && res.data) {

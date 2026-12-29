@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { downloadCsv, todayForFilename } from "@/lib/download-csv";
 import {
   Download,
   Filter,
@@ -119,14 +120,7 @@ export default function AdminAuditLogsPage() {
       `"${l.userAgent}"`,
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `audit_logs_brotherhood_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`audit_logs_brotherhood_${todayForFilename()}.csv`, [headers.join(","), ...rows.map((e) => e.join(","))].join("\n"));
   };
 
   const getActionBadge = (category: AuditLogEntry["category"], action: string) => {
