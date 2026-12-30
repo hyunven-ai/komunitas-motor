@@ -19,7 +19,8 @@ export async function emailForUsername(username: string): Promise<string | null>
       .ilike(column, pattern)
       .limit(1)
       .maybeSingle();
-    if (error) throw error;
+    // A database without the username column (42703) can still match on the other names
+    if (error && error.code !== "42703") throw error;
     if (profile) {
       const { data } = await supabase.auth.admin.getUserById(profile.id);
       if (data.user?.email) return data.user.email;

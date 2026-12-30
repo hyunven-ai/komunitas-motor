@@ -134,7 +134,7 @@ export async function GET() {
       ]),
     ];
     const profiles = userIds.length
-      ? await db.from("profiles").select("id, full_name, username").in("id", userIds)
+      ? await db.from("profiles").select("*").in("id", userIds)
       : { data: [], error: null };
     if (profiles.error) throw profiles.error;
 
