@@ -813,25 +813,80 @@ export default function AdminOrganizationPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="historyDescription" className="text-xs">
-                  Narasi Sejarah & Latar Belakang Komunitas
+            {profile.founderStory === DEFAULT_ORGANIZATION_PROFILE.founderStory && (
+              <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+                Cerita di bawah masih teks sementara. Periksa juga pendiri, bulan, dan tempat berdiri, lalu ganti dengan yang sebenarnya.
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="founders" className="text-sm">
+                  Pendiri
                 </Label>
-                <span className="text-[10px] font-mono text-bone-muted">
-                  {profile.historyDescription.length} karakter
-                </span>
+                <Input
+                  id="founders"
+                  value={profile.founders}
+                  onChange={(e) => setProfile((prev) => ({ ...prev, founders: e.target.value }))}
+                  placeholder="Contoh: nama para pendiri"
+                  className="text-sm bg-charcoal"
+                />
               </div>
-              <Textarea
-                id="historyDescription"
-                rows={5}
-                value={profile.historyDescription}
-                onChange={(e) =>
-                  setProfile((prev) => ({ ...prev, historyDescription: e.target.value }))
-                }
-                placeholder="Ceritakan kapan didirikan, lokasi basecamp pertama, serta nilai luhur pendirian komunitas..."
-                className="text-xs bg-charcoal leading-relaxed"
+              <div className="space-y-1.5">
+                <Label htmlFor="foundedMonth" className="text-sm">
+                  Bulan Berdiri
+                </Label>
+                <Input
+                  id="foundedMonth"
+                  value={profile.foundedMonth}
+                  onChange={(e) => setProfile((prev) => ({ ...prev, foundedMonth: e.target.value }))}
+                  placeholder="Contoh: Januari"
+                  className="text-sm bg-charcoal"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="foundedPlace" className="text-sm">
+                  Tempat Berdiri
+                </Label>
+                <Input
+                  id="foundedPlace"
+                  value={profile.foundedPlace}
+                  onChange={(e) => setProfile((prev) => ({ ...prev, foundedPlace: e.target.value }))}
+                  placeholder="Contoh: Sungai Pinyuh"
+                  className="text-sm bg-charcoal"
+                />
+              </div>
+            </div>
+            <p className="text-xs text-bone-muted">
+              Tahun berdiri diatur di Pengaturan Portal, bagian Angka Komunitas. Isian yang dikosongkan tidak ditampilkan.
+            </p>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="storyTitle" className="text-sm">
+                Judul Cerita
+              </Label>
+              <Input
+                id="storyTitle"
+                value={profile.storyTitle}
+                onChange={(e) => setProfile((prev) => ({ ...prev, storyTitle: e.target.value }))}
+                placeholder="Contoh: Berawal dari hobi, menjadi saudara"
+                className="text-sm bg-charcoal"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="founderStory" className="text-sm">
+                Cerita Pendiri
+              </Label>
+              <Textarea
+                id="founderStory"
+                rows={14}
+                value={profile.founderStory}
+                onChange={(e) => setProfile((prev) => ({ ...prev, founderStory: e.target.value }))}
+                placeholder="Ceritakan bagaimana komunitas ini dimulai..."
+                className="text-sm bg-charcoal leading-relaxed"
+              />
+              <p className="text-xs text-bone-muted">Beri satu baris kosong untuk memulai paragraf baru.</p>
             </div>
           </CardContent>
         </Card>

@@ -3,6 +3,7 @@ import { Target, HeartHandshake, CheckCircle, AlertTriangle, ArrowRight } from "
 import { Button } from "@/components/ui/button";
 import { SectionReveal } from "@/components/ui/section-reveal";
 import { FadeInSlideUp, StaggerContainer, StaggerItem, ScrollReveal } from "@/components/ui/motion";
+import { getSystemSettings } from "@/features/settings/queries";
 import { getOrganizationProfile } from "@/features/organization/queries";
 
 export const revalidate = 0; // Ensure fresh data on dynamic updates
@@ -13,7 +14,13 @@ export const metadata = {
 };
 
 export default async function AboutPage() {
-  const org = await getOrganizationProfile();
+  const [org, settings] = await Promise.all([getOrganizationProfile(), getSystemSettings()]);
+  const paragraphs = org.founderStory.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const facts = [
+    { label: "Pendiri", value: org.founders.trim() },
+    { label: "Berdiri", value: [org.foundedMonth, settings.foundedYear].map((v) => v?.trim()).filter(Boolean).join(" ") },
+    { label: "Tempat berdiri", value: org.foundedPlace.trim() },
+  ].filter((f) => f.value);
 
   return (
     <div className="py-16 sm:py-24 bg-[#0B0D12] min-h-screen text-[#F5F5F2]">
@@ -32,10 +39,35 @@ export default async function AboutPage() {
               </>
             )}
           </h1>
-          <p className="text-base sm:text-lg text-bone-muted leading-relaxed font-sans max-w-3xl">
-            {org.historyDescription}
-          </p>
         </FadeInSlideUp>
+
+        {/* Founding story, edited in Admin > Visi, Misi & SOP > Sejarah */}
+        {(paragraphs.length > 0 || facts.length > 0) && (
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 border-t border-white/15 pt-10 sm:pt-14">
+            {facts.length > 0 && (
+              <dl className="lg:col-span-4 space-y-6">
+                {facts.map((f) => (
+                  <div key={f.label}>
+                    <dt className="text-sm text-neutral-400">{f.label}</dt>
+                    <dd className="mt-1 font-display text-xl sm:text-2xl font-bold leading-snug text-white">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className="lg:col-span-8 space-y-5 max-w-2xl">
+              {org.storyTitle.trim() && (
+                <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase leading-tight text-white">
+                  {org.storyTitle}
+                </h2>
+              )}
+              {paragraphs.map((text, i) => (
+                <p key={i} className="text-base sm:text-lg leading-relaxed text-neutral-300">
+                  {text}
+                </p>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Vision & Mission Bento */}
         <SectionReveal>

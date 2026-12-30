@@ -7,7 +7,13 @@ export interface OrganizationPledgeItem {
 export interface OrganizationProfile {
   historySubtitle: string;
   historyTitle: string;
-  historyDescription: string;
+  /** Founding story on the About page. The founding year itself is in the system settings. */
+  founders: string;
+  foundedMonth: string;
+  foundedPlace: string;
+  storyTitle: string;
+  /** Paragraphs are separated by an empty line */
+  founderStory: string;
   visionBadge: string;
   visionTitle: string;
   visionText: string;
@@ -23,8 +29,17 @@ export interface OrganizationProfile {
 export const DEFAULT_ORGANIZATION_PROFILE: OrganizationProfile = {
   historySubtitle: "Profil & Sejarah Organisasi",
   historyTitle: "MENJELAJAH DENGAN KEHORMATAN, BERSAUDARA DALAM KEBAIKAN",
-  historyDescription:
-    "Berdiri sejak Oktober 2018 di kaki Gunung Salak, Bogor. Brotherhood Community lahir dari inisiatif sekelompok rider lintas profesi yang rindu akan komunitas motor yang tertib, jauh dari arogansi, dan memiliki dampak sosial nyata bagi daerah yang dilalui.",
+  // Placeholder until the founders send the real story: no names, and the month is only an example
+  founders: "Sekelompok sahabat pecinta motor",
+  foundedMonth: "Januari",
+  foundedPlace: "Sungai Pinyuh, Kabupaten Mempawah",
+  storyTitle: "Berawal dari hobi, menjadi saudara",
+  founderStory: [
+    "Semua berawal dari hobi yang sama, yaitu motor. Kami sering bertemu di jalan, singgah di warung kopi yang sama, lalu berbincang lama soal mesin, rute, dan perjalanan yang belum sempat dilalui.",
+    "Dari obrolan itu kami mulai berkendara bersama. Di jalan, kami belajar saling menunggu. Kalau satu motor mogok, semua berhenti. Kalau satu orang lelah, semua ikut beristirahat. Pelan-pelan, teman seperjalanan berubah menjadi saudara.",
+    "Karena itulah kami mendirikan Borneo Brotherhood. Kami ingin setiap orang yang mencintai motor punya tempat pulang, teman yang bisa diandalkan di jalan, dan alasan untuk selalu berkendara dengan tertib.",
+    "Motor mempertemukan kami, dan persaudaraan membuat kami terus berkumpul.",
+  ].join("\n\n"),
   visionBadge: "VISION 2030",
   visionTitle: "Visi Komunitas",
   visionText:
