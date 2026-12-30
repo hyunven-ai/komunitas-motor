@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkAccess } from "@/lib/permissions/require-staff";
 import { writeAudit } from "@/lib/audit";
+import { formatRupiah } from "@/lib/utils";
 import { syncFinanceAccountsWithSettings } from "@/features/finance/sync-accounts";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export async function GET() {
       if (invoiceIds.length === 0) return { invoices: [], events: [] };
       const { data: invoices } = await supabase
         .from("event_invoices")
-        .select("id, invoice_number, event_id")
+        .select("id, invoice_number, event_id, amount")
         .in("id", invoiceIds);
       const eventIds = [...new Set((invoices || []).map((i) => i.event_id).filter(Boolean))];
       const { data: events } = eventIds.length
@@ -104,6 +105,7 @@ export async function GET() {
         memberNumber: mem.memberNumber,
         eventName: eventName,
         amount: Number(p.amount) || 0,
+        invoiceAmount: inv ? Number(inv.amount) : null,
         bankName: p.bank_name || "-",
         accountName: p.account_name || "-",
         proofUrl: p.proof_url || "",
@@ -216,6 +218,38 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const { data: invoice, error: invoiceError } = await supabase
+        .from("event_invoices")
+        .select("event_id, amount, status")
+        .eq("id", payment.invoice_id)
+        .single();
+      if (invoiceError) throw new Error(invoiceError.message);
+      if (invoice.status === "paid") {
+        return NextResponse.json(
+          { success: false, message: "Tagihan ini sudah lunas lewat bukti lain. Tolak bukti ini agar uangnya tidak tercatat dua kali." },
+          { status: 409 }
+        );
+      }
+      if (Number(payment.amount) < Number(invoice.amount)) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Transfer ${formatRupiah(Number(payment.amount))} kurang dari tagihan ${formatRupiah(Number(invoice.amount))}. Tolak bukti ini dan minta anggota melunasi kekurangannya.`,
+          },
+          { status: 409 }
+        );
+      }
+
+      // The database function marks the participant as confirmed; attendance that was already
+      // recorded, or a cancelled registration, has to survive that
+      const { data: registration, error: registrationError } = await supabase
+        .from("event_registrations")
+        .select("id, status")
+        .eq("event_id", invoice.event_id)
+        .eq("member_id", payment.member_id)
+        .maybeSingle();
+      if (registrationError) throw new Error(registrationError.message);
+
       // One database transaction: payment, invoice, registration and ledger change together
       const { error: rpcError } = await supabase.rpc("approve_event_payment_atomic", {
         p_payment_id: paymentId,
@@ -229,6 +263,14 @@ export async function POST(req: NextRequest) {
           { success: false, message: "Pembayaran belum disetujui, tidak ada data yang berubah: " + rpcError.message },
           { status: 500 }
         );
+      }
+
+      if (registration && ["attended", "cancelled"].includes(registration.status)) {
+        const { error } = await supabase
+          .from("event_registrations")
+          .update({ status: registration.status })
+          .eq("id", registration.id);
+        if (error) console.error("Registration status after payment approval:", error);
       }
 
       // Record audit log for approval
@@ -287,8 +329,10 @@ export async function POST(req: NextRequest) {
 
       const { error: invoiceErr } = await supabase
         .from("event_invoices")
-        .update({ status: "unpaid", updated_at: new Date().toISOString() })
-        .eq("id", payment.invoice_id);
+        // The member pages show "rejected" with the reason and ask for a new proof
+        .update({ status: "rejected", updated_at: new Date().toISOString() })
+        .eq("id", payment.invoice_id)
+        .eq("status", "submitted");
       if (invoiceErr) {
         return NextResponse.json(
           { success: false, message: "Pembayaran ditolak, tetapi status tagihan gagal diubah: " + invoiceErr.message },

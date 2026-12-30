@@ -17,7 +17,6 @@ export async function GET() {
       accounts,
       { data: events, error: evErr },
       { data: registrations, error: regErr },
-      { data: invoices, error: invErr },
       { data: transactions, error: txErr },
     ] = await Promise.all([
       syncFinanceAccountsWithSettings(supabase),
@@ -26,7 +25,6 @@ export async function GET() {
         .select("id, title, fee, start_time, end_time, status")
         .order("start_time", { ascending: false }),
       supabase.from("event_registrations").select("id, event_id, status"),
-      supabase.from("event_invoices").select("id, event_id, amount, status"),
       supabase
         .from("finance_transactions")
         .select(
@@ -44,7 +42,7 @@ export async function GET() {
       );
     }
 
-    const loadErr = regErr || invErr || txErr;
+    const loadErr = regErr || txErr;
     if (loadErr) throw new Error("Gagal memuat laporan event: " + loadErr.message);
 
     const reports = (events || []).map((evt) => {
@@ -54,21 +52,17 @@ export async function GET() {
         ["registered", "confirmed", "attended"].includes(r.status)
       ).length;
 
-      // Invoices paid
-      const eventInvs = (invoices || []).filter(
-        (inv) => inv.event_id === evt.id && inv.status === "paid"
-      );
-      const totalRegistrationIncome = eventInvs.reduce(
-        (sum, inv) => sum + (Number(inv.amount) || 0),
-        0
-      );
-
       // Event transactions
       const eventTxs = (transactions || []).filter((tx) => tx.event_id === evt.id);
       const incomeTxs = eventTxs.filter((tx) => tx.type === "income");
       const expenseTxs = eventTxs.filter((tx) => tx.type === "expense");
 
-      // Additional income (sponsorship / donasi). Registration fees are counted from paid invoices.
+      // Registration fees as booked, so this report and the cash book always show the same money
+      const totalRegistrationIncome = incomeTxs
+        .filter((tx) => tx.payment_id)
+        .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+
+      // Additional income (sponsorship / donasi)
       const additionalIncomeTxs = incomeTxs.filter((tx) => !tx.payment_id);
       const sponsorshipIncome = additionalIncomeTxs.reduce(
         (sum, tx) => sum + (Number(tx.amount) || 0),

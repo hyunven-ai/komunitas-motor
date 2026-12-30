@@ -5,6 +5,7 @@ import { accountsForTransfer } from "@/features/settings/bank-accounts";
 import { getSystemSettings } from "@/features/settings/queries";
 import { isStaff } from "@/lib/permissions/require-staff";
 import { paymentSubmissionSchema } from "@/features/finance/schemas";
+import { formatRupiah } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -172,7 +173,7 @@ export async function POST(req: NextRequest) {
     const { data: invoice } = UUID.test(invoiceId)
       ? await adminSupabase
           .from("event_invoices")
-          .select("id, status")
+          .select("id, status, amount, event:events(status)")
           .eq("id", invoiceId)
           .eq("member_id", member.id)
           .maybeSingle()
@@ -199,6 +200,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const event = invoice.event as unknown as { status: string } | null;
+    if (event?.status === "cancelled") {
+      return NextResponse.json(
+        { success: false, message: "Event ini dibatalkan, jadi tagihannya tidak perlu dibayar. Hubungi pengurus bila Anda sudah transfer." },
+        { status: 409 }
+      );
+    }
+    if (amount < Number(invoice.amount)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Jumlah transfer kurang dari tagihan ${formatRupiah(Number(invoice.amount))}. Lunasi dulu kekurangannya, lalu isi jumlah totalnya.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // Claim the invoice before saving the proof, so two clicks at once cannot leave two payments
+    const { data: claimed, error: claimError } = await adminSupabase
+      .from("event_invoices")
+      .update({ status: "submitted", updated_at: new Date().toISOString() })
+      .eq("id", invoiceId)
+      .in("status", ["unpaid", "rejected"])
+      .select("id");
+    if (claimError) throw new Error(claimError.message);
+    if (!claimed.length) {
+      return NextResponse.json(
+        { success: false, message: "Bukti pembayaran untuk tagihan ini sudah terkirim." },
+        { status: 409 }
+      );
+    }
+
     // Insert payment record
     const { data: payRecord, error: payError } = await adminSupabase
       .from("payments")
@@ -215,21 +248,12 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (payError) {
-      return NextResponse.json(
-        { success: false, message: "Gagal menyimpan bukti pembayaran: " + payError.message },
-        { status: 500 }
-      );
-    }
-
-    // Update invoice status to 'submitted'
-    const { error: statusError } = await adminSupabase
-      .from("event_invoices")
-      .update({ status: "submitted", updated_at: new Date().toISOString() })
-      .eq("id", invoiceId);
-
-    if (statusError) {
-      console.error("POST /api/member/invoices status error:", statusError);
-      await adminSupabase.from("payments").delete().eq("id", payRecord.id);
+      console.error("POST /api/member/invoices payment error:", payError);
+      const { error: releaseError } = await adminSupabase
+        .from("event_invoices")
+        .update({ status: invoice.status, updated_at: new Date().toISOString() })
+        .eq("id", invoiceId);
+      if (releaseError) console.error("POST /api/member/invoices release error:", releaseError);
       return NextResponse.json(
         { success: false, message: "Bukti pembayaran belum tersimpan. Silakan coba lagi." },
         { status: 500 }

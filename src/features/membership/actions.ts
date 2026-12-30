@@ -49,9 +49,9 @@ export async function submitMembershipApplication(
 
     const { data: openApps, error: lookupError } = await supabase
       .from("membership_applications")
-      .select("status, user_id")
+      .select("id, status, user_id")
       .eq("email", email)
-      .in("status", ["pending", "approved"]);
+      .in("status", ["pending", "approved", "revision_requested"]);
 
     if (lookupError) {
       console.error("Supabase application lookup error:", lookupError);
@@ -63,7 +63,10 @@ export async function submitMembershipApplication(
         message: "Email ini sudah memiliki pendaftaran yang sedang dalam proses review pengurus.",
       };
     }
-    const approvedUserIds = openApps.map((a) => a.user_id).filter(Boolean);
+    const approvedUserIds = openApps
+      .filter((a) => a.status === "approved")
+      .map((a) => a.user_id)
+      .filter(Boolean);
     const { data: activeMembers } = approvedUserIds.length
       ? await supabase.from("members").select("id").in("user_id", approvedUserIds).limit(1)
       : { data: null };
@@ -109,6 +112,26 @@ export async function submitMembershipApplication(
       status: "pending",
     };
 
+    // Staff asked this applicant for a correction: the new form replaces the old one in the queue
+    const toRevise = openApps.find((a) => a.status === "revision_requested");
+    if (toRevise) {
+      const { data: revised, error: reviseError } = await supabase
+        .from("membership_applications")
+        .update({ ...insertPayload, rejection_reason: null, reviewed_by: null, reviewed_at: null })
+        .eq("id", toRevise.id)
+        .eq("status", "revision_requested")
+        .select("id");
+      if (reviseError || !revised.length) {
+        console.error("Supabase application revision error:", reviseError);
+        return { success: false, message: SAVE_FAILED };
+      }
+      return {
+        success: true,
+        message: "Perbaikan data pendaftaran berhasil dikirim ke dewan pengurus.",
+        applicationId: revised[0].id,
+      };
+    }
+
     let { data: inserted, error } = await supabase
       .from("membership_applications")
       .insert(insertPayload)
@@ -136,6 +159,22 @@ export async function submitMembershipApplication(
       return {
         success: false,
         message: SAVE_FAILED,
+      };
+    }
+
+    // Two submissions at the same moment both pass the check above; only the first one stays
+    const { data: pending } = await supabase
+      .from("membership_applications")
+      .select("id")
+      .eq("email", email)
+      .eq("status", "pending")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
+    if (inserted && pending?.length && pending[0].id !== inserted.id) {
+      await supabase.from("membership_applications").delete().eq("id", inserted.id);
+      return {
+        success: false,
+        message: "Email ini sudah memiliki pendaftaran yang sedang dalam proses review pengurus.",
       };
     }
 

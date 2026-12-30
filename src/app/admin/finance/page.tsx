@@ -20,6 +20,7 @@ interface PendingPayment {
   memberNumber: string;
   eventName: string;
   amount: number;
+  invoiceAmount: number | null;
   bankName: string;
   accountName: string;
   proofUrl: string;
@@ -42,6 +43,17 @@ interface FinanceData {
 }
 
 const DATA_URL = "/api/admin/finance";
+
+/** Shown only when the transfer differs from the bill */
+function AmountDifference({ payment }: { payment: PendingPayment }) {
+  if (payment.invoiceAmount === null || payment.invoiceAmount === payment.amount) return null;
+  return (
+    <span className="text-amber-300">
+      {" "}
+      ({payment.amount < payment.invoiceAmount ? "kurang" : "lebih"} dari tagihan {formatRupiah(payment.invoiceAmount)})
+    </span>
+  );
+}
 
 export default function AdminFinancePage() {
   const [payments, setPayments] = React.useState<PendingPayment[]>(
@@ -361,6 +373,7 @@ export default function AdminFinancePage() {
                   <p className="text-sm text-neutral-400">
                     Event: <strong className="text-white">{p.eventName}</strong> &bull; Nominal:{" "}
                     <strong className="text-white tabular-nums text-sm">{formatRupiah(p.amount)}</strong>
+                    <AmountDifference payment={p} />
                   </p>
 
                   <p className="text-xs text-neutral-400">
@@ -541,6 +554,7 @@ export default function AdminFinancePage() {
                 <span className="text-neutral-400">Nominal:</span>
                 <span className="tabular-nums font-bold text-white">
                   {formatRupiah(approvingPayment.amount)}
+                  <AmountDifference payment={approvingPayment} />
                 </span>
               </div>
               <div className="flex justify-between">
