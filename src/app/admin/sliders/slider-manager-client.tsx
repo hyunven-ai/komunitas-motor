@@ -29,6 +29,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { HeroSlide } from "@/features/sliders/types";
+import { CommunityStatsFields, type CommunityStats } from "@/components/admin/community-stats-fields";
 import { SystemSettings } from "@/features/settings/types";
 import { saveSystemSettingsAction } from "@/features/settings/actions";
 import {
@@ -50,14 +51,13 @@ export function SliderManagerClient({
   initialSettings,
 }: SliderManagerClientProps) {
   const [slides, setSlides] = useState<HeroSlide[]>(initialSlides);
-  const [opSettings, setOpSettings] = useState<Partial<SystemSettings>>({
-    operationalStatus: initialSettings?.operationalStatus ?? "Sekretariat Sungai Pinyuh Aktif",
-    roadCode: initialSettings?.roadCode ?? "Respect All, Fear None",
-    convoyFormation: initialSettings?.convoyFormation ?? "Staggered Formation",
-    complianceNote: initialSettings?.complianceNote ?? "100% Zero-Alcohol",
-    showOperationalBar: initialSettings?.showOperationalBar ?? true,
+  const [stats, setStats] = useState<CommunityStats>({
+    foundedYear: initialSettings?.foundedYear,
+    riderCount: initialSettings?.riderCount,
+    touringCount: initialSettings?.touringCount,
+    showCommunityStats: initialSettings?.showCommunityStats,
   });
-  const [isSavingOp, setIsSavingOp] = useState(false);
+  const [isSavingStats, setIsSavingStats] = useState(false);
   const [selectedPreviewIndex, setSelectedPreviewIndex] = useState<number>(0);
   const [isPending, startTransition] = useTransition();
 
@@ -561,158 +561,43 @@ export function SliderManagerClient({
         </div>
       </div>
 
-      {/* 3.5. PENGATURAN SECTION STATUS OPERASIONAL (FRONTEND DISPATCH BAR) */}
+      {/* 3.5. ANGKA KOMUNITAS DI BERANDA */}
       <div className="space-y-4 pt-4 border-t border-white/10">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-red-600 animate-pulse" />
-              <h2 className="font-display font-extrabold text-xl text-white uppercase tracking-tight">
-                Pengaturan Section Status Operasional
-              </h2>
-            </div>
-            <p className="text-xs text-slate-400 mt-1">
-              Atur teks ringkasan operasional jalan raya yang tampil di bar hitam tepat di bawah banner slider utama beranda.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto bg-[#131724] px-3 py-1.5 rounded-lg border border-white/10">
-            <input
-              type="checkbox"
-              id="showOpBarInSlider"
-              checked={opSettings.showOperationalBar !== false}
-              onChange={(e) =>
-                setOpSettings((prev) => ({ ...prev, showOperationalBar: e.target.checked }))
-              }
-              className="rounded border-white/20 bg-charcoal text-red-600 focus:ring-red-500 cursor-pointer"
-            />
-            <Label htmlFor="showOpBarInSlider" className="text-xs text-white cursor-pointer select-none">
-              Tampilkan Bar di Beranda
-            </Label>
-          </div>
+        <div>
+          <h2 className="font-display font-extrabold text-xl text-white uppercase tracking-tight">
+            Angka Komunitas
+          </h2>
+          <p className="text-xs text-slate-400 mt-1">Tampil tepat di bawah banner slider utama beranda.</p>
         </div>
 
-        {/* Live Preview Bar */}
-        <div className="rounded-xl border border-white/10 bg-[#0E1017] p-4 space-y-2">
-          <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-neutral-400 border-b border-white/5 pb-2">
-            <span>Pratinjau Tampilan di Frontend</span>
-            <span className="text-red-400">Live Dispatch Preview</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-y-2 text-xs font-mono text-neutral-300 pt-1">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-red-600" />
-              <span className="text-white font-semibold uppercase">Status Operasional</span>
-              <span className="text-neutral-600">&bull;</span>
-              <span className="text-neutral-200">
-                {opSettings.operationalStatus || "Sekretariat Wilayah Aktif"}
-              </span>
-            </div>
-            <div className="hidden md:flex items-center gap-4">
-              <span>
-                <strong className="text-white">KODE JALAN:</strong>{" "}
-                {opSettings.roadCode || "Respect All, Fear None"}
-              </span>
-              <span className="text-neutral-600">&bull;</span>
-              <span>
-                <strong className="text-white">FORMASI KONVOI:</strong>{" "}
-                {opSettings.convoyFormation || "Staggered Formation (Selang-Seling)"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-neutral-400">Kepatuhan:</span>
-              <span className="text-red-400 font-bold">
-                {opSettings.complianceNote || "100% Zero-Alcohol"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Form Inputs */}
         <div className="rounded-2xl border border-white/10 bg-[#131724] p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="inputOpStatus" className="text-xs text-white font-medium">
-                1. Status Operasional (Kiri)
-              </Label>
-              <Input
-                id="inputOpStatus"
-                value={opSettings.operationalStatus || ""}
-                onChange={(e) =>
-                  setOpSettings((prev) => ({ ...prev, operationalStatus: e.target.value }))
-                }
-                placeholder="Contoh: Sekretariat Sungai Pinyuh Aktif"
-                className="text-xs bg-[#0b0d14] border-white/10 text-white"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="inputRoadCode" className="text-xs text-white font-medium">
-                2. Kode Jalan (Tengah)
-              </Label>
-              <Input
-                id="inputRoadCode"
-                value={opSettings.roadCode || ""}
-                onChange={(e) =>
-                  setOpSettings((prev) => ({ ...prev, roadCode: e.target.value }))
-                }
-                placeholder="Contoh: Respect All, Fear None"
-                className="text-xs bg-[#0b0d14] border-white/10 text-white"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="inputConvoy" className="text-xs text-white font-medium">
-                3. Formasi Konvoi (Tengah-Kanan)
-              </Label>
-              <Input
-                id="inputConvoy"
-                value={opSettings.convoyFormation || ""}
-                onChange={(e) =>
-                  setOpSettings((prev) => ({ ...prev, convoyFormation: e.target.value }))
-                }
-                placeholder="Contoh: Staggered Formation (Selang-Seling)"
-                className="text-xs bg-[#0b0d14] border-white/10 text-white"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="inputCompliance" className="text-xs text-white font-medium">
-                4. Kepatuhan AD/ART (Kanan)
-              </Label>
-              <Input
-                id="inputCompliance"
-                value={opSettings.complianceNote || ""}
-                onChange={(e) =>
-                  setOpSettings((prev) => ({ ...prev, complianceNote: e.target.value }))
-                }
-                placeholder="Contoh: 100% Zero-Alcohol"
-                className="text-xs bg-[#0b0d14] border-white/10 text-white"
-              />
-            </div>
-          </div>
+          <CommunityStatsFields
+            value={stats}
+            onChange={(patch) => setStats((prev) => ({ ...prev, ...patch }))}
+          />
 
           <div className="flex justify-end pt-2 border-t border-white/5">
             <Button
               type="button"
-              disabled={isSavingOp}
+              disabled={isSavingStats}
               onClick={async () => {
-                setIsSavingOp(true);
+                setIsSavingStats(true);
                 try {
-                  const res = await saveSystemSettingsAction(opSettings);
+                  const res = await saveSystemSettingsAction(stats);
                   if (res.success) {
-                    showAlert("success", "Section status operasional berhasil disimpan & diperbarui!");
+                    showAlert("success", "Angka komunitas berhasil disimpan!");
                   } else {
-                    showAlert("error", res.message || "Gagal menyimpan status operasional.");
+                    showAlert("error", res.message || "Gagal menyimpan angka komunitas.");
                   }
                 } catch {
                   showAlert("error", "Terjadi kesalahan saat menyimpan data.");
                 } finally {
-                  setIsSavingOp(false);
+                  setIsSavingStats(false);
                 }
               }}
               className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider gap-2 px-5 py-2.5 rounded-lg shadow-md"
             >
-              {isSavingOp ? (
+              {isSavingStats ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Menyimpan...</span>
@@ -720,7 +605,7 @@ export function SliderManagerClient({
               ) : (
                 <>
                   <Save className="h-4 w-4" />
-                  <span>Simpan Status Operasional</span>
+                  <span>Simpan Angka Komunitas</span>
                 </>
               )}
             </Button>

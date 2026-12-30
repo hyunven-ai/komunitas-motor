@@ -14,12 +14,11 @@ export interface SystemSettings {
   bcaAccountHolder?: string;
   mandiriAccountNumber?: string;
   mandiriAccountHolder?: string;
-  // Status Operasional Bar
-  operationalStatus?: string;
-  roadCode?: string;
-  convoyFormation?: string;
-  complianceNote?: string;
-  showOperationalBar?: boolean;
+  // Angka komunitas di beranda (yang kosong tidak ditampilkan)
+  foundedYear?: string;
+  riderCount?: string;
+  touringCount?: string;
+  showCommunityStats?: boolean;
   // SEO & Webmaster Integrations
   googleVerificationToken?: string;
   gaMeasurementId?: string;
@@ -56,11 +55,10 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   bcaAccountHolder: "Borneo Brotherhood Community",
   mandiriAccountNumber: "133-00-29381-00",
   mandiriAccountHolder: "Borneo Brotherhood Kas",
-  operationalStatus: "Sekretariat Sungai Pinyuh Aktif",
-  roadCode: "Respect All, Fear None",
-  convoyFormation: "Staggered Formation",
-  complianceNote: "100% Zero-Alcohol & Safety Riding",
-  showOperationalBar: true,
+  foundedYear: "2026",
+  riderCount: "20+",
+  touringCount: "8",
+  showCommunityStats: true,
   defaultLocale: "id",
   latitude: -0.0263,
   longitude: 109.3425,

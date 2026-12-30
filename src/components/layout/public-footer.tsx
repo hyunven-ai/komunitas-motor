@@ -4,7 +4,7 @@ import { Shield, MapPin, Phone, Mail } from "lucide-react";
 import { SystemSettings } from "@/features/settings/types";
 
 interface PublicFooterProps {
-  settings?: Pick<SystemSettings, "siteName" | "basecampAddress" | "hotlinePhone" | "secretariatEmail">;
+  settings?: Pick<SystemSettings, "siteName" | "foundedYear" | "basecampAddress" | "hotlinePhone" | "secretariatEmail">;
 }
 
 export function PublicFooter({ settings }: PublicFooterProps) {
@@ -33,7 +33,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
                 className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_2px_12px_rgba(239,68,68,0.3)]"
               />
               <p className="text-xs tracking-widest text-neutral-400 font-mono uppercase">
-                Est. 2018 &bull; {siteName}
+                {settings?.foundedYear ? `Est. ${settings.foundedYear} • ` : ""}{siteName}
               </p>
             </div>
             <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed font-sans">
@@ -74,7 +74,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
               </li>
               <li>
                 <Link href="/committee" className="inline-flex min-h-11 md:min-h-7 items-center transition-colors hover:text-white">
-                  Dewan Pengurus 2024–2027
+                  Dewan Pengurus
                 </Link>
               </li>
               <li>

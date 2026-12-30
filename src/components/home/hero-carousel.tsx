@@ -11,6 +11,9 @@ import {
 } from "lucide-react";
 import { HeroSlide, DEFAULT_HERO_SLIDES } from "@/features/sliders/types";
 
+/** Height of the text block at the bottom of a preview card; the text is aligned to its bottom edge */
+const CARD_TEXT_HEIGHT = 136;
+
 function cleanSlideImageUrl(url: string): string {
   if (!url) return url;
   if (url.includes("images.unsplash.com")) {
@@ -141,7 +144,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         if (content) {
           gsap.set(content, {
             x: xPos,
-            y: config.offsetTop + config.cardHeight - 95,
+            y: config.offsetTop + config.cardHeight - CARD_TEXT_HEIGHT,
             width: config.cardWidth,
             opacity: 1,
             zIndex: 30,
@@ -329,7 +332,8 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             if (prvContent) {
               gsap.set(prvContent, {
                 x: xNew,
-                y: config.offsetTop + config.cardHeight - 95,
+                width: config.cardWidth,
+                y: config.offsetTop + config.cardHeight - CARD_TEXT_HEIGHT,
                 opacity: 1,
                 zIndex: 30,
               });
@@ -370,7 +374,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           if (content) {
             gsap.to(content, {
               x: xNew,
-              y: config.offsetTop + config.cardHeight - 95,
+              y: config.offsetTop + config.cardHeight - CARD_TEXT_HEIGHT,
               opacity: 1,
               zIndex: 30,
               duration: 0.75,
@@ -461,7 +465,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   return (
     <section
       ref={containerRef}
-      className="relative w-full overflow-hidden bg-[#07080C] min-h-[640px] h-[85vh] lg:h-[88vh] lg:min-h-[680px] lg:max-h-[900px] flex flex-col justify-between select-none"
+      className="relative isolate w-full overflow-hidden bg-[#07080C] min-h-[640px] h-[85vh] lg:h-[88vh] lg:min-h-[680px] lg:max-h-[900px] flex flex-col justify-between select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={() => setIsPaused(true)}
@@ -469,11 +473,13 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
     >
       {/* 1. TOP PROGRESS INDICATOR BAR (SEEN IN VIDEO) */}
       <div className="absolute top-0 inset-x-0 h-1 bg-white/10 z-50">
-        <div className="tc-progress-foreground h-full bg-gradient-to-r from-red-600 via-red-500 to-amber-400 w-1/6 transition-all" />
+        <div className="tc-progress-foreground h-full bg-red-500 w-1/6 transition-all" />
       </div>
 
       {/* 2. ABSOLUTE CARDS LAYER (OPENING EFFECT ENGINE & LCP DISCOVERABLE) */}
-      <div className="absolute inset-0 pointer-events-none z-10">
+      {/* No z-index here: the cards must stack against the contrast overlay (z-21) one by one, so the
+          full-screen photo sits below it and the preview cards above it. */}
+      <div className="absolute inset-0 pointer-events-none">
         {activeSlides.map((slide, index) => (
           <div
             key={slide.id}
@@ -501,7 +507,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               className="object-cover pointer-events-none select-none"
             />
             {/* Soft bottom scrim for preview typography legibility (keeps photo colors natural & vivid) */}
-            <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/90 via-black/35 to-transparent pointer-events-none" />
+            <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/90 via-black/60 to-transparent pointer-events-none" />
           </div>
         ))}
 
@@ -511,14 +517,16 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             key={`content-${slide.id}`}
             id={`tc-content-${index}`}
             onClick={() => onCardClicked(index)}
-            className="absolute left-0 top-0 pl-4 pr-3 pointer-events-auto cursor-pointer z-30 select-none opacity-0"
+            className="absolute left-0 top-0 px-4 pb-4 flex flex-col justify-end pointer-events-auto cursor-pointer z-30 select-none opacity-0"
+            style={{ height: CARD_TEXT_HEIGHT }}
           >
             <div className="w-6 h-1 rounded-full bg-red-500 mb-2" />
-            <div className="text-xs font-mono uppercase tracking-wider text-neutral-300 truncate max-w-[170px]">
+            <div className="text-xs font-sans font-medium leading-snug text-white/80 mb-1">
               {slide.location}
             </div>
-            <div className="text-sm font-display font-black text-white leading-tight uppercase line-clamp-2 drop-shadow-md">
-              {slide.headlinePart1} {slide.headlineGold}
+            <div className="text-base font-display font-bold text-white leading-tight uppercase">
+              <span className="block">{slide.headlinePart1}</span>
+              <span className="block">{slide.headlineGold}</span>
             </div>
           </div>
         ))}
@@ -526,8 +534,10 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
       {/* 2.5 ACTIVE BACKGROUND CONTRAST OVERLAY (Behind preview cards, enhances headline legibility seamlessly) */}
       <div className="absolute inset-0 pointer-events-none z-[21]">
-        <div className="absolute inset-0 bg-gradient-to-t from-[#07080C] via-transparent to-black/25" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#07080C]/85 via-[#07080C]/40 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#07080C] to-transparent" />
+        {/* The text spans the full width on phones, so the photo is darkened evenly there */}
+        <div className="absolute inset-0 bg-[#07080C]/55 lg:hidden" />
+        <div className="absolute inset-0 hidden lg:block bg-[linear-gradient(to_right,rgba(7,8,12,0.94)_0%,rgba(7,8,12,0.88)_22%,rgba(7,8,12,0.68)_40%,rgba(7,8,12,0.34)_56%,rgba(7,8,12,0.1)_72%,transparent_88%)]" />
       </div>
 
       {/* 3. DUAL DETAILS LAYER: #tc-details-even & #tc-details-odd FOR FLAWLESS CROSS-FADE */}
@@ -559,14 +569,14 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                   <span className="tc-title-1 block">
                     {isInitialActive ? initialSlide?.headlinePart1 || "DESTINASI" : "DESTINASI"}
                   </span>
-                  <span className="tc-title-2 block text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-red-400 to-amber-400">
+                  <span className="tc-title-2 block text-red-500">
                     {isInitialActive ? initialSlide?.headlineGold || "NUSANTARA" : "NUSANTARA"}
                   </span>
                 </h1>
               </div>
 
               {/* Descriptive Paragraph */}
-              <p className="tc-desc text-xs sm:text-sm md:text-base text-neutral-300/90 leading-relaxed max-w-xl font-sans drop-shadow">
+              <p className="tc-desc text-xs sm:text-sm md:text-base text-neutral-200 leading-relaxed max-w-xl font-sans drop-shadow">
                 {isInitialActive
                   ? initialSlide?.subtitle || "Menembus bentang alam eksotis dengan formasi konvoi selang-seling yang disiplin dan aman."
                   : "Menembus bentang alam eksotis dengan formasi konvoi selang-seling yang disiplin dan aman."}
@@ -614,7 +624,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           {/* Sub progress bar */}
           <div className="flex-1 max-w-md mx-4 hidden sm:flex items-center gap-3">
             <div className="h-[2px] w-full bg-white/15 rounded-full overflow-hidden relative">
-              <div className="tc-progress-foreground h-full bg-gradient-to-r from-red-500 to-amber-400 rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(239,68,68,0.7)]" />
+              <div className="tc-progress-foreground h-full bg-red-500 rounded-full transition-all duration-300" />
             </div>
           </div>
 

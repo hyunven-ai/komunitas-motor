@@ -79,25 +79,15 @@ export function HeroSkeleton() {
 }
 
 /**
- * 2. Grounded Dispatch Bar Skeleton
+ * 2. Community Numbers Skeleton
  */
-export function DispatchBarSkeleton() {
+export function CommunityStatsSkeleton() {
   return (
-    <div className="bg-[#10121A] border-y border-white/10 py-3.5">
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-y-2 text-xs">
-          <div className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full bg-red-600 animate-ping" />
-            <SkeletonBlock className="h-4 w-28" />
-            <span className="text-neutral-600">&bull;</span>
-            <SkeletonBlock className="h-4 w-36" />
-          </div>
-          <div className="hidden md:flex items-center gap-6">
-            <SkeletonBlock className="h-4 w-40" />
-            <span className="text-neutral-600">&bull;</span>
-            <SkeletonBlock className="h-4 w-32" />
-          </div>
-        </div>
+    <div className="bg-[#0B0D12] border-b border-white/10">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex gap-8 py-6 sm:py-8">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <SkeletonBlock key={i} className="h-14 sm:h-12 flex-1" />
+        ))}
       </div>
     </div>
   );

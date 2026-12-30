@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React, { Suspense, cache } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -12,7 +12,6 @@ import {
   Users,
   Camera,
   BookOpen,
-  Award,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HeroCarousel } from "@/components/home/hero-carousel";
@@ -28,7 +27,7 @@ import {
 } from "@/components/ui/motion";
 import {
   HeroSkeleton,
-  DispatchBarSkeleton,
+  CommunityStatsSkeleton,
   SpotlightEventsSkeleton,
   MediaCarouselSkeleton,
   SponsorsSkeleton,
@@ -36,14 +35,27 @@ import {
 import { fetchEventsList } from "@/features/events/queries";
 import { getActiveHeroSlides } from "@/features/sliders/queries";
 import { getMainSponsors } from "@/features/sponsors/queries";
-import { fetchGalleryAlbumsList } from "@/features/gallery/queries";
-import { fetchNewsArticlesList } from "@/features/cms/queries";
+import { fetchGalleryAlbumsList, type GalleryAlbumItem } from "@/features/gallery/queries";
+import { fetchNewsArticlesList, type NewsArticleItem } from "@/features/cms/queries";
 import { getSystemSettings } from "@/features/settings/queries";
 import committeeData from "@/data/committee-data.json";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import { splitEventsBySchedule } from "@/lib/event-schedule";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * Shared by the agenda and media sections. Without upcoming events the agenda shows album
+ * highlights instead, and the media section then leaves the albums out so they do not repeat.
+ */
+const getAgendaData = cache(async () => {
+  const [allEvents, albums] = await Promise.all([
+    fetchEventsList(),
+    fetchGalleryAlbumsList({ publicOnly: true }),
+  ]);
+  const upcoming = splitEventsBySchedule(allEvents).upcoming.slice(0, 3);
+  return { upcoming, albums, showAlbumHighlights: upcoming.length === 0 && albums.length > 0 };
+});
 
 /**
  * 1. ASYNC SECTION: Hero Carousel (loads independently)
@@ -54,57 +66,51 @@ async function HeroSection() {
 }
 
 /**
- * 2. ASYNC SECTION: Grounded Dispatch Bar
+ * 2. ASYNC SECTION: Community numbers (edited in Admin > Pengaturan)
  */
-async function DispatchBarSection() {
+async function CommunityStatsSection() {
   const settings = await getSystemSettings();
-  if (settings.showOperationalBar === false) return null;
+  if (settings.showCommunityStats === false) return null;
+
+  const stats = [
+    { value: settings.foundedYear?.trim(), label: "Tahun berdiri" },
+    { value: settings.riderCount?.trim(), label: "Rider" },
+    { value: settings.touringCount?.trim(), label: "Touring" },
+  ].filter((s) => s.value);
+  if (stats.length === 0) return null;
 
   return (
-    <SectionReveal direction="none">
-      <section className="bg-[#10121A] border-y border-white/10 py-3.5">
-        <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-y-2 text-xs font-mono text-neutral-300">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-red-600 animate-pulse" />
-              <span className="text-neutral-100 font-semibold tracking-wider uppercase">
-                Status Operasional
-              </span>
-              <span className="text-neutral-400">&bull;</span>
-              <span className="text-neutral-300">{settings.operationalStatus || "Sekretariat Wilayah Aktif"}</span>
-            </div>
-
-            <div className="hidden md:flex items-center gap-6">
-              <span>
-                <strong className="text-neutral-100">KODE JALAN:</strong>{" "}
-                <span className="text-neutral-300">{settings.roadCode || "Respect All, Fear None"}</span>
-              </span>
-              <span className="text-neutral-400">&bull;</span>
-              <span>
-                <strong className="text-neutral-100">FORMASI KONVOI:</strong>{" "}
-                <span className="text-neutral-300">{settings.convoyFormation || "Staggered Formation (Selang-Seling)"}</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-neutral-300 font-medium">Kepatuhan AD/ART:</span>
-              <span className="text-neutral-100 font-bold">
-                {settings.complianceNote || "100% Zero-Alcohol"}
-              </span>
-            </div>
+    <section aria-label="Angka komunitas" className="bg-[#0B0D12] border-b border-white/10">
+      <dl className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex divide-x divide-white/10">
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className="flex-1 flex flex-col-reverse sm:flex-row-reverse sm:items-baseline sm:justify-end gap-1 sm:gap-4 py-6 sm:py-8 px-4 sm:px-8 first:pl-0 last:pr-0"
+          >
+            <dt className="text-xs sm:text-base text-neutral-300">{s.label}</dt>
+            <dd className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white">{s.value}</dd>
           </div>
-        </div>
-      </section>
-    </SectionReveal>
+        ))}
+      </dl>
+    </section>
   );
+}
+
+/** Opening line of the community introduction; the year comes from Admin > Pengaturan */
+async function FoundingLine() {
+  const { foundedYear } = await getSystemSettings();
+  const year = foundedYear?.trim();
+  return <>{year ? `Sejak berdiri pada ${year}, ` : ""}Borneo Brotherhood</>;
 }
 
 /**
  * 3. ASYNC SECTION: Spotlight Events (3 Cards)
  */
 async function SpotlightEventsSection() {
-  const allEvents = await fetchEventsList();
-  const spotlightEvents = splitEventsBySchedule(allEvents).upcoming.slice(0, 3);
+  const { upcoming: spotlightEvents, albums, showAlbumHighlights } = await getAgendaData();
+  if (spotlightEvents.length === 0) {
+    return <NoUpcomingEvents albums={showAlbumHighlights ? albums.slice(0, 3) : []} />;
+  }
 
   return (
     <SectionReveal>
@@ -135,21 +141,7 @@ async function SpotlightEventsSection() {
           </div>
 
           <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {spotlightEvents.length === 0 ? (
-              <div className="col-span-full p-12 rounded-lg border border-white/10 bg-[#12141C] text-center text-neutral-400 space-y-4">
-                <Calendar className="h-10 w-10 mx-auto text-neutral-500" />
-                <p className="text-base font-medium text-white">Belum ada agenda touring mendatang saat ini.</p>
-                <p className="text-xs text-neutral-400 max-w-md mx-auto">
-                  Informasi rute ekspedisi berikutnya sedang disurvei oleh Road Captain dan akan diumumkan secara bertahap.
-                </p>
-                <Link href="/events">
-                  <Button variant="outline" size="sm" className="h-11 text-xs border-white/20 text-neutral-200">
-                    Lihat Kegiatan yang Sudah Terlaksana
-                  </Button>
-                </Link>
-              </div>
-            ) : (
-              spotlightEvents.map((event, index) => {
+            {spotlightEvents.map((event, index) => {
                 const isFull = event.registeredCount >= event.capacity;
                 const remainingSlots = Math.max(0, event.capacity - event.registeredCount);
 
@@ -245,9 +237,131 @@ async function SpotlightEventsSection() {
                     </div>
                   </StaggerItem>
                 );
-              })
-            )}
+              })}
           </StaggerContainer>
+        </div>
+      </section>
+    </SectionReveal>
+  );
+}
+
+/** Agenda section while no touring is scheduled: a slim notice, then photos of past rides */
+function NoUpcomingEvents({ albums }: { albums: GalleryAlbumItem[] }) {
+  return (
+    <SectionReveal>
+      <section className="py-16 sm:py-24 bg-[#0E1017] border-b border-white/10">
+        <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-x-6 rounded-md bg-white/[0.06] px-4 py-3 sm:py-1.5 text-sm">
+            <p className="text-neutral-200">Jadwal touring berikutnya belum diumumkan.</p>
+            <Link
+              href="/events"
+              className="inline-flex min-h-11 items-center gap-1.5 font-medium text-white hover:text-red-400 transition-colors"
+            >
+              <span>Lihat agenda touring</span>
+              <ArrowRight className="h-4 w-4 text-red-500" />
+            </Link>
+          </div>
+
+          {albums.length > 0 && (
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mt-12 sm:mt-16 mb-8">
+                <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight leading-tight text-[#F5F5F2]">
+                  Jejak <span className="text-red-500">Touring Kami</span>
+                </h2>
+                <Link
+                  href="/gallery"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-neutral-200 hover:text-white transition-colors"
+                >
+                  <span>Lihat semua foto</span>
+                  <ArrowRight className="h-4 w-4 text-red-500" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6">
+                {albums.map((album) => (
+                  <Link key={album.id} href="/gallery" className="group block">
+                    <div className="relative aspect-[3/2] overflow-hidden rounded-md bg-[#181B26]">
+                      <Image
+                        src={album.coverImageUrl}
+                        alt={`Foto ${album.title}`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        loading="lazy"
+                      />
+                    </div>
+                    <h3 className="mt-4 font-display text-xl font-bold uppercase leading-snug text-white group-hover:text-red-400 transition-colors">
+                      {album.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-neutral-400">
+                      {album.location}, {album.date}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+    </SectionReveal>
+  );
+}
+
+/** News on its own, used while the album photos are shown in the agenda section */
+function NewsSection({ articles }: { articles: NewsArticleItem[] }) {
+  if (articles.length === 0) return null;
+
+  return (
+    <SectionReveal>
+      <section className="py-16 sm:py-24 bg-[#0B0D12] border-b border-white/10">
+        <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight leading-tight text-[#F5F5F2]">
+              Kabar &amp; <span className="text-red-500">Cerita</span>
+            </h2>
+            <Link
+              href="/news"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-neutral-200 hover:text-white transition-colors"
+            >
+              <span>Lihat semua berita</span>
+              <ArrowRight className="h-4 w-4 text-red-500" />
+            </Link>
+          </div>
+
+          <div className="divide-y divide-white/10 border-y border-white/10">
+            {articles.slice(0, 3).map((article) => (
+              <Link
+                key={article.id}
+                href={`/news/${article.slug}`}
+                className="group grid grid-cols-1 sm:grid-cols-[240px_1fr] lg:grid-cols-[320px_1fr] gap-5 sm:gap-8 py-8 sm:items-center"
+              >
+                <div className="relative aspect-video overflow-hidden rounded-md bg-[#181B26]">
+                  {article.coverImageUrl && (
+                    <Image
+                      src={article.coverImageUrl}
+                      alt=""
+                      fill
+                      sizes="(max-width: 640px) 100vw, 320px"
+                      className="object-cover"
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-neutral-400">
+                    {article.publishedAt}
+                    {article.category ? ` · ${article.category}` : ""}
+                  </p>
+                  <h3 className="font-display text-xl sm:text-2xl font-bold uppercase leading-snug text-white group-hover:text-red-400 transition-colors">
+                    {article.title}
+                  </h3>
+                  {article.summary && article.summary !== article.title && (
+                    <p className="text-sm text-neutral-300 leading-relaxed line-clamp-2 max-w-2xl">{article.summary}</p>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
     </SectionReveal>
@@ -258,10 +372,11 @@ async function SpotlightEventsSection() {
  * 4. ASYNC SECTION: Media Carousel (Gallery & News Side-by-Side)
  */
 async function MediaCarouselSection() {
-  const [galleryAlbums, newsArticles] = await Promise.all([
-    fetchGalleryAlbumsList({ publicOnly: true }),
+  const [{ albums: galleryAlbums, showAlbumHighlights }, newsArticles] = await Promise.all([
+    getAgendaData(),
     fetchNewsArticlesList("published"),
   ]);
+  if (showAlbumHighlights) return <NewsSection articles={newsArticles} />;
 
   return (
     <SectionReveal>
@@ -329,9 +444,9 @@ export default function HomePage() {
       {/* 1. DOCUMENTARY HERO (Above-the-fold Instant Initial Document Paint) */}
       <HeroSection />
 
-      {/* 2. GROUNDED DISPATCH BAR (Progressive Stream) */}
-      <Suspense fallback={<DispatchBarSkeleton />}>
-        <DispatchBarSection />
+      {/* 2. COMMUNITY NUMBERS (Progressive Stream) */}
+      <Suspense fallback={<CommunityStatsSkeleton />}>
+        <CommunityStatsSection />
       </Suspense>
 
       {/* 3. EDITORIAL MANIFESTO (Immediate Stream + Scroll Reveal) */}
@@ -346,17 +461,17 @@ export default function HomePage() {
                   <span>Prinsip Kehormatan Komunitas</span>
                 </div>
 
-                <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-[#F5F5F2] leading-tight">
-                  MENJELAJAH DENGAN KEHORMATAN. <br />
-                  <span className="text-red-500">SATU ASPAL, TANPA AROGANSI.</span>
+                <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-[#F5F5F2] leading-[1.2]">
+                  Satu aspal, <br />
+                  <span className="text-red-500">tanpa arogansi.</span>
                 </h2>
 
                 <blockquote className="border-l-2 border-red-600 pl-5 py-1 text-sm sm:text-base text-neutral-300 italic font-sans leading-relaxed">
                   &ldquo;Jalan raya adalah fasilitas bersama milik rakyat. Strobo liar, sirine intimidatif, dan arogansi knalpot adalah musuh terbesar kehormatan seorang rider sejati.&rdquo;
                 </blockquote>
 
-                <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed font-sans">
-                  Sejak berdiri pada Oktober 2018 di kaki Gunung Salak, Bogor, Brotherhood Motorcycle Community berkomitmen mengikis stigma negatif klub motor. Kami dipersatukan oleh sumpah integritas, disiplin berkendara yang ketat, dan dedikasi sosial di setiap titik singgah ekspedisi.
+                <p className="text-sm text-neutral-300 leading-relaxed font-sans">
+                  <FoundingLine /> berkomitmen mengikis stigma negatif klub motor. Kami dipersatukan oleh sumpah integritas, disiplin berkendara yang ketat, dan dedikasi sosial di setiap titik singgah ekspedisi.
                 </p>
 
                 <div className="pt-2">
@@ -371,55 +486,47 @@ export default function HomePage() {
               </div>
 
               {/* Right Column: 3 Authentic Tenets */}
-              <div className="lg:col-span-6 space-y-4">
-                <div className="p-6 rounded-lg border border-white/10 bg-[#12141C] transition-colors hover:border-white/20">
-                  <div className="flex items-start gap-4">
-                    <div className="h-10 w-10 rounded-lg bg-[#181B26] border border-white/10 flex items-center justify-center text-red-500 shrink-0">
-                      <Shield className="h-5 w-5" />
-                    </div>
-                    <div className="space-y-1">
-                      <h3 className="font-display text-base font-bold text-white uppercase tracking-wide">
-                        01. Disiplin Formasi &amp; Komando Road Captain
-                      </h3>
-                      <p className="text-xs text-neutral-400 leading-relaxed font-sans">
-                        Formasi zig-zag teratur dengan batas kecepatan terkoordinasi (maksimal 70 km/jam). Mematuhi sinyal tangan komando Road Captain dan memastikan tidak ada peserta yang terpisah dari barisan.
-                      </p>
-                    </div>
+              <ol className="lg:col-span-6 divide-y divide-white/15 border-y border-white/15">
+                <li className="flex gap-5 sm:gap-8 py-7 sm:py-8">
+                  <span aria-hidden="true" className="w-12 sm:w-16 shrink-0 font-display text-4xl sm:text-6xl font-bold leading-none text-red-500">
+                    01
+                  </span>
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg sm:text-xl font-bold uppercase leading-snug text-white">
+                      Disiplin Formasi &amp; Komando Road Captain
+                    </h3>
+                    <p className="text-sm text-neutral-300 leading-relaxed">
+                      Formasi zig-zag teratur dengan batas kecepatan terkoordinasi (maksimal 70 km/jam). Mematuhi sinyal tangan komando Road Captain dan memastikan tidak ada peserta yang terpisah dari barisan.
+                    </p>
                   </div>
-                </div>
-
-                <div className="p-6 rounded-lg border border-white/10 bg-[#12141C] transition-colors hover:border-white/20">
-                  <div className="flex items-start gap-4">
-                    <div className="h-10 w-10 rounded-lg bg-[#181B26] border border-white/10 flex items-center justify-center text-red-500 shrink-0">
-                      <CheckCircle2 className="h-5 w-5" />
-                    </div>
-                    <div className="space-y-1">
-                      <h3 className="font-display text-base font-bold text-white uppercase tracking-wide">
-                        02. Zero Alcohol &amp; Kepatuhan Safety Gear
-                      </h3>
-                      <p className="text-xs text-neutral-400 leading-relaxed font-sans">
-                        Nol toleransi bagi alkohol dan obat terlarang. Wajib menggunakan helm standar SNI/DOT/ECE, jaket berprotektor, sarung tangan tertutup, dan sepatu tinggi menutupi mata kaki.
-                      </p>
-                    </div>
+                </li>
+                <li className="flex gap-5 sm:gap-8 py-7 sm:py-8">
+                  <span aria-hidden="true" className="w-12 sm:w-16 shrink-0 font-display text-4xl sm:text-6xl font-bold leading-none text-red-500">
+                    02
+                  </span>
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg sm:text-xl font-bold uppercase leading-snug text-white">
+                      Zero Alcohol &amp; Kepatuhan Safety Gear
+                    </h3>
+                    <p className="text-sm text-neutral-300 leading-relaxed">
+                      Nol toleransi bagi alkohol dan obat terlarang. Wajib menggunakan helm standar SNI/DOT/ECE, jaket berprotektor, sarung tangan tertutup, dan sepatu tinggi menutupi mata kaki.
+                    </p>
                   </div>
-                </div>
-
-                <div className="p-6 rounded-lg border border-white/10 bg-[#12141C] transition-colors hover:border-white/20">
-                  <div className="flex items-start gap-4">
-                    <div className="h-10 w-10 rounded-lg bg-[#181B26] border border-white/10 flex items-center justify-center text-red-500 shrink-0">
-                      <Award className="h-5 w-5" />
-                    </div>
-                    <div className="space-y-1">
-                      <h3 className="font-display text-base font-bold text-white uppercase tracking-wide">
-                        03. Aksi Kemanusiaan &amp; Non-Komersial
-                      </h3>
-                      <p className="text-xs text-neutral-400 leading-relaxed font-sans">
-                        Organisasi tidak mencari keuntungan materiil dari anggota. Setiap agenda ekspedisi selalu mengalokasikan donasi sosial bagi warga lokal di daerah yang dilalui.
-                      </p>
-                    </div>
+                </li>
+                <li className="flex gap-5 sm:gap-8 py-7 sm:py-8">
+                  <span aria-hidden="true" className="w-12 sm:w-16 shrink-0 font-display text-4xl sm:text-6xl font-bold leading-none text-red-500">
+                    03
+                  </span>
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg sm:text-xl font-bold uppercase leading-snug text-white">
+                      Aksi Kemanusiaan &amp; Non-Komersial
+                    </h3>
+                    <p className="text-sm text-neutral-300 leading-relaxed">
+                      Organisasi tidak mencari keuntungan materiil dari anggota. Setiap agenda ekspedisi selalu mengalokasikan donasi sosial bagi warga lokal di daerah yang dilalui.
+                    </p>
                   </div>
-                </div>
-              </div>
+                </li>
+              </ol>
             </div>
           </div>
         </section>
@@ -442,7 +549,7 @@ export default function HomePage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 pb-6 border-b border-white/10">
               <div>
                 <span className="text-xs font-mono uppercase tracking-widest text-neutral-400">
-                  Struktur Organisasi Periode 2024–2027
+                  Struktur Organisasi
                 </span>
                 <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-[#F5F5F2] mt-1">
                   Dewan Pengurus &amp; <span className="text-red-500">Komando Lapangan</span>
@@ -552,7 +659,7 @@ export default function HomePage() {
                         Nomor Anggota Unik Berurutan
                       </h3>
                       <p className="text-xs text-neutral-400">
-                        Setiap anggota mendapat nomor resmi yang berurutan dan tidak pernah ganda (misal: BMC-2018-0001).
+                        Setiap anggota mendapat nomor resmi yang berurutan dan tidak pernah ganda (misal: BMC-2026-0001).
                       </p>
                     </div>
                   </div>
@@ -609,11 +716,11 @@ export default function HomePage() {
                 <div className="w-full max-w-[480px]">
                   <DigitalKtaCard
                     fullName="BAMBANG WIJAYA"
-                    memberNumber="BMC-2024-0012"
+                    memberNumber="BMC-2026-0012"
                     nrta="NRTA-0012"
                     motorcyclePlate="KB 4521 XX"
                     motorcycleModel="Kawasaki Versys 650"
-                    joinedDate="12 Oktober 2024"
+                    joinedDate="12 Oktober 2026"
                     validUntil="SEUMUR HIDUP"
                     status="active"
                   />

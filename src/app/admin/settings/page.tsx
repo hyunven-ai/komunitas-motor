@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { CommunityStatsFields } from "@/components/admin/community-stats-fields";
 import { SystemSettings, DEFAULT_SYSTEM_SETTINGS } from "@/features/settings/types";
 
 export default function AdminSettingsPage() {
@@ -311,95 +312,22 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* 2.5. Bar Status Operasional (Frontend Dispatch Bar) */}
+        {/* 2.5. Angka komunitas di beranda */}
         <Card className="border-white/10 bg-asphalt/60">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Shield className="h-4 w-4 text-red-500" />
-                <span>Bar Status Operasional (Frontend Dispatch Bar)</span>
-              </CardTitle>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="showOpBar"
-                  checked={settings.showOperationalBar !== false}
-                  onChange={(e) =>
-                    setSettings({ ...settings, showOperationalBar: e.target.checked })
-                  }
-                  className="rounded border-white/20 bg-charcoal text-red-600 focus:ring-red-500"
-                />
-                <Label htmlFor="showOpBar" className="text-xs text-bone cursor-pointer">
-                  Tampilkan di Beranda
-                </Label>
-              </div>
-            </div>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Shield className="h-4 w-4 text-red-500" />
+              <span>Angka Komunitas di Beranda</span>
+            </CardTitle>
             <CardDescription className="text-xs text-bone-muted pt-1">
-              Konfigurasi teks ringkasan operasional jalan raya yang tampil tepat di bawah banner hero beranda.
+              Tampil tepat di bawah banner utama beranda.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="opStatus" className="text-xs">
-                  Status Operasional (Kiri)
-                </Label>
-                <Input
-                  id="opStatus"
-                  value={settings.operationalStatus || ""}
-                  onChange={(e) =>
-                    setSettings({ ...settings, operationalStatus: e.target.value })
-                  }
-                  placeholder="Contoh: Sekretariat Sungai Pinyuh Aktif"
-                  className="text-xs bg-charcoal border-white/10"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="roadCode" className="text-xs">
-                  Kode Jalan / Semboyan (Tengah)
-                </Label>
-                <Input
-                  id="roadCode"
-                  value={settings.roadCode || ""}
-                  onChange={(e) =>
-                    setSettings({ ...settings, roadCode: e.target.value })
-                  }
-                  placeholder="Contoh: Respect All, Fear None"
-                  className="text-xs bg-charcoal border-white/10"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="convoyFormation" className="text-xs">
-                  Formasi Konvoi (Tengah-Kanan)
-                </Label>
-                <Input
-                  id="convoyFormation"
-                  value={settings.convoyFormation || ""}
-                  onChange={(e) =>
-                    setSettings({ ...settings, convoyFormation: e.target.value })
-                  }
-                  placeholder="Contoh: Staggered Formation (Selang-Seling)"
-                  className="text-xs bg-charcoal border-white/10"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="complianceNote" className="text-xs">
-                  Kepatuhan AD/ART (Kanan)
-                </Label>
-                <Input
-                  id="complianceNote"
-                  value={settings.complianceNote || ""}
-                  onChange={(e) =>
-                    setSettings({ ...settings, complianceNote: e.target.value })
-                  }
-                  placeholder="Contoh: 100% Zero-Alcohol"
-                  className="text-xs bg-charcoal border-white/10"
-                />
-              </div>
-            </div>
+          <CardContent>
+            <CommunityStatsFields
+              value={settings}
+              onChange={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
+            />
           </CardContent>
         </Card>
 
