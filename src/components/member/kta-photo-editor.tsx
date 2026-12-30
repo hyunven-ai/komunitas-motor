@@ -128,7 +128,8 @@ export function KtaPhotoEditor() {
         )}
       </div>
       <p className="max-w-sm text-xs leading-relaxed text-neutral-400">
-        Pakai foto wajah yang jelas. Foto terlihat oleh pengurus, dan oleh anggota lain di chat.
+        Pakai foto wajah yang jelas. Foto terlihat oleh pengurus, anggota lain di chat, dan siapa pun yang memindai
+        QR atau membuka tautan verifikasi KTA Anda.
       </p>
       {done && <Feedback type="success">{done}</Feedback>}
       {error && !picture && <Feedback type="error">{error}</Feedback>}

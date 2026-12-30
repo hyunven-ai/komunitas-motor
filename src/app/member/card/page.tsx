@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import QRCode from "qrcode";
 import {
@@ -70,7 +71,12 @@ export default function DigitalCardPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handlePrint = () => {
+  const printSheet = React.useRef<HTMLDivElement>(null);
+
+  const handlePrint = async () => {
+    // A picture that is still loading would leave a hole in the printed card
+    const pictures = Array.from(printSheet.current?.querySelectorAll("img") ?? []);
+    await Promise.all(pictures.map((picture) => picture.decode().catch(() => undefined)));
     window.print();
   };
 
@@ -82,8 +88,37 @@ export default function DigitalCardPage() {
     );
   }
 
+  const front = {
+    fullName: member.fullName,
+    memberNumber: member.memberNumber,
+    motorcyclePlate: member.motorcyclePlate || "-",
+    motorcycleModel: member.motorcycleModel,
+    joinedDate: member.joinedDate || "-",
+    photoUrl: member.avatarUrl,
+    qrDataUrl,
+    status: member.status,
+  };
+  const back = {
+    memberNumber: member.memberNumber,
+    contactPhone: contact?.hotlinePhone,
+    contactAddress: contact?.basecampAddress,
+  };
+
   return (
     <div className="space-y-8 max-w-4xl mx-auto py-4">
+      {/* Outside the portal layout, so globals.css can print these two cards and nothing else */}
+      {createPortal(
+        <div ref={printSheet} className="kta-print-sheet">
+          <div>
+            <DigitalKtaCard {...front} printCopy />
+          </div>
+          <div>
+            <DigitalKtaCardBack {...back} printCopy />
+          </div>
+        </div>,
+        document.body
+      )}
+
       {/* Page Header */}
       <div className="text-center space-y-2">
         <Badge variant="gold">KARTU TANDA ANGGOTA DIGITAL (KTA)</Badge>
@@ -116,26 +151,12 @@ export default function DigitalCardPage() {
           >
             {/* FRONT OF THE CARD */}
             <div aria-hidden={isFlipped} className="absolute inset-0 backface-hidden">
-              <DigitalKtaCard
-                fullName={member.fullName}
-                memberNumber={member.memberNumber}
-                motorcyclePlate={member.motorcyclePlate || "-"}
-                motorcycleModel={member.motorcycleModel}
-                joinedDate={member.joinedDate || "-"}
-                photoUrl={member.avatarUrl}
-                qrDataUrl={qrDataUrl}
-                status={member.status}
-                priority
-              />
+              <DigitalKtaCard {...front} priority />
             </div>
 
             {/* BACK OF THE CARD */}
             <div aria-hidden={!isFlipped} className="absolute inset-0 backface-hidden rotate-y-180">
-              <DigitalKtaCardBack
-                memberNumber={member.memberNumber}
-                contactPhone={contact?.hotlinePhone}
-                contactAddress={contact?.basecampAddress}
-              />
+              <DigitalKtaCardBack {...back} />
             </div>
           </div>
         </div>
@@ -203,7 +224,7 @@ export default function DigitalCardPage() {
             </h3>
           </div>
           <p className="text-xs text-bone-muted leading-relaxed">
-            Sesuai standar keamanan sistem informasi komunitas, kode QR pada kartu tidak menyimpan NIK KTP, alamat rumah, atau data rahasia lainnya secara mentah. Kode QR hanya berisi kode acak yang diperiksa langsung oleh sistem kami untuk menampilkan status keanggotaan yang sah dan valid.
+            Sesuai standar keamanan sistem informasi komunitas, kode QR pada kartu tidak menyimpan NIK KTP, alamat rumah, atau data rahasia lainnya secara mentah. Kode QR hanya berisi kode acak yang diperiksa langsung oleh sistem kami untuk menampilkan status keanggotaan yang sah dan valid. Foto Anda hanya tampil di halaman verifikasi yang dibuka dari kode QR atau tautan verifikasi Anda, tidak saat orang mengetik nomor anggota.
           </p>
         </CardContent>
       </Card>

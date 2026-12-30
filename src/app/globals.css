@@ -677,3 +677,44 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Printing the KTA page gives the two sides of the card at wallet size, and nothing else */
+.kta-print-sheet {
+  display: none;
+}
+
+@page kta {
+  /* No margin leaves the browser no room for its own date and address lines */
+  margin: 0;
+}
+
+@media print {
+  html:has(.kta-print-sheet),
+  body:has(> .kta-print-sheet) {
+    min-height: 0;
+    background: #ffffff !important;
+  }
+
+  body:has(> .kta-print-sheet) > :not(.kta-print-sheet) {
+    display: none !important;
+  }
+
+  .kta-print-sheet {
+    page: kta;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6mm;
+    padding: 15mm;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .kta-print-sheet > div {
+    width: 81mm;
+    break-inside: avoid;
+  }
+
+  .kta-print-sheet > div > div {
+    box-shadow: none;
+  }
+}

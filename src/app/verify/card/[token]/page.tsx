@@ -10,6 +10,8 @@ import { DigitalKtaCard } from "@/components/member/digital-kta-card";
 export const metadata = {
   title: "Verifikasi Keaslian KTA — Brotherhood Community Portal",
   description: "Hasil verifikasi keabsahan Kartu Tanda Anggota resmi Brotherhood Motorcycle Community.",
+  // These pages show a person, so a shared link must not end up in search results
+  robots: { index: false, follow: false },
 };
 
 export default async function VerifyCardPage({
@@ -42,6 +44,8 @@ export default async function VerifyCardPage({
 
   // QR codes carry the token (or member id); the form on /verify sends the member number
   let { data: member } = await findMember("qr_verification_token", decodedToken);
+  // Member numbers are sequential and easy to guess, so only the random token shows the photo
+  const openedByToken = !!member;
   if (!member && isUuid) ({ data: member } = await findMember("id", decodedToken));
   if (!member && !isUuid)
     ({ data: member } = await findMember("member_number", decodedToken.toUpperCase()));
@@ -49,11 +53,12 @@ export default async function VerifyCardPage({
   let fullName = "Anggota Brotherhood";
   let city = "-";
   let bloodType = "-";
+  let photoUrl: string | null = null;
 
   if (member) {
     const { data: profile } = await adminSupabase
       .from("profiles")
-      .select("full_name, display_name, city, blood_type")
+      .select("full_name, display_name, city, blood_type, avatar_url")
       .eq("id", member.user_id)
       .maybeSingle();
 
@@ -76,6 +81,7 @@ export default async function VerifyCardPage({
       }
     }
 
+    if (openedByToken) photoUrl = profile?.avatar_url ?? null;
     if (profile?.city) city = profile.city;
     if (profile?.blood_type) bloodType = profile.blood_type;
   }
@@ -156,12 +162,35 @@ export default async function VerifyCardPage({
                   memberNumber={member.member_number}
                   motorcyclePlate={member.motorcycle_plate || "-"}
                   motorcycleModel={member.motorcycle_model || undefined}
-                  joinedDate={formatJoinedDate(member.joined_date)}
+                  joinedDate={member.joined_date || "-"}
                   validUntil="SEUMUR HIDUP"
+                  photoUrl={photoUrl}
                   status={member.status || "active"}
                   priority
                 />
               </div>
+
+              {photoUrl ? (
+                <div className="relative flex items-center gap-4">
+                  <Image
+                    src={photoUrl}
+                    alt={`Foto ${fullName}`}
+                    width={128}
+                    height={160}
+                    unoptimized
+                    className="h-40 w-32 shrink-0 rounded-md border border-white/15 object-cover"
+                  />
+                  <p className="text-sm leading-relaxed text-bone">
+                    Cocokkan foto ini dengan wajah pembawa kartu. Kalau berbeda, kartu ini bukan miliknya.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs leading-relaxed text-bone-muted">
+                  {openedByToken
+                    ? "Anggota ini belum mengunggah foto."
+                    : "Foto anggota hanya tampil saat kode QR di kartunya dipindai."}
+                </p>
+              )}
 
               <div className="rounded-lg bg-charcoal p-4 border border-white/5 space-y-3">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">

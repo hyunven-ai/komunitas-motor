@@ -19,6 +19,8 @@ export interface DigitalKtaCardProps {
   status?: string;
   className?: string;
   priority?: boolean;
+  /** Copy on the hidden print sheet: its pictures have to load before the sheet is shown */
+  printCopy?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export function DigitalKtaCard({
   status = "active",
   className,
   priority = false,
+  printCopy = false,
 }: DigitalKtaCardProps) {
   // Format fallback NRTA if not explicitly provided
   const displayNrta = React.useMemo(() => {
@@ -96,6 +99,8 @@ export function DigitalKtaCard({
         alt="KTA Digital Borneo Brotherhood"
         fill
         priority={priority}
+        loading={printCopy ? "eager" : undefined}
+        unoptimized={printCopy}
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 500px, 600px"
         className="object-cover pointer-events-none select-none"
       />
@@ -117,6 +122,7 @@ export function DigitalKtaCard({
             alt={fullName}
             fill
             unoptimized
+            loading="eager"
             className="object-cover"
           />
         ) : (
@@ -291,11 +297,13 @@ export function DigitalKtaCardBack({
   contactPhone,
   contactAddress,
   className,
+  printCopy = false,
 }: {
   memberNumber?: string;
   contactPhone?: string;
   contactAddress?: string;
   className?: string;
+  printCopy?: boolean;
 }) {
   return (
     <div
@@ -311,6 +319,8 @@ export function DigitalKtaCardBack({
         src="/images/kta-template-back.webp"
         alt="Borneo Brotherhood Motorcycle Community Indonesia"
         fill
+        loading={printCopy ? "eager" : undefined}
+        unoptimized={printCopy}
         sizes="(max-width: 640px) 100vw, 500px"
         className="object-cover pointer-events-none"
       />
