@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { LoadError } from "@/components/ui/notice";
 import { MembershipApplication, ApplicationStatus } from "@/types/database";
+import { approvalMessage } from "@/features/members/approval-message";
 
 interface NewAccount {
   fullName: string;
@@ -259,7 +260,7 @@ export default function AdminApplicationsPage() {
                 href={formatWhatsAppUrl(
                   newAccount.phone,
                   newAccount.fullName,
-                  `Halo ${newAccount.fullName}, pendaftaran Anda sudah disetujui. No. anggota: ${newAccount.memberNumber}\n\nMasuk di ${window.location.origin}/login\nUsername: ${newAccount.username}\nKata sandi sementara: ${newAccount.password}\n\nSetelah masuk, ganti kata sandi lewat menu Lupa Kata Sandi.`
+                  approvalMessage(newAccount, window.location.origin)
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
