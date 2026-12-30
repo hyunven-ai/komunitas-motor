@@ -10,6 +10,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { HeroSlide, DEFAULT_HERO_SLIDES } from "@/features/sliders/types";
+import { SlidePhotoCredit } from "@/components/home/slide-photo-credit";
 
 /** Height of the text block at the bottom of a preview card; the text is aligned to its bottom edge */
 const CARD_TEXT_HEIGHT = 136;
@@ -36,6 +37,8 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const [isPaused, setIsPaused] = React.useState(false);
   const isPausedRef = React.useRef(false);
   isPausedRef.current = isPaused;
+  // Slide on screen, for its photo credit
+  const [activeIndex, setActiveIndex] = React.useState(0);
 
   const orderRef = React.useRef<number[]>([]);
   const isAnimatingRef = React.useRef(false);
@@ -92,6 +95,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       if (order.length === 0) return;
 
       const [active, ...rest] = order;
+      setActiveIndex(active);
       const detailsActive = detailsEvenRef.current ? "#tc-details-even" : "#tc-details-odd";
       const detailsInactive = detailsEvenRef.current ? "#tc-details-odd" : "#tc-details-even";
 
@@ -214,6 +218,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       const detailsInactive = detailsEvenRef.current ? "#tc-details-odd" : "#tc-details-even";
 
       const [active, ...rest] = order;
+      setActiveIndex(active);
       // The slide being left: at the back of the queue after Next, at its front after Previous
       const prvSlot = direction === 1 ? rest.length - 1 : 0;
       const prv = rest[prvSlot];
@@ -602,7 +607,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       <div className="relative z-40 w-full border-t border-white/10 bg-[#07080C]/85 backdrop-blur-md py-3.5 px-4 sm:px-6 lg:px-8">
         <div className="container mx-auto max-w-7xl flex items-center justify-between gap-4">
           {/* Navigation Arrows (< >) */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               onClick={handlePrev}
               className="h-11 w-11 rounded-full border border-white/20 bg-black/50 hover:bg-red-600/30 hover:border-red-500 text-neutral-300 hover:text-white flex items-center justify-center transition-all duration-300 active:scale-95 shadow-md"
@@ -628,8 +633,11 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             </div>
           </div>
 
+          {/* In the bar, so it never covers the headline, buttons or preview cards */}
+          <SlidePhotoCredit credit={activeSlides[activeIndex]?.photoCredit} />
+
           {/* Sliding Slide Numbers (matching original GSAP item structure) */}
-          <div className="relative w-10 h-7 overflow-hidden flex items-center justify-center font-mono font-bold text-red-400 text-sm">
+          <div className="relative w-10 h-7 shrink-0 overflow-hidden flex items-center justify-center font-mono font-bold text-red-400 text-sm">
             {activeSlides.map((_, index) => (
               <div
                 key={`slide-num-${index}`}

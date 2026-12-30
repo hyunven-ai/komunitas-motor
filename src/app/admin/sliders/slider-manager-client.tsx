@@ -17,6 +17,15 @@ import {
   resetSlidersToDefaultAction,
 } from "@/features/sliders/actions";
 
+const NO_CREDIT = { author: "", license: "", licenseUrl: "", sourceUrl: "" };
+
+const CREDIT_FIELDS = [
+  { key: "author", label: "Nama fotografer", type: "text", placeholder: "Contoh: Budi Santoso" },
+  { key: "license", label: "Nama lisensi", type: "text", placeholder: "Contoh: CC BY-SA 4.0" },
+  { key: "sourceUrl", label: "Tautan sumber foto", type: "url", placeholder: "https://..." },
+  { key: "licenseUrl", label: "Tautan lisensi", type: "url", placeholder: "https://..." },
+] as const;
+
 interface SliderManagerClientProps {
   initialSlides: HeroSlide[];
   initialSettings?: Pick<SystemSettings, "foundedYear" | "riderCount" | "touringCount" | "showCommunityStats">;
@@ -58,6 +67,7 @@ export function SliderManagerClient({
     location: "",
     date: "",
     bgUrl: "",
+    photoCredit: NO_CREDIT,
     ctaText: "DAFTAR CALON MEMBER",
     ctaLink: "/join",
     isActive: true,
@@ -80,6 +90,7 @@ export function SliderManagerClient({
       date: "Ekspedisi Resmi",
       bgUrl:
         "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=2400&q=95",
+      photoCredit: NO_CREDIT,
       ctaText: "DAFTAR CALON MEMBER",
       ctaLink: "/join",
       isActive: true,
@@ -97,6 +108,7 @@ export function SliderManagerClient({
       location: slide.location,
       date: slide.date,
       bgUrl: slide.bgUrl,
+      photoCredit: { ...NO_CREDIT, ...slide.photoCredit },
       ctaText: slide.ctaText || "DAFTAR CALON MEMBER",
       ctaLink: slide.ctaLink || "/join",
       isActive: slide.isActive,
@@ -122,7 +134,8 @@ export function SliderManagerClient({
 
       const json = await res.json();
       if (json.success && json.data?.url) {
-        setFormData((prev) => ({ ...prev, bgUrl: json.data.url }));
+        // The old credit names the photographer of the old photo
+        setFormData((prev) => ({ ...prev, bgUrl: json.data.url, photoCredit: NO_CREDIT }));
         showAlert("success", "Gambar slide berhasil diunggah!");
       } else {
         showAlert("error", json.message || "Gagal mengunggah gambar.");
@@ -646,6 +659,34 @@ export function SliderManagerClient({
                   </div>
                 )}
               </div>
+
+              {/* Photo credit */}
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-bold text-neutral-300">Kredit foto (opsional)</legend>
+                <p className="text-sm text-neutral-400">
+                  Isi bila foto milik orang lain. Kredit tampil kecil di bagian bawah slider. Kosongkan untuk foto sendiri.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {CREDIT_FIELDS.map(({ key, label, type, placeholder }) => (
+                    <div key={key} className="space-y-1.5">
+                      <label htmlFor={`credit-${key}`} className="text-sm font-bold text-neutral-300">
+                        {label}
+                      </label>
+                      <input
+                        id={`credit-${key}`}
+                        type={type}
+                        placeholder={placeholder}
+                        {...(type === "url" ? { pattern: "https://.+", title: "Tautan harus diawali https://" } : {})}
+                        value={formData.photoCredit[key]}
+                        onChange={(e) =>
+                          setFormData({ ...formData, photoCredit: { ...formData.photoCredit, [key]: e.target.value } })
+                        }
+                        className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
 
               {/* Headline Fields (Part 1 and Highlight Gradient) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

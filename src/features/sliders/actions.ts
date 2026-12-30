@@ -4,6 +4,7 @@ import { checkAccess } from "@/lib/permissions/require-staff";
 import { readConfigRow, writeConfigRow } from "@/lib/config-row";
 import { HeroSlide, DEFAULT_HERO_SLIDES } from "./types";
 import { getHeroSlides } from "./queries";
+import { withCheckedCredits } from "./photo-credit";
 import fs from "fs";
 import path from "path";
 import { revalidatePath, updateTag } from "next/cache";
@@ -21,12 +22,13 @@ async function loadSlidesForEdit(): Promise<HeroSlide[]> {
  * Persist slider array to both local JSON and Supabase
  */
 export async function saveSlidersAction(
-  slides: HeroSlide[]
+  input: HeroSlide[]
 ): Promise<{ success: boolean; message: string }> {
   const access = await checkAccess("publish_news");
   if ("refusal" in access) return access.refusal;
 
   try {
+    const slides = withCheckedCredits(input);
     const serialized = JSON.stringify(slides, null, 2);
 
     // 1. Save to local JSON backup

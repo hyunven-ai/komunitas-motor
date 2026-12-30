@@ -1,3 +1,11 @@
+/** Who took the photo. Links are https only. */
+export interface PhotoCredit {
+  author: string;
+  license?: string;
+  licenseUrl?: string;
+  sourceUrl?: string;
+}
+
 export interface HeroSlide {
   id: string;
   headlinePart1: string;
@@ -7,6 +15,7 @@ export interface HeroSlide {
   location: string;
   date: string;
   bgUrl: string;
+  photoCredit?: PhotoCredit;
   ctaText?: string;
   ctaLink?: string;
   isActive: boolean;
