@@ -37,7 +37,7 @@ const INVOICES_URL = "/api/member/invoices";
 
 interface InvoicesData {
   invoices: InvoiceItem[];
-  bankAccounts: BankAccountsData;
+  bankAccounts: BankAccountsData | null;
 }
 
 export default function MemberPaymentsPage() {

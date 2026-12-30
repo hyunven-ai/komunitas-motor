@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSystemSettings } from "@/features/settings/queries";
+import { isStaff } from "@/lib/permissions/require-staff";
 import { paymentSubmissionSchema } from "@/features/finance/schemas";
 
 export const dynamic = "force-dynamic";
@@ -46,13 +47,10 @@ export async function GET(req: NextRequest) {
     };
 
     if (!user) {
-      return NextResponse.json({
-        success: true,
-        data: {
-          invoices: [],
-          bankAccounts,
-        },
-      });
+      return NextResponse.json(
+        { success: false, message: "Sesi login tidak ditemukan. Silakan login kembali." },
+        { status: 401 }
+      );
     }
 
     // 2. Resolve Member ID
@@ -62,12 +60,13 @@ export async function GET(req: NextRequest) {
       .eq("user_id", user.id)
       .maybeSingle();
 
+    // An account without a member record has nothing to pay, so only staff see the accounts there
     if (!member) {
       return NextResponse.json({
         success: true,
         data: {
           invoices: [],
-          bankAccounts,
+          bankAccounts: (await isStaff()) ? bankAccounts : null,
         },
       });
     }
