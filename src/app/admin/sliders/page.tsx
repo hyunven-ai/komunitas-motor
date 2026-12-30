@@ -9,10 +9,12 @@ export default async function AdminSlidersPage() {
     getHeroSlides(),
     getSystemSettings(),
   ]);
+  // Everything passed to a client component reaches the browser, and the settings hold secret keys
+  const { foundedYear, riderCount, touringCount, showCommunityStats } = settings;
 
   return (
     <div className="space-y-6">
-      <SliderManagerClient initialSlides={slides} initialSettings={settings} />
+      <SliderManagerClient initialSlides={slides} initialSettings={{ foundedYear, riderCount, touringCount, showCommunityStats }} />
     </div>
   );
 }

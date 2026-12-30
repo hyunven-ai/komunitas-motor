@@ -5,11 +5,14 @@ import {
   updateEventAction,
   deleteEventAction,
 } from "@/features/events/actions";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const access = await checkAccess("manage_events", "checkin_attendance");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const events = await fetchEventsList();
     return NextResponse.json({
       success: true,

@@ -39,7 +39,7 @@ export function FinanceTabs() {
 export function FinanceReadOnlyNote() {
   return (
     <p className="text-sm text-neutral-400">
-      Anda hanya bisa melihat halaman ini. Kas dikelola oleh Bendahara, Ketua, dan Super Admin.
+      Anda hanya bisa melihat halaman ini. Akses untuk mengelola kas diberikan oleh Super Admin.
     </p>
   );
 }

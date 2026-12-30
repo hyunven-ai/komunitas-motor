@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Permission } from "@/lib/permissions/matrix";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { toMemberAnnouncement } from "@/lib/announcements";
 import {
   pickUpcoming,
@@ -99,9 +101,14 @@ async function loadAnnouncements(db: SupabaseClient) {
   return (data || []).map(toMemberAnnouncement);
 }
 
-/** Everything the admin dashboard shows, in one small response. Access is checked in the middleware. */
+/** Everything the admin dashboard shows, in one small response. Parts the person has no access to are left out. */
 export async function GET() {
   try {
+    const access = await checkAccess("view_admin_dashboard");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
+    const may = <T,>(permission: Permission, load: () => Promise<T>) =>
+      access.staff.permissions.includes(permission) ? load() : undefined;
+
     const db = createAdminClient();
     const orNull = async <T,>(part: string, load: Promise<T>): Promise<T | null> => {
       try {
@@ -113,15 +120,24 @@ export async function GET() {
     };
 
     const [activeMembers, applications, pendingPayments, cash, events, announcements] = await Promise.all([
-      orNull("members", countActiveMembers(db)),
-      orNull("applications", loadApplications(db)),
-      orNull("payments", countPendingPayments(db)),
-      orNull("cash", loadCash(db)),
+      may("manage_members", () => orNull("members", countActiveMembers(db))),
+      may("approve_applications", () => orNull("applications", loadApplications(db))),
+      may("view_financial_reports", () => orNull("payments", countPendingPayments(db))),
+      may("view_financial_reports", () => orNull("cash", loadCash(db))),
       orNull("events", loadEvents(db)),
       orNull("announcements", loadAnnouncements(db)),
     ]);
 
-    const data: AdminDashboard = { activeMembers, applications, pendingPayments, cash, events, announcements };
+    const data: AdminDashboard = {
+      activeMembers,
+      applications,
+      pendingPayments,
+      cash,
+      canCreateEvents: access.staff.permissions.includes("manage_events"),
+      canPublish: access.staff.permissions.includes("publish_news"),
+      events,
+      announcements,
+    };
     return NextResponse.json({ success: true, data }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     console.error("GET /api/admin/dashboard catch:", err);

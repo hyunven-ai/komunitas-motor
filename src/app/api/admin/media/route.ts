@@ -6,6 +6,7 @@ import {
   deleteFromR2,
   getR2PublicUrl,
 } from "@/lib/storage/r2";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ export interface MediaItemResponse {
 
 export async function GET() {
   try {
+    const access = await checkAccess("manage_gallery");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const items: MediaItemResponse[] = [];
 
     const hasRealR2Config =
@@ -116,6 +119,8 @@ export async function GET() {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const access = await checkAccess("manage_gallery");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = await req.json();
     let rawKeys: string[] = [];
 

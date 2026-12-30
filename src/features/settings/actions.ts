@@ -1,8 +1,10 @@
 "use server";
 
-import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess, NO_ACCESS } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readConfigRow, writeConfigRow } from "@/lib/config-row";
+import { settingsAccessNeeded } from "./access";
+import { getSystemSettings } from "./queries";
 import { SystemSettings } from "./types";
 import fs from "fs";
 import path from "path";
@@ -14,9 +16,13 @@ const LOCAL_BACKUP_PATH = path.join(process.cwd(), "src", "data", "system-settin
 export async function saveSystemSettingsAction(
   settings: Partial<SystemSettings>
 ): Promise<{ success: boolean; message: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_settings", "manage_bank_accounts", "publish_news");
+  if ("refusal" in access) return access.refusal;
 
   try {
+    const needed = settingsAccessNeeded(await getSystemSettings(), settings);
+    if (!needed.every((anyOf) => anyOf.some((p) => access.staff.permissions.includes(p)))) return NO_ACCESS;
+
     const stored = await readConfigRow<Partial<SystemSettings>>("__SYSTEM_SETTINGS__");
     const updatedSettings: Partial<SystemSettings> = {
       ...stored,

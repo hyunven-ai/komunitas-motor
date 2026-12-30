@@ -1,6 +1,6 @@
 "use server";
 
-import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { writeAudit } from "@/lib/audit";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
@@ -50,8 +50,9 @@ async function nextMemberNumber(supabase: SupabaseClient): Promise<string> {
  * record. A new account gets a temporary password, returned once so staff can pass it on.
  */
 export async function approveApplicationAndCreateMember(applicationId: string) {
-  const staffId = await currentStaffId();
-  if (!staffId) throw new Error(STAFF_ONLY.message);
+  const access = await checkAccess("approve_applications");
+  if ("refusal" in access) throw new Error(access.refusal.message);
+  const staffId = access.staff.id;
 
   const supabase = createAdminClient();
 

@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const access = await checkAccess("view_financial_reports");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const supabase = createAdminClient();
 
     // 1. Fetch audit logs related to finance

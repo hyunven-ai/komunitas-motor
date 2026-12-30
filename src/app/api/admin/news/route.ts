@@ -6,11 +6,14 @@ import {
   updateNewsArticleStatusAction,
   deleteNewsArticleAction,
 } from "@/features/cms/actions";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const access = await checkAccess("publish_news");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const articles = await fetchNewsArticlesList("all");
     return NextResponse.json({
       success: true,
@@ -30,6 +33,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const access = await checkAccess("publish_news");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = await req.json();
     const result = await createNewsArticleAction(body);
     return NextResponse.json(result, { status: result.success ? 200 : 400 });
@@ -47,6 +52,8 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const access = await checkAccess("publish_news");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = await req.json();
     const { action, articleId, id, status, ...articleData } = body;
     const targetId = articleId || id;
@@ -84,6 +91,8 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const access = await checkAccess("publish_news");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = await req.json().catch(() => ({}));
     const { articleId, id } = body;
     const target = id || articleId;

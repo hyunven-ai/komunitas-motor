@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auditStaff } from "@/lib/audit";
 import { canDeleteMessage } from "@/modules/community-chat/utils/chat-permissions";
 import { getAccessibleRoom, getChatCaller, UUID, type ChatCaller } from "@/lib/chat/server";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,11 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     if (!message) return fail("Pesan tidak ditemukan atau sudah dihapus.", 404);
     if (!canDeleteMessage(caller.id, message.sender_id, caller.role)) {
       return fail("Anda hanya bisa menghapus pesan sendiri.", 403);
+    }
+
+    if (message.sender_id !== caller.id) {
+      const access = await checkAccess("moderate_chat");
+      if ("refusal" in access) return fail(access.refusal.message, access.status);
     }
 
     const { error } = await caller.db

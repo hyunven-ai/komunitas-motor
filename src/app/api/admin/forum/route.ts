@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditStaff } from "@/lib/audit";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
+    const access = await checkAccess("moderate_forum");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const adminSupabase = createAdminClient();
 
     // 1. Reports and topics
@@ -140,6 +143,8 @@ async function topicTitle(id: string): Promise<string> {
 
 export async function POST(req: NextRequest) {
   try {
+    const access = await checkAccess("moderate_forum");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const adminSupabase = createAdminClient();
     const body = await req.json();
     const { action, topicId, postId, reportId, value } = body;

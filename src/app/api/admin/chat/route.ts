@@ -5,9 +5,8 @@ import { UUID } from "@/lib/chat/server";
 import { getChatSettings, MAX_SLOW_MODE_SECONDS } from "@/lib/chat/settings";
 import { MAX_UPLOAD_MB } from "@/modules/community-chat/utils/chat-limits";
 import { writeConfigRow } from "@/lib/config-row";
-import { hasPermission } from "@/lib/permissions/matrix";
 import { primaryRole } from "@/lib/permissions/primary-role";
-import { staffWith, type StaffMember } from "@/lib/permissions/require-staff";
+import { checkAccess, type StaffMember } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AppRole } from "@/types/database";
 
@@ -17,7 +16,6 @@ const fail = (message: string, status: number) =>
   NextResponse.json({ success: false, message }, { status });
 const done = (message: string) => NextResponse.json({ success: true, message });
 
-const NO_ACCESS = "Peran Anda tidak punya akses untuk mengatur community chat.";
 const id = z.string().regex(UUID);
 
 const actionSchema = z.discriminatedUnion("action", [
@@ -94,8 +92,9 @@ async function mute(db: Db, staff: StaffMember, userId: string, hours: number, r
 
 export async function GET() {
   try {
-    const staff = await staffWith("moderate_chat");
-    if (!staff) return fail(NO_ACCESS, 403);
+    const access = await checkAccess("moderate_chat");
+    if ("refusal" in access) return fail(access.refusal.message, access.status);
+    const { staff } = access;
     const db = createAdminClient();
 
     const dayAgo = new Date(Date.now() - 24 * 3_600_000).toISOString();
@@ -147,7 +146,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
-        canManage: hasPermission(staff.roles, "manage_chat"),
+        canManage: staff.permissions.includes("manage_chat"),
         messagesToday: recent.count ?? 0,
         settings,
         rooms: rooms.data,
@@ -189,8 +188,9 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Permintaan tidak valid.", 400);
     const input = parsed.data;
 
-    const staff = await staffWith(ADMIN_ACTIONS.includes(input.action) ? "manage_chat" : "moderate_chat");
-    if (!staff) return fail(NO_ACCESS, 403);
+    const access = await checkAccess(ADMIN_ACTIONS.includes(input.action) ? "manage_chat" : "moderate_chat");
+    if ("refusal" in access) return fail(access.refusal.message, access.status);
+    const { staff } = access;
     const db = createAdminClient();
 
     switch (input.action) {

@@ -10,6 +10,9 @@ export type Permission =
   | "manage_events"
   | "checkin_attendance"
   | "manage_finance"
+  | "manage_bank_accounts"
+  | "manage_sponsors"
+  | "manage_settings"
   | "approve_payments"
   | "view_financial_reports"
   | "moderate_forum"
@@ -22,9 +25,13 @@ export type Permission =
   | "moderate_chat"
   | "manage_chat";
 
+/** Access of each role until the Super Admin changes it on /admin/access. See access-areas.ts. */
 export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   super_admin: [
     "view_admin_dashboard",
+    "manage_bank_accounts",
+    "manage_sponsors",
+    "manage_settings",
     "manage_members",
     "manage_accounts",
     "approve_applications",
@@ -47,6 +54,9 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   ],
   chairman: [
     "view_admin_dashboard",
+    "manage_bank_accounts",
+    "manage_sponsors",
+    "manage_settings",
     "manage_members",
     "manage_accounts",
     "approve_applications",
@@ -67,6 +77,9 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   ],
   admin: [
     "view_admin_dashboard",
+    "manage_sponsors",
+    "manage_settings",
+    "view_financial_reports",
     "manage_members",
     "approve_applications",
     "manage_events",
@@ -82,6 +95,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   ],
   treasurer: [
     "view_admin_dashboard",
+    "manage_bank_accounts",
     "manage_finance",
     "approve_payments",
     "view_financial_reports",
@@ -91,6 +105,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   ],
   event_officer: [
     "view_admin_dashboard",
+    "view_financial_reports",
     "manage_events",
     "checkin_attendance",
     "access_member_portal",
@@ -100,6 +115,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   ],
   moderator: [
     "view_admin_dashboard",
+    "view_financial_reports",
     "moderate_forum",
     "access_member_portal",
     "post_in_forum",

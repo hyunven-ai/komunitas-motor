@@ -13,6 +13,17 @@ import { cn, formatRupiah } from "@/lib/utils";
 
 const DASHBOARD_URL = "/api/admin/dashboard";
 
+const NOTHING_LOADED: AdminDashboard = {
+  activeMembers: null,
+  applications: null,
+  pendingPayments: null,
+  cash: null,
+  canCreateEvents: false,
+  canPublish: false,
+  events: null,
+  announcements: null,
+};
+
 function SummaryItem({
   href,
   label,
@@ -110,17 +121,11 @@ export function AdminDashboardClient() {
     setReloadKey((k) => k + 1);
   };
 
-  const {
-    activeMembers = null,
-    applications = null,
-    pendingPayments = null,
-    cash = null,
-    events = null,
-    announcements = null,
-  } = dashboard ?? {};
+  // A part is left out when this person has no access to it, and null when it failed to load
+  const { activeMembers, applications, pendingPayments, cash, events, announcements } = dashboard ?? NOTHING_LOADED;
   const failed =
-    !loading && [activeMembers, applications, pendingPayments, cash, events, announcements].includes(null);
-  const show = (value: string | null) => (loading ? "..." : value ?? "Gagal dimuat");
+    !loading && [activeMembers, applications, pendingPayments, cash, events, announcements].some((part) => part === null);
+  const show = (value: string | null | undefined) => (loading ? "..." : value ?? "Gagal dimuat");
 
   return (
     <div className="space-y-10 text-neutral-200">
@@ -129,12 +134,14 @@ export function AdminDashboardClient() {
           <h2 className="font-display text-3xl font-bold uppercase leading-tight tracking-tight text-white sm:text-4xl">
             Ringkasan komunitas
           </h2>
-          <p className="mt-2 text-sm text-neutral-400">Yang perlu diurus hari ini, agenda terdekat, dan posisi kas.</p>
+          <p className="mt-2 text-sm text-neutral-400">Yang perlu diurus hari ini dan agenda terdekat.</p>
         </div>
-        <Link href="/admin/events/new" className={buttonClass("default", "default", "w-full sm:w-auto")}>
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          Buat event
-        </Link>
+        {dashboard?.canCreateEvents && (
+          <Link href="/admin/events/new" className={buttonClass("default", "default", "w-full sm:w-auto")}>
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            Buat event
+          </Link>
+        )}
       </div>
 
       {failed && <LoadError what="sebagian data dashboard" onRetry={retry} />}
@@ -142,55 +149,65 @@ export function AdminDashboardClient() {
       <nav
         aria-label="Ringkasan"
         aria-busy={loading}
-        className="flex flex-col divide-y divide-white/10 border-y border-white/10 xl:flex-row xl:divide-x xl:divide-y-0"
+        className="flex flex-col divide-y divide-white/10 border-y empty:hidden border-white/10 xl:flex-row xl:divide-x xl:divide-y-0"
       >
-        <SummaryItem
-          href="/admin/applications"
-          label="Pendaftaran menunggu"
-          value={show(applications && (applications.waiting > 0 ? `${applications.waiting} berkas` : "Tidak ada"))}
-          highlight={!!applications && applications.waiting > 0}
-        />
-        <SummaryItem
-          href="/admin/finance"
-          label="Bukti bayar menunggu"
-          value={show(pendingPayments === null ? null : pendingPayments > 0 ? `${pendingPayments} bukti` : "Tidak ada")}
-          highlight={!!pendingPayments}
-        />
-        <SummaryItem
-          href="/admin/members"
-          label="Anggota aktif"
-          value={show(activeMembers === null ? null : `${activeMembers} orang`)}
-        />
-        <SummaryItem
-          href="/admin/finance/transactions"
-          label="Saldo kas"
-          value={show(cash && formatRupiah(cash.balance))}
-        />
+        {applications !== undefined && (
+          <SummaryItem
+            href="/admin/applications"
+            label="Pendaftaran menunggu"
+            value={show(applications && (applications.waiting > 0 ? `${applications.waiting} berkas` : "Tidak ada"))}
+            highlight={!!applications && applications.waiting > 0}
+          />
+        )}
+        {pendingPayments !== undefined && (
+          <SummaryItem
+            href="/admin/finance"
+            label="Bukti bayar menunggu"
+            value={show(pendingPayments == null ? null : pendingPayments > 0 ? `${pendingPayments} bukti` : "Tidak ada")}
+            highlight={!!pendingPayments}
+          />
+        )}
+        {activeMembers !== undefined && (
+          <SummaryItem
+            href="/admin/members"
+            label="Anggota aktif"
+            value={show(activeMembers == null ? null : `${activeMembers} orang`)}
+          />
+        )}
+        {cash !== undefined && (
+          <SummaryItem
+            href="/admin/finance/transactions"
+            label="Saldo kas"
+            value={show(cash && formatRupiah(cash.balance))}
+          />
+        )}
       </nav>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-5 lg:gap-x-14">
         <div className="space-y-10 lg:col-span-3">
-          <Section title="Pendaftaran terbaru" href="/admin/applications" linkLabel="Periksa berkas">
-            {applications?.latest.length ? (
-              <ul className="divide-y divide-white/10">
-                {applications.latest.map((item) => (
-                  <li key={item.id} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-white">{item.fullName}</p>
-                      <p className="mt-1 text-sm text-neutral-400">
-                        {[item.city, item.motorcycle, item.plate].filter(Boolean).join(", ")}
-                      </p>
-                    </div>
-                    <p className="shrink-0 text-sm text-neutral-400">{formatRelativeTime(item.createdAt)}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <ListState loading={loading} failed={!applications} empty="Semua berkas pendaftaran sudah ditinjau." />
-            )}
-          </Section>
+          {applications !== undefined && (
+            <Section title="Pendaftaran terbaru" href="/admin/applications" linkLabel="Periksa berkas">
+              {applications?.latest.length ? (
+                <ul className="divide-y divide-white/10">
+                  {applications.latest.map((item) => (
+                    <li key={item.id} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-white">{item.fullName}</p>
+                        <p className="mt-1 text-sm text-neutral-400">
+                          {[item.city, item.motorcycle, item.plate].filter(Boolean).join(", ")}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-sm text-neutral-400">{formatRelativeTime(item.createdAt)}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ListState loading={loading} failed={!applications} empty="Semua berkas pendaftaran sudah ditinjau." />
+              )}
+            </Section>
+          )}
 
-          <Section title="Event terdekat" href="/admin/events" linkLabel="Semua event">
+          <Section title="Event terdekat" href={dashboard?.canCreateEvents ? "/admin/events" : undefined} linkLabel="Semua event">
             {events?.length ? (
               <ul className="divide-y divide-white/10">
                 {events.map((event) => (
@@ -204,24 +221,26 @@ export function AdminDashboardClient() {
         </div>
 
         <div className="space-y-10 lg:col-span-2">
-          <Section title="Kas komunitas" href="/admin/finance/transactions" linkLabel="Buku kas">
-            <dl className="divide-y divide-white/10 text-sm">
-              {[
-                { label: "Total pemasukan", value: cash?.income },
-                { label: "Total pengeluaran", value: cash?.expense },
-                { label: "Saldo", value: cash?.balance },
-              ].map((row) => (
-                <div key={row.label} className="flex min-h-12 items-center justify-between gap-4">
-                  <dt className="text-neutral-400">{row.label}</dt>
-                  <dd className="font-semibold tabular-nums text-white">
-                    {show(row.value === undefined ? null : formatRupiah(row.value))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
+          {cash !== undefined && (
+            <Section title="Kas komunitas" href="/admin/finance/transactions" linkLabel="Buku kas">
+              <dl className="divide-y divide-white/10 text-sm">
+                {[
+                  { label: "Total pemasukan", value: cash?.income },
+                  { label: "Total pengeluaran", value: cash?.expense },
+                  { label: "Saldo", value: cash?.balance },
+                ].map((row) => (
+                  <div key={row.label} className="flex min-h-12 items-center justify-between gap-4">
+                    <dt className="text-neutral-400">{row.label}</dt>
+                    <dd className="font-semibold tabular-nums text-white">
+                      {show(row.value === undefined ? null : formatRupiah(row.value))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+          )}
 
-          <Section title="Pengumuman terbaru" href="/admin/announcements" linkLabel="Kelola">
+          <Section title="Pengumuman terbaru" href={dashboard?.canPublish ? "/admin/announcements" : undefined} linkLabel="Kelola">
             {announcements?.length ? (
               <ul className="divide-y divide-white/10">
                 {announcements.map((item) => (

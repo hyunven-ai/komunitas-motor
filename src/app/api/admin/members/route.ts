@@ -2,18 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditStaff } from "@/lib/audit";
 import { accountChangeRefusal } from "@/lib/permissions/manage-account";
-import { currentStaff, STAFF_ONLY, staffWith } from "@/lib/permissions/require-staff";
+import { checkAccess, currentStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { Member, MemberStatus } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const access = await checkAccess("manage_members");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const supabase = createAdminClient();
 
     // 1. Everything that does not depend on the member list itself
-    const [staff, { data: members, error: memErr }, authUsers] = await Promise.all([
-      staffWith("manage_accounts"),
+    const [{ data: members, error: memErr }, authUsers] = await Promise.all([
       supabase.from("members").select("*").order("created_at", { ascending: false }),
       // Emails and usernames live in auth.users. The list still works without them.
       supabase.auth.admin.listUsers({ perPage: 1000 }).then(
@@ -24,7 +25,7 @@ export async function GET() {
         }
       ),
     ]);
-    const canManageAccounts = staff !== null;
+    const canManageAccounts = access.staff.permissions.includes("manage_accounts");
 
     if (memErr) {
       console.error("GET /api/admin/members error:", memErr);
@@ -115,6 +116,8 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
+    const access = await checkAccess("manage_members");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = await req.json();
     const {
       id,
@@ -314,6 +317,8 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const access = await checkAccess("manage_members");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const { searchParams } = new URL(req.url);
     let id = searchParams.get("id");
 

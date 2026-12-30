@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { accountChangeRefusal } from "@/lib/permissions/manage-account";
-import { currentStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { writeAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const access = await checkAccess("manage_accounts");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
+    const { staff } = access;
+
     const body = await req.json();
     const { memberId, userId, newPassword, action = "set_password" } = body;
 
@@ -18,8 +22,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const staff = await currentStaff();
-    if (!staff) return NextResponse.json(STAFF_ONLY, { status: 401 });
     const staffId = staff.id;
 
     const supabase = createAdminClient();

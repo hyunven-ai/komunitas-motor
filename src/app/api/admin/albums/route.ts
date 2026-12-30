@@ -4,11 +4,14 @@ import { auditStaff } from "@/lib/audit";
 import { fetchGalleryAlbumsList, type AlbumPhotoItem } from "@/features/gallery/queries";
 import { buildAlbumDescription, parseAlbumDescription } from "@/features/gallery/album-description";
 import { deleteGalleryAlbumAction } from "@/features/cms/actions";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const access = await checkAccess("manage_gallery");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const albums = await fetchGalleryAlbumsList();
     return NextResponse.json({
       success: true,
@@ -25,6 +28,8 @@ export async function GET() {
  */
 export async function PUT(req: NextRequest) {
   try {
+    const access = await checkAccess("manage_gallery");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = await req.json();
     const { albumSlug, albumId, action, photoUrls } = body;
 
@@ -115,6 +120,8 @@ export async function PUT(req: NextRequest) {
  */
 export async function DELETE(req: NextRequest) {
   try {
+    const access = await checkAccess("manage_gallery");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = await req.json().catch(() => ({}));
     const { albumId, id, slug } = body;
     const target = id || albumId || slug;

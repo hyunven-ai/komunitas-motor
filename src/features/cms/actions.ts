@@ -1,6 +1,6 @@
 "use server";
 
-import { currentStaffId, isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess, currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditStaff } from "@/lib/audit";
 import { buildAlbumDescription } from "@/features/gallery/album-description";
@@ -44,7 +44,8 @@ async function publishDate(supabase: SupabaseClient, articleId: string, status: 
 export async function createNewsArticleAction(
   data: NewsArticleInput
 ): Promise<CmsActionResult<{ articleId: string }>> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   const validation = newsArticleSchema.safeParse(data);
   if (!validation.success) {
@@ -114,7 +115,8 @@ export async function updateNewsArticleAction(
   articleId: string,
   data: NewsArticleInput
 ): Promise<CmsActionResult<{ articleId: string }>> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   const validation = newsArticleSchema.safeParse(data);
   if (!validation.success) {
@@ -168,7 +170,8 @@ export async function updateNewsArticleStatusAction(
   articleId: string,
   newStatus: "draft" | "published"
 ): Promise<CmsActionResult> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const supabase = createAdminClient();
@@ -197,7 +200,8 @@ export async function updateNewsArticleStatusAction(
  * Delete a news article
  */
 export async function deleteNewsArticleAction(articleId: string): Promise<CmsActionResult> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const supabase = createAdminClient();
@@ -222,7 +226,8 @@ export async function deleteNewsArticleAction(articleId: string): Promise<CmsAct
 export async function createGalleryAlbumAction(
   data: GalleryAlbumInput
 ): Promise<CmsActionResult<{ albumId: string }>> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_gallery");
+  if ("refusal" in access) return access.refusal;
 
   const validation = galleryAlbumSchema.safeParse(data);
   if (!validation.success) {
@@ -297,7 +302,8 @@ export async function createGalleryAlbumAction(
  * Delete a gallery album
  */
 export async function deleteGalleryAlbumAction(albumId: string): Promise<CmsActionResult> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_gallery");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const supabase = createAdminClient();

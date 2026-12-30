@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { describeAction, describeEntity } from "@/features/audit/labels";
 import { getRoleBadgeConfig } from "@/modules/community-chat/utils/chat-permissions";
 import { primaryRole } from "@/lib/permissions/primary-role";
-import { staffWith } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AppRole } from "@/types/database";
 
@@ -12,12 +12,8 @@ const LIMIT = 500;
 
 export async function GET() {
   try {
-    if (!(await staffWith("view_audit_logs"))) {
-      return NextResponse.json(
-        { success: false, message: "Audit log hanya bisa dibuka oleh Super Admin dan Ketua." },
-        { status: 403 }
-      );
-    }
+    const access = await checkAccess("view_audit_logs");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
 
     const supabase = createAdminClient();
     const { data: logs, error } = await supabase

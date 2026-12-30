@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { financeAccess } from "@/lib/permissions/manage-finance";
-import { staffWith } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { writeAudit } from "@/lib/audit";
 import { syncFinanceAccountsWithSettings } from "@/features/finance/sync-accounts";
 
@@ -9,11 +8,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const access = await checkAccess("view_financial_reports");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const supabase = createAdminClient();
 
     // 1. Accounts, payments and ledger rows do not depend on each other
-    const [staff, accounts, { data: payments, error: payErr }, { data: transactions, error: txErr }] = await Promise.all([
-      staffWith("manage_finance"),
+    const [accounts, { data: payments, error: payErr }, { data: transactions, error: txErr }] = await Promise.all([
       syncFinanceAccountsWithSettings(supabase),
       supabase
         .from("payments")
@@ -145,7 +145,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
-        canManage: staff !== null,
+        canManage: access.staff.permissions.includes("manage_finance"),
         payments: formattedPayments,
         accounts: enrichedAccounts,
         stats: {
@@ -170,9 +170,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const access = await financeAccess();
+    const access = await checkAccess("manage_finance");
     if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
-    const { staffId } = access;
+    const staffId = access.staff.id;
 
     const body = await req.json();
     const { action, paymentId, accountId, reason } = body;

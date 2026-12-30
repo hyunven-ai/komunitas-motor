@@ -1,5 +1,7 @@
 import { getSponsors, getSponsorInquiries } from "@/features/sponsors/queries";
 import { fetchEventsList } from "@/features/events/queries";
+import { NoAccess } from "@/components/admin/ui";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { SponsorsManagementClient } from "./sponsors-client";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +12,9 @@ export const metadata = {
 };
 
 export default async function AdminSponsorsPage() {
+  const access = await checkAccess("manage_sponsors");
+  if ("refusal" in access) return <NoAccess />;
+
   const [sponsors, inquiries, events] = await Promise.all([
     getSponsors(),
     getSponsorInquiries(),

@@ -8,7 +8,8 @@ export type ConfigTitle =
   | "__HERO_SLIDERS__"
   | "__COMMITTEE_DATA__"
   | "__ORGANIZATION_PROFILE__"
-  | "__CHAT_SETTINGS__";
+  | "__CHAT_SETTINGS__"
+  | "__ROLE_ACCESS__";
 
 /** Names shown in the audit log. The values themselves are not logged: settings hold secret keys. */
 const CONFIG_LABELS: Record<ConfigTitle, string> = {
@@ -17,6 +18,7 @@ const CONFIG_LABELS: Record<ConfigTitle, string> = {
   __COMMITTEE_DATA__: "Dewan pengurus",
   __ORGANIZATION_PROFILE__: "Visi, misi, SOP, dan sejarah",
   __CHAT_SETTINGS__: "Batas community chat",
+  __ROLE_ACCESS__: "Hak akses pengurus",
 };
 
 interface ConfigRow {
@@ -51,7 +53,8 @@ export async function writeConfigRow(title: ConfigTitle, value: unknown): Promis
   await auditStaff("UPDATE_SETTINGS", "site_settings", title, CONFIG_LABELS[title]);
 }
 
-async function saveRow(title: ConfigTitle, value: unknown): Promise<void> {
+/** Like writeConfigRow, for a caller that records the change in the audit log itself */
+export async function saveRow(title: ConfigTitle, value: unknown): Promise<void> {
   const supabase = createAdminClient();
   const content = JSON.stringify(value);
   const row = await findRow(title);

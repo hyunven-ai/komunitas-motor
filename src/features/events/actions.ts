@@ -1,6 +1,6 @@
 "use server";
 
-import { currentStaffId, isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess, currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditStaff } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
@@ -112,7 +112,8 @@ export async function registerForEventAction(
 export async function verifyAndCheckinAction(
   input: CheckinTokenInput
 ): Promise<ActionResult<CheckinResultData>> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("checkin_attendance");
+  if ("refusal" in access) return access.refusal;
 
   const validation = checkinTokenSchema.safeParse(input);
   if (!validation.success) {
@@ -206,7 +207,8 @@ export async function manualCheckinAction(
   memberId: string,
   notes?: string
 ): Promise<ActionResult<CheckinResultData>> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("checkin_attendance");
+  if ("refusal" in access) return access.refusal;
 
   const isMock =
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -287,7 +289,8 @@ export async function manualCheckinAction(
 export async function createEventAction(
   data: EventFormInput
 ): Promise<ActionResult<{ eventId: string; slug: string }>> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_events");
+  if ("refusal" in access) return access.refusal;
 
   const validation = eventFormSchema.safeParse(data);
   if (!validation.success) {
@@ -399,7 +402,8 @@ export async function updateEventAction(
   eventId: string,
   input: Partial<EventFormInput>
 ): Promise<ActionResult<{ eventId: string }>> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_events");
+  if ("refusal" in access) return access.refusal;
 
   const validation = eventFormSchema.partial().safeParse(input);
   if (!validation.success) {
@@ -546,7 +550,8 @@ export async function updateEventAction(
  * Delete event
  */
 export async function deleteEventAction(eventId: string): Promise<ActionResult> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_events");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const supabase = createAdminClient();

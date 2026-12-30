@@ -28,8 +28,11 @@ import {
   Handshake,
   Globe,
   MessagesSquare,
+  ShieldCheck,
 } from "lucide-react";
 import { clearAdminData, loadAdminData } from "@/lib/admin-data";
+import type { Permission } from "@/lib/permissions/matrix";
+import { NoAccess } from "@/components/admin/ui";
 import { cn } from "@/lib/utils";
 
 interface PendingCounts {
@@ -37,11 +40,17 @@ interface PendingCounts {
   payments: number;
 }
 
+interface MenuData extends PendingCounts {
+  permissions: Permission[];
+}
+
 interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   badgeKey?: keyof PendingCounts;
+  /** Any one of these opens the page. Everyone in the panel sees an entry without it. */
+  needs?: Permission[];
 }
 
 interface NavGroup {
@@ -54,38 +63,39 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     group: "Utama",
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/admin/applications", label: "Review Pendaftaran", icon: UserCheck, badgeKey: "applications" },
-      { href: "/admin/applications/history", label: "Riwayat Pendaftaran", icon: History },
-      { href: "/admin/members", label: "Database Anggota", icon: Users },
+      { href: "/admin/applications", needs: ["approve_applications"], label: "Review Pendaftaran", icon: UserCheck, badgeKey: "applications" },
+      { href: "/admin/applications/history", needs: ["approve_applications"], label: "Riwayat Pendaftaran", icon: History },
+      { href: "/admin/members", needs: ["manage_members"], label: "Database Anggota", icon: Users },
     ],
   },
   {
     group: "Operasional",
     items: [
-      { href: "/admin/events", label: "Manajemen Event", icon: Calendar },
-      { href: "/admin/finance", label: "Kas & Keuangan", icon: Wallet, badgeKey: "payments" },
-      { href: "/admin/sponsors", label: "Sponsorship & Partner", icon: Handshake },
-      { href: "/admin/organization", label: "Visi, Misi & SOP", icon: Compass },
-      { href: "/admin/committee", label: "Dewan Pengurus", icon: Award },
+      { href: "/admin/events", needs: ["manage_events", "checkin_attendance"], label: "Manajemen Event", icon: Calendar },
+      { href: "/admin/finance", needs: ["view_financial_reports"], label: "Kas & Keuangan", icon: Wallet, badgeKey: "payments" },
+      { href: "/admin/sponsors", needs: ["manage_sponsors"], label: "Sponsorship & Partner", icon: Handshake },
+      { href: "/admin/organization", needs: ["manage_positions"], label: "Visi, Misi & SOP", icon: Compass },
+      { href: "/admin/committee", needs: ["manage_positions"], label: "Dewan Pengurus", icon: Award },
     ],
   },
   {
     group: "Konten dan komunitas",
     items: [
-      { href: "/admin/sliders", label: "Pengaturan Slider", icon: SlidersHorizontal },
-      { href: "/admin/announcements", label: "Pengumuman Pengurus", icon: Megaphone },
-      { href: "/admin/news", label: "Berita & Konten", icon: Newspaper },
-      { href: "/admin/gallery", label: "Dokumentasi Galeri", icon: ImageIcon },
-      { href: "/admin/forum", label: "Moderasi Forum", icon: MessageSquare },
-      { href: "/admin/chat", label: "Community Chat", icon: MessagesSquare },
+      { href: "/admin/sliders", needs: ["publish_news"], label: "Pengaturan Slider", icon: SlidersHorizontal },
+      { href: "/admin/announcements", needs: ["publish_news"], label: "Pengumuman Pengurus", icon: Megaphone },
+      { href: "/admin/news", needs: ["publish_news"], label: "Berita & Konten", icon: Newspaper },
+      { href: "/admin/gallery", needs: ["manage_gallery"], label: "Dokumentasi Galeri", icon: ImageIcon },
+      { href: "/admin/forum", needs: ["moderate_forum"], label: "Moderasi Forum", icon: MessageSquare },
+      { href: "/admin/chat", needs: ["moderate_chat"], label: "Community Chat", icon: MessagesSquare },
     ],
   },
   {
     group: "Sistem",
     items: [
-      { href: "/admin/seo", label: "SEO & Brand Authority", icon: Globe },
-      { href: "/admin/audit-logs", label: "Audit Log Sistem", icon: ScrollText },
-      { href: "/admin/settings", label: "Pengaturan Portal", icon: Settings },
+      { href: "/admin/seo", needs: ["manage_settings"], label: "SEO & Brand Authority", icon: Globe },
+      { href: "/admin/access", needs: ["assign_roles"], label: "Hak Akses", icon: ShieldCheck },
+      { href: "/admin/audit-logs", needs: ["view_audit_logs"], label: "Audit Log Sistem", icon: ScrollText },
+      { href: "/admin/settings", needs: ["manage_settings", "manage_bank_accounts"], label: "Pengaturan Portal", icon: Settings },
     ],
   },
 ];
@@ -114,6 +124,8 @@ export default function AdminPortalLayout({
   const router = useRouter();
   const [mobileSidebarOpen, setMobileSidebarOpen] = React.useState(false);
   const [pending, setPending] = React.useState<PendingCounts>({ applications: 0, payments: 0 });
+  // Unknown until the first answer; the endpoints check the access themselves
+  const [permissions, setPermissions] = React.useState<Permission[] | null>(null);
   const [searchQuery, setSearchQuery] = React.useState("");
 
   React.useEffect(() => {
@@ -122,8 +134,10 @@ export default function AdminPortalLayout({
 
     async function loadPending() {
       try {
-        const json = await loadAdminData<PendingCounts>("/api/admin/pending-counts");
-        if (json.success && json.data) setPending(json.data);
+        const json = await loadAdminData<MenuData>("/api/admin/pending-counts");
+        if (!json.success || !json.data) return;
+        setPending(json.data);
+        setPermissions(json.data.permissions);
       } catch {
         // The menu works without the numbers
       }
@@ -156,6 +170,9 @@ export default function AdminPortalLayout({
   };
 
   const activeHref = findActiveHref(pathname);
+  const mayOpen = (item: NavItem) =>
+    !item.needs || !permissions || item.needs.some((permission) => permissions.includes(permission));
+  const activeItem = ADMIN_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.href === activeHref);
 
   React.useEffect(() => {
     if (!mobileSidebarOpen) return;
@@ -187,7 +204,7 @@ export default function AdminPortalLayout({
 
   const renderMenu = (query: string, onNavigate?: () => void) =>
     ADMIN_NAV_GROUPS.map((group) => {
-      const items = group.items.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()));
+      const items = group.items.filter((item) => mayOpen(item) && item.label.toLowerCase().includes(query.trim().toLowerCase()));
       if (items.length === 0) return null;
 
       return (
@@ -322,7 +339,7 @@ export default function AdminPortalLayout({
         )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">{children}</div>
+          <div className="mx-auto max-w-7xl">{activeItem && !mayOpen(activeItem) ? <NoAccess /> : children}</div>
         </main>
       </div>
     </div>

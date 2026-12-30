@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCommitteePageData } from "@/features/committee/queries";
 import { saveCommitteeDataAction } from "@/features/committee/actions";
 import { CommitteePageData } from "@/features/committee/types";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const access = await checkAccess("manage_positions");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const data = await getCommitteePageData();
     return NextResponse.json({
       success: true,
@@ -26,6 +29,8 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
+    const access = await checkAccess("manage_positions");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = (await req.json()) as CommitteePageData;
     if (!body || !Array.isArray(body.members)) {
       return NextResponse.json(

@@ -1,7 +1,6 @@
 "use server";
 
-import { FINANCE_ONLY } from "@/lib/permissions/manage-finance";
-import { staffWith } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import {
   paymentSubmissionSchema,
@@ -94,7 +93,8 @@ export async function approvePaymentAction(
   accountId: string,
   reviewerId?: string
 ): Promise<FinanceActionResult> {
-  if (!(await staffWith("manage_finance"))) return FINANCE_ONLY;
+  const access = await checkAccess("manage_finance");
+  if ("refusal" in access) return access.refusal;
 
   const isMock =
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -145,7 +145,8 @@ export async function rejectPaymentAction(
   reason: string,
   reviewerId?: string
 ): Promise<FinanceActionResult> {
-  if (!(await staffWith("manage_finance"))) return FINANCE_ONLY;
+  const access = await checkAccess("manage_finance");
+  if ("refusal" in access) return access.refusal;
 
   if (!reason || reason.trim().length < 5) {
     return { success: false, message: "Alasan penolakan minimal 5 karakter." };
@@ -213,7 +214,8 @@ export async function rejectPaymentAction(
 export async function recordManualTransactionAction(
   data: ManualTransactionInput
 ): Promise<FinanceActionResult<{ transactionId: string }>> {
-  if (!(await staffWith("manage_finance"))) return FINANCE_ONLY;
+  const access = await checkAccess("manage_finance");
+  if ("refusal" in access) return access.refusal;
 
   const validation = manualTransactionSchema.safeParse(data);
   if (!validation.success) {

@@ -1,6 +1,6 @@
 "use server";
 
-import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { readConfigRow, writeConfigRow } from "@/lib/config-row";
 import { HeroSlide, DEFAULT_HERO_SLIDES } from "./types";
 import { getHeroSlides } from "./queries";
@@ -23,7 +23,8 @@ async function loadSlidesForEdit(): Promise<HeroSlide[]> {
 export async function saveSlidersAction(
   slides: HeroSlide[]
 ): Promise<{ success: boolean; message: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const serialized = JSON.stringify(slides, null, 2);
@@ -63,7 +64,8 @@ export async function saveSlidersAction(
 export async function addSlideAction(
   slideData: Omit<HeroSlide, "id" | "orderIndex">
 ): Promise<{ success: boolean; message: string; slide?: HeroSlide }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const current = await loadSlidesForEdit();
@@ -95,7 +97,8 @@ export async function updateSlideAction(
   id: string,
   slideData: Partial<HeroSlide>
 ): Promise<{ success: boolean; message: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const current = await loadSlidesForEdit();
@@ -125,7 +128,8 @@ export async function updateSlideAction(
 export async function deleteSlideAction(
   id: string
 ): Promise<{ success: boolean; message: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const current = await loadSlidesForEdit();
@@ -156,7 +160,8 @@ export async function toggleSlideActiveAction(
   id: string,
   isActive: boolean
 ): Promise<{ success: boolean; message: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   return await updateSlideAction(id, { isActive });
 }
@@ -168,7 +173,8 @@ export async function moveSlideAction(
   id: string,
   direction: "up" | "down"
 ): Promise<{ success: boolean; message: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   try {
     const current = await loadSlidesForEdit();
@@ -203,7 +209,8 @@ export async function resetSlidersToDefaultAction(): Promise<{
   success: boolean;
   message: string;
 }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("publish_news");
+  if ("refusal" in access) return access.refusal;
 
   return await saveSlidersAction(DEFAULT_HERO_SLIDES);
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ interface GeneratePayload {
 
 export async function POST(req: NextRequest) {
   try {
+    const access = await checkAccess("manage_settings");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body: GeneratePayload = await req.json();
     const { provider = "gemini", action = "meta", topic, focusKeyword, locale = "both", apiKey } = body;
 

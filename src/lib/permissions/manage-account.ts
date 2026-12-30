@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hasPermission } from "./matrix";
 import type { StaffMember } from "./require-staff";
 
 /**
@@ -11,8 +10,8 @@ export async function accountChangeRefusal(
   staff: StaffMember,
   targetUserId: string
 ): Promise<string | null> {
-  if (!hasPermission(staff.roles, "manage_accounts")) {
-    return "Hanya Super Admin dan Ketua yang bisa mengubah kata sandi atau email akun anggota.";
+  if (!staff.permissions.includes("manage_accounts")) {
+    return "Akun Anda tidak punya akses untuk mengubah kata sandi atau email akun anggota.";
   }
   if (staff.roles.includes("super_admin")) return null;
 

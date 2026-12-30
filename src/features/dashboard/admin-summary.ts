@@ -20,12 +20,17 @@ export interface AdminDashboardEvent {
   fee: number;
 }
 
-/** A part is null when it could not be loaded, so the page never shows zero for a failure. */
+/**
+ * A part is null when it could not be loaded, so the page never shows zero for a failure.
+ * It is left out when the person has no access to it.
+ */
 export interface AdminDashboard {
-  activeMembers: number | null;
-  applications: { waiting: number; latest: PendingApplicant[] } | null;
-  pendingPayments: number | null;
-  cash: { income: number; expense: number; balance: number } | null;
+  activeMembers?: number | null;
+  applications?: { waiting: number; latest: PendingApplicant[] } | null;
+  pendingPayments?: number | null;
+  cash?: { income: number; expense: number; balance: number } | null;
+  canCreateEvents: boolean;
+  canPublish: boolean;
   events: AdminDashboardEvent[] | null;
   announcements: MemberAnnouncement[] | null;
 }

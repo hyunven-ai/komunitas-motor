@@ -1,6 +1,6 @@
 "use server";
 
-import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { auditStaff } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { getSponsors, getSponsorInquiries } from "./queries";
@@ -72,7 +72,8 @@ export async function saveSponsorAction(data: SponsorFormInput): Promise<{
   message: string;
   sponsor?: Sponsor;
 }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_sponsors");
+  if ("refusal" in access) return access.refusal;
 
   const parsed = sponsorFormSchema.safeParse(data);
   if (!parsed.success) {
@@ -177,7 +178,8 @@ export async function saveSponsorAction(data: SponsorFormInput): Promise<{
  * Delete a sponsor
  */
 export async function deleteSponsorAction(id: string): Promise<{ success: boolean; message: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_sponsors");
+  if ("refusal" in access) return access.refusal;
 
   const currentSponsors = await getSponsors();
   if (!currentSponsors.some((s) => s.id === id)) {
@@ -203,7 +205,8 @@ export async function deleteSponsorAction(id: string): Promise<{ success: boolea
 export async function toggleSponsorStatusAction(
   id: string
 ): Promise<{ success: boolean; message: string; newStatus?: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_sponsors");
+  if ("refusal" in access) return access.refusal;
 
   const currentSponsors = await getSponsors();
   const item = currentSponsors.find((s) => s.id === id);
@@ -287,7 +290,8 @@ export async function updateInquiryStatusAction(
   id: string,
   status: SponsorInquiry["status"]
 ): Promise<{ success: boolean; message: string }> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("manage_sponsors");
+  if ("refusal" in access) return access.refusal;
 
   const currentInquiries = await getSponsorInquiries();
   const inquiry = currentInquiries.find((i) => i.id === id);

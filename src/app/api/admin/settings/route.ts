@@ -1,16 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSystemSettings } from "@/features/settings/queries";
 import { saveSystemSettingsAction } from "@/features/settings/actions";
+import { BANK_FIELDS } from "@/features/settings/access";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { SystemSettings } from "@/features/settings/types";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const access = await checkAccess("manage_settings", "manage_bank_accounts");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
+    const { permissions } = access.staff;
+    const canEditPortal = permissions.includes("manage_settings");
+
     const settings = await getSystemSettings();
     return NextResponse.json({
       success: true,
-      data: settings,
+      // The settings hold secret keys, so someone who only edits the bank accounts gets just those
+      data: canEditPortal ? settings : Object.fromEntries(BANK_FIELDS.map((field) => [field, settings[field]])),
+      access: { portal: canEditPortal, bank: permissions.includes("manage_bank_accounts") },
     });
   } catch (err: unknown) {
     console.error("GET /api/admin/settings error:", err);

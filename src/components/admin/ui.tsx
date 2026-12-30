@@ -110,3 +110,13 @@ export function CloseButton({ onClick }: { onClick: () => void }) {
     </button>
   );
 }
+
+export function NoAccess() {
+  return (
+    <div className="max-w-xl space-y-3 py-6">
+      <PageTitle title="Tidak ada akses">
+        Akun Anda tidak punya akses ke halaman ini. Super Admin bisa memberikannya di menu Hak Akses.
+      </PageTitle>
+    </div>
+  );
+}

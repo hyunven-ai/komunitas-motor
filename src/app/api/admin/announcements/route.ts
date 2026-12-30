@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditStaff } from "@/lib/audit";
-import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
+    const access = await checkAccess("publish_news");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const adminSupabase = createAdminClient();
 
     const { data: rows, error } = await adminSupabase
@@ -71,6 +73,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const access = await checkAccess("publish_news");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const adminSupabase = createAdminClient();
     const body = await req.json();
     const { title, text, division, priority, badgeColor } = body;
@@ -88,8 +92,7 @@ export async function POST(req: NextRequest) {
       badgeColor: badgeColor || (priority === "high" || priority === "urgent" ? "gold" : "emerald"),
     });
 
-    const authorId = await currentStaffId();
-    if (!authorId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+    const authorId = access.staff.id;
 
     const { data: inserted, error: insErr } = await adminSupabase
       .from("announcements")
@@ -130,6 +133,8 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const access = await checkAccess("publish_news");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const adminSupabase = createAdminClient();
     const body = await req.json();
     const { id, title, text, division, priority, badgeColor } = body;
@@ -192,6 +197,8 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const access = await checkAccess("publish_news");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const adminSupabase = createAdminClient();
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");

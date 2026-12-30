@@ -19,7 +19,7 @@ import {
 
 interface SliderManagerClientProps {
   initialSlides: HeroSlide[];
-  initialSettings?: SystemSettings;
+  initialSettings?: Pick<SystemSettings, "foundedYear" | "riderCount" | "touringCount" | "showCommunityStats">;
 }
 
 export function SliderManagerClient({

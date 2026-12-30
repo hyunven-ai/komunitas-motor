@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditStaff } from "@/lib/audit";
-import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { ApplicationStatus } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
+    const access = await checkAccess("approve_applications");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const { searchParams } = new URL(req.url);
     const scope = searchParams.get("scope"); // "pending" | "history" | null
 
@@ -70,6 +72,8 @@ export async function GET(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const access = await checkAccess("approve_applications");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const body = await req.json();
     const { id, status, rejection_reason } = body;
 
@@ -100,8 +104,7 @@ export async function PUT(req: NextRequest) {
       });
     }
 
-    const staffId = await currentStaffId();
-    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+    const staffId = access.staff.id;
 
     const supabase = createAdminClient();
     const { data: application, error: findError } = await supabase
@@ -185,6 +188,8 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const access = await checkAccess("approve_applications");
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
     const { searchParams } = new URL(req.url);
     let id = searchParams.get("id");
 

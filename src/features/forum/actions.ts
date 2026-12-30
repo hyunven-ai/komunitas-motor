@@ -1,6 +1,6 @@
 "use server";
 
-import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { checkAccess } from "@/lib/permissions/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import {
   createTopicSchema,
@@ -214,7 +214,8 @@ export async function togglePinTopicAction(
   topicId: string,
   isPinned: boolean
 ): Promise<ForumActionResult> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("moderate_forum");
+  if ("refusal" in access) return access.refusal;
 
   const isMock =
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -252,7 +253,8 @@ export async function toggleLockTopicAction(
   topicId: string,
   isLocked: boolean
 ): Promise<ForumActionResult> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("moderate_forum");
+  if ("refusal" in access) return access.refusal;
 
   const isMock =
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -287,7 +289,8 @@ export async function toggleLockTopicAction(
  * Moderator deletes a topic
  */
 export async function deleteTopicAction(topicId: string): Promise<ForumActionResult> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("moderate_forum");
+  if ("refusal" in access) return access.refusal;
 
   const isMock =
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -315,7 +318,8 @@ export async function resolveReportAction(
   reportId: string,
   resolution: "dismiss" | "delete_content" | "warn_member"
 ): Promise<ForumActionResult> {
-  if (!(await isStaff())) return STAFF_ONLY;
+  const access = await checkAccess("moderate_forum");
+  if ("refusal" in access) return access.refusal;
 
   const isMock =
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||

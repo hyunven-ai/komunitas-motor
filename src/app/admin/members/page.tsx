@@ -808,7 +808,7 @@ export default function AdminMembersPage() {
                     id="edit_email"
                     type="email"
                     disabled={!canManageAccounts}
-                    title={canManageAccounts ? undefined : "Hanya Super Admin dan Ketua yang bisa mengubah email akun"}
+                    title={canManageAccounts ? undefined : "Akun Anda tidak punya akses untuk mengubah email akun"}
                     placeholder="email@example.com"
                     value={editingMember.email || ""}
                     onChange={(e) =>
