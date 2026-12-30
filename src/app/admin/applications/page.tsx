@@ -425,7 +425,7 @@ export default function AdminApplicationsPage() {
                         <span>Detail Lengkap</span>
                       </Button>
 
-                      {app.status === "pending" && (
+                      {(app.status === "pending" || app.status === "revision_requested") && (
                         <>
                           <Button
                             variant="default"
@@ -568,7 +568,7 @@ export default function AdminApplicationsPage() {
               <Button variant="outline" size="sm" onClick={() => setSelectedApp(null)}>
                 Tutup
               </Button>
-              {selectedApp.status === "pending" && (
+              {(selectedApp.status === "pending" || selectedApp.status === "revision_requested") && (
                 <>
                   <Button
                     variant="destructive"

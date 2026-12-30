@@ -5,7 +5,11 @@ export const paymentSubmissionSchema = z.object({
   bankName: z.string().min(2, "Nama bank pengirim harus diisi (cth: BCA, Mandiri, BRI, BNI)"),
   accountName: z.string().min(3, "Nama pemilik rekening pengirim harus diisi"),
   amount: z.number().min(10000, "Nominal transfer minimal Rp 10.000"),
-  proofUrl: z.string().min(1, "Bukti transfer harus diunggah"),
+  proofUrl: z
+    .string()
+    .min(1, "Bukti transfer harus diunggah")
+    // Staff open this link, so only an uploaded file is accepted
+    .regex(/^(https?:\/\/|\/uploads\/)/, "Bukti transfer harus berupa foto yang diunggah"),
   notes: z.string().optional(),
 });
 
