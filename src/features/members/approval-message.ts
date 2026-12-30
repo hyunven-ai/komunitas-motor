@@ -21,7 +21,7 @@ ${account.password}
 Masuk di sini:
 ${siteUrl}/login
 
-Demi keamanan, segera ganti kata sandi melalui menu *Lupa Kata Sandi* di halaman login. Jangan bagikan data ini kepada siapa pun, termasuk pengurus.
+Demi keamanan, segera ganti kata sandi melalui menu *Profil Anggota* setelah masuk. Jangan bagikan data ini kepada siapa pun, termasuk pengurus.
 
 Jika ada kendala, balas pesan ini.
 

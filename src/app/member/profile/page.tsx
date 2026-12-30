@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { ChangePasswordCard } from "@/components/member/change-password-card";
 import { useMember } from "@/context/member-context";
 import { createClient } from "@/lib/supabase/client";
 
@@ -110,7 +111,7 @@ export default function MemberProfilePage() {
           Profil Pribadi & Data Rider
         </h1>
         <p className="text-xs text-bone-muted mt-0.5">
-          Perbarui informasi kontak, data motor, dan kontak darurat Anda.
+          Perbarui informasi kontak, data motor, kontak darurat, dan kata sandi Anda.
         </p>
       </div>
 
@@ -268,6 +269,8 @@ export default function MemberProfilePage() {
           </Button>
         </div>
       </form>
+
+      <ChangePasswordCard />
     </div>
   );
 }

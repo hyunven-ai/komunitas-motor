@@ -9,8 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { authErrorMessage } from "@/lib/auth/messages";
-
-const MIN_LENGTH = 6;
+import { newPasswordProblem } from "@/lib/auth/password";
 
 type Status = "checking" | "ready" | "invalid" | "done";
 
@@ -60,12 +59,9 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (password.length < MIN_LENGTH) {
-      setErrorMessage(`Kata sandi minimal ${MIN_LENGTH} karakter.`);
-      return;
-    }
-    if (password !== confirmation) {
-      setErrorMessage("Kedua kata sandi belum sama.");
+    const problem = newPasswordProblem(password, confirmation);
+    if (problem) {
+      setErrorMessage(problem);
       return;
     }
 
