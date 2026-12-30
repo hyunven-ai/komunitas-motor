@@ -39,7 +39,7 @@ describe("cash accounts", () => {
       select: () => ({ order: async () => ({ data: [...rows], error: null }) }),
       upsert: (added: Record<string, unknown>[]) => ({
         select: async () => {
-          rows.push(...added);
+          rows = [...rows.filter((r) => !added.some((a) => a.id === r.id)), ...added];
           return { data: added, error: null };
         },
       }),
@@ -72,6 +72,14 @@ describe("cash accounts", () => {
     const after = await syncFinanceAccountsWithSettings(db);
     expect(rows).toHaveLength(4);
     expect(after.map((a) => a.id)).toEqual(["a", BRI, "c", "b"]);
+  });
+
+  it("creates the first accounts once when pages load at the same time", async () => {
+    rows = [];
+    use({ bankAccounts: [...bankAccountsOf({ bcaAccountNumber: "3710000000", mandiriAccountNumber: "1330000000" }), bri] });
+    const results = await Promise.all([1, 2, 3].map(() => syncFinanceAccountsWithSettings(db)));
+    expect(rows).toHaveLength(4);
+    expect(results.map((r) => r.length)).toEqual([4, 4, 4]);
   });
 
   it("does not mix up a second BCA account with the first", async () => {

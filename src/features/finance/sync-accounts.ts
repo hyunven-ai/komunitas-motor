@@ -14,6 +14,13 @@ export interface EnrichedFinanceAccount {
 
 type Row = Omit<EnrichedFinanceAccount, "accountHolder">;
 
+/** Fixed, so that two requests creating the same account at once end up with one row */
+const NEW_IDS = {
+  bca: "b0a7c0de-0000-4000-8000-000000000001",
+  mandiri: "b0a7c0de-0000-4000-8000-000000000002",
+  cash: "b0a7c0de-0000-4000-8000-000000000003",
+};
+
 /** The first two accounts of the site are linked by name, later ones by id */
 function rowOf(account: BankAccount, rows: Row[], bankIds: string[]): Row | undefined {
   return account.id === "bca" || account.id === "mandiri"
@@ -41,13 +48,13 @@ export async function syncFinanceAccountsWithSettings(
   const missing = banks
     .filter((b) => b.number && !rowOf(b, rows, bankIds))
     .map((b) => ({
-      id: b.id === "bca" || b.id === "mandiri" ? crypto.randomUUID() : b.id,
+      id: b.id === "bca" || b.id === "mandiri" ? NEW_IDS[b.id] : b.id,
       name: b.id === "bca" || b.id === "mandiri" ? b.id.toUpperCase() : b.bank,
       account_number: b.number,
       is_active: true,
     }));
   if (rows.length === 0) {
-    missing.push({ id: crypto.randomUUID(), name: "Kas Tunai / Bendahara Cash", account_number: "CASH-HQ", is_active: true });
+    missing.push({ id: NEW_IDS.cash, name: "Kas Tunai / Bendahara Cash", account_number: "CASH-HQ", is_active: true });
   }
   if (missing.length) {
     const { data: created, error: createError } = await supabase
