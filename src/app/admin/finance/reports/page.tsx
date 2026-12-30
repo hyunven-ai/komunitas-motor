@@ -6,7 +6,7 @@ import { Download, CheckCircle2, RefreshCw, Loader2, ArrowUpRight, ArrowDownRigh
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, CloseButton, PageTitle } from "@/components/admin/ui";
 import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
 import { ListPlaceholder } from "@/components/member/page-parts";
-import { FinanceTabs } from "@/components/admin/finance-tabs";
+import { FinanceReadOnlyNote, FinanceTabs } from "@/components/admin/finance-tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,6 +59,7 @@ const PRESET_EXPENSE_CATEGORIES = [
 ];
 
 interface ReportsData {
+  canManage: boolean;
   reports: EventFinancialReport[];
   accounts: FinanceAccount[];
 }
@@ -74,6 +75,9 @@ export default function AdminFinanceReportsPage() {
   );
   const [selectedEvent, setSelectedEvent] = React.useState<EventFinancialReport | null>(
     () => lastAdminData<ReportsData>(DATA_URL)?.reports[0] ?? null
+  );
+  const [canManage, setCanManage] = React.useState(
+    () => lastAdminData<ReportsData>(DATA_URL)?.canManage ?? false
   );
   const [isLoading, setIsLoading] = React.useState(true);
 
@@ -105,6 +109,7 @@ export default function AdminFinanceReportsPage() {
         const reportList = json.data.reports || [];
         const accountList = json.data.accounts || [];
 
+        setCanManage(json.data.canManage);
         setReports(reportList);
         setAccounts(accountList);
 
@@ -372,6 +377,7 @@ export default function AdminFinanceReportsPage() {
 
       {/* Navigation Tabs */}
       <FinanceTabs />
+      {!isLoading && !canManage && <FinanceReadOnlyNote />}
 
       {/* Success / Error Messages */}
       {successMessage && (
@@ -512,14 +518,16 @@ export default function AdminFinanceReportsPage() {
                         <ArrowDownRight className="h-3.5 w-3.5 text-emerald-400" />
                         <span>Rincian Penerimaan Event</span>
                       </h4>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleOpenAdd("income")}
-                      >
-                        <PlusCircle className="h-3.5 w-3.5" />
-                        <span>Tambah Sponsor/Donasi</span>
-                      </Button>
+                      {canManage && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleOpenAdd("income")}
+                        >
+                          <PlusCircle className="h-3.5 w-3.5" />
+                          <span>Tambah Sponsor/Donasi</span>
+                        </Button>
+                      )}
                     </div>
 
                     <div className="py-3 border-t border-white/10 space-y-2 text-sm">
@@ -548,20 +556,24 @@ export default function AdminFinanceReportsPage() {
                               </div>
                               <div className="flex items-center gap-2">
                                 <span className="tabular-nums text-emerald-400">+{formatRupiah(s.amount)}</span>
-                                <button
-                                  onClick={() => handleOpenEdit(s, "income")}
-                                  className="text-white hover:text-white p-0.5"
-                                  title="Edit Sponsor"
-                                >
-                                  <Pencil className="h-3 w-3" />
-                                </button>
-                                <button
-                                  onClick={() => setDeletingExpense(s)}
-                                  className="text-red-400 hover:text-red-200 p-0.5"
-                                  title="Hapus Sponsor"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </button>
+                                {canManage && (
+                                  <button
+                                    onClick={() => handleOpenEdit(s, "income")}
+                                    className="text-white hover:text-white p-0.5"
+                                    title="Edit Sponsor"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
+                                )}
+                                {canManage && (
+                                  <button
+                                    onClick={() => setDeletingExpense(s)}
+                                    className="text-red-400 hover:text-red-200 p-0.5"
+                                    title="Hapus Sponsor"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                )}
                               </div>
                             </div>
                           ))}
@@ -577,15 +589,17 @@ export default function AdminFinanceReportsPage() {
                         <ArrowUpRight className="h-3.5 w-3.5 text-red-400" />
                         <span>Rincian Pos Pengeluaran Logistik & Operasional</span>
                       </h4>
-                      <Button
-                        size="sm"
-                        variant="default"
-                        onClick={() => handleOpenAdd("expense")}
-                        className="self-start sm:self-auto"
-                      >
-                        <PlusCircle className="h-3.5 w-3.5" />
-                        <span>Tambah pengeluaran</span>
-                      </Button>
+                      {canManage && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          onClick={() => handleOpenAdd("expense")}
+                          className="self-start sm:self-auto"
+                        >
+                          <PlusCircle className="h-3.5 w-3.5" />
+                          <span>Tambah pengeluaran</span>
+                        </Button>
+                      )}
                     </div>
 
                     {selectedEvent.expenses.length === 0 ? (
@@ -593,14 +607,16 @@ export default function AdminFinanceReportsPage() {
                         <p className="text-sm text-neutral-400">
                           Belum ada pos pengeluaran operasional yang dicatat untuk event ini.
                         </p>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleOpenAdd("expense")}
-                        >
-                          <PlusCircle className="h-3.5 w-3.5 text-red-400" />
-                          <span>Catat Pengeluaran Pertama</span>
-                        </Button>
+                        {canManage && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenAdd("expense")}
+                          >
+                            <PlusCircle className="h-3.5 w-3.5 text-red-400" />
+                            <span>Catat Pengeluaran Pertama</span>
+                          </Button>
+                        )}
                       </div>
                     ) : (
                       <div className="overflow-x-auto rounded-lg border border-white/5">
@@ -612,7 +628,7 @@ export default function AdminFinanceReportsPage() {
                               <th className="py-2.5 px-3">Rekening Sumber</th>
                               <th className="py-2.5 px-3">No. Nota</th>
                               <th className="py-2.5 px-3 text-right">Nominal (IDR)</th>
-                              <th className="py-2.5 px-3 text-center">Aksi</th>
+                              {canManage && <th className="py-2.5 px-3 text-center">Aksi</th>}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-white/5">
@@ -633,24 +649,26 @@ export default function AdminFinanceReportsPage() {
                                 <td className="py-2.5 px-3 text-right tabular-nums font-bold text-red-400 whitespace-nowrap">
                                   {formatRupiah(exp.amount)}
                                 </td>
-                                <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                                  <div className="flex items-center justify-center gap-1">
-                                    <button
-                                      onClick={() => handleOpenEdit(exp, "expense")}
-                                      className="p-1 rounded text-white hover:text-white hover:bg-white/5 transition-colors"
-                                      title="Edit Pengeluaran"
-                                    >
-                                      <Pencil className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                      onClick={() => setDeletingExpense(exp)}
-                                      className="p-1 rounded text-red-400 hover:text-red-200 hover:bg-red-950/40 transition-colors"
-                                      title="Hapus Pengeluaran"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
-                                  </div>
-                                </td>
+                                {canManage && (
+                                  <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                    <div className="flex items-center justify-center gap-1">
+                                      <button
+                                        onClick={() => handleOpenEdit(exp, "expense")}
+                                        className="p-1 rounded text-white hover:text-white hover:bg-white/5 transition-colors"
+                                        title="Edit Pengeluaran"
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        onClick={() => setDeletingExpense(exp)}
+                                        className="p-1 rounded text-red-400 hover:text-red-200 hover:bg-red-950/40 transition-colors"
+                                        title="Hapus Pengeluaran"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                )}
                               </tr>
                             ))}
                           </tbody>
@@ -662,7 +680,7 @@ export default function AdminFinanceReportsPage() {
                               <td className="py-2.5 px-3 text-right tabular-nums text-red-400">
                                 {formatRupiah(selectedEvent.totalExpense)}
                               </td>
-                              <td></td>
+                              {canManage && <td></td>}
                             </tr>
                           </tfoot>
                         </table>

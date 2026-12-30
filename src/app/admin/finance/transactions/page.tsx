@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Wallet, ArrowUpRight, ArrowDownRight, PlusCircle, Download, Filter, CheckCircle2, Loader2, RefreshCw, Pencil, Trash2, AlertTriangle, XCircle } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, CloseButton, PageTitle } from "@/components/admin/ui";
 import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
-import { FinanceTabs } from "@/components/admin/finance-tabs";
+import { FinanceReadOnlyNote, FinanceTabs } from "@/components/admin/finance-tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -55,6 +55,7 @@ interface SummaryData {
 }
 
 interface TransactionsData {
+  canManage: boolean;
   transactions: TransactionEntry[];
   accounts: FinanceAccount[];
   summary: SummaryData;
@@ -73,6 +74,9 @@ export default function AdminTransactionsPage() {
   );
   const [summary, setSummary] = React.useState<SummaryData>(
     () => lastAdminData<TransactionsData>(DATA_URL)?.summary ?? NO_SUMMARY
+  );
+  const [canManage, setCanManage] = React.useState(
+    () => lastAdminData<TransactionsData>(DATA_URL)?.canManage ?? false
   );
   const [isLoading, setIsLoading] = React.useState(true);
   const [typeFilter, setTypeFilter] = React.useState<"all" | "income" | "expense">("all");
@@ -126,6 +130,7 @@ export default function AdminTransactionsPage() {
       const json = await loadAdminData<TransactionsData>(DATA_URL);
 
       if (json.success && json.data) {
+        setCanManage(json.data.canManage);
         setTransactions(json.data.transactions || []);
         setAccounts(json.data.accounts || []);
         if (json.data.summary) {
@@ -336,19 +341,22 @@ export default function AdminTransactionsPage() {
             <Download className="h-3.5 w-3.5 text-neutral-500" />
             <span>Ekspor CSV</span>
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => setShowAddModal(true)}
-          >
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span>Catat Transaksi Manual</span>
-          </Button>
+          {canManage && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => setShowAddModal(true)}
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>Catat Transaksi Manual</span>
+            </Button>
+          )}
         </div>
       </div>
 
       {/* Navigation Tabs */}
       <FinanceTabs />
+      {!isLoading && !canManage && <FinanceReadOnlyNote />}
 
       {/* Success / Error Toast */}
       {successMessage && (
@@ -526,13 +534,13 @@ export default function AdminTransactionsPage() {
                   <th className="py-3 px-4">Kategori & Keterangan</th>
                   <th className="py-3 px-4">No. Referensi</th>
                   <th className="py-3 px-4 text-right">Nominal (IDR)</th>
-                  <th className="py-3 px-4 text-center">Aksi</th>
+                  {canManage && <th className="py-3 px-4 text-center">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-white">
                 {isLoading && transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-neutral-400">
+                    <td colSpan={canManage ? 7 : 6} className="py-12 text-center text-neutral-400">
                       <div className="flex items-center justify-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin text-neutral-500" />
                         <span>Memuat buku kas...</span>
@@ -541,7 +549,7 @@ export default function AdminTransactionsPage() {
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-neutral-400">
+                    <td colSpan={canManage ? 7 : 6} className="py-12 text-center text-neutral-400">
                       Tidak ada transaksi kas yang sesuai dengan pencarian filter.
                     </td>
                   </tr>
@@ -583,28 +591,30 @@ export default function AdminTransactionsPage() {
                           {t.type === "income" ? "+" : "-"} {formatRupiah(t.amount)}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleStartEdit(t)}
-                            className="w-7"
-                            title="Edit Transaksi"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setDeletingTransaction(t)}
-                            className="w-7"
-                            title="Hapus Transaksi"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </td>
+                      {canManage && (
+                        <td className="py-3 px-4 text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleStartEdit(t)}
+                              className="w-7"
+                              title="Edit Transaksi"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setDeletingTransaction(t)}
+                              className="w-7"
+                              title="Hapus Transaksi"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}

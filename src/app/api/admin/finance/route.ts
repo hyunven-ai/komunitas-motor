@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { financeAccess } from "@/lib/permissions/manage-finance";
+import { staffWith } from "@/lib/permissions/require-staff";
 import { writeAudit } from "@/lib/audit";
 import { syncFinanceAccountsWithSettings } from "@/features/finance/sync-accounts";
 
@@ -11,7 +12,8 @@ export async function GET() {
     const supabase = createAdminClient();
 
     // 1. Accounts, payments and ledger rows do not depend on each other
-    const [accounts, { data: payments, error: payErr }, { data: transactions, error: txErr }] = await Promise.all([
+    const [staff, accounts, { data: payments, error: payErr }, { data: transactions, error: txErr }] = await Promise.all([
+      staffWith("manage_finance"),
       syncFinanceAccountsWithSettings(supabase),
       supabase
         .from("payments")
@@ -143,6 +145,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
+        canManage: staff !== null,
         payments: formattedPayments,
         accounts: enrichedAccounts,
         stats: {
@@ -167,8 +170,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const staffId = await currentStaffId();
-    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+    const access = await financeAccess();
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
+    const { staffId } = access;
 
     const body = await req.json();
     const { action, paymentId, accountId, reason } = body;

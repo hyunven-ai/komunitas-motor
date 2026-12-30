@@ -52,6 +52,8 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     "approve_applications",
     "manage_positions",
     "manage_events",
+    "manage_finance",
+    "approve_payments",
     "view_financial_reports",
     "moderate_forum",
     "publish_news",

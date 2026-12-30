@@ -34,3 +34,12 @@ export function FinanceTabs() {
     </nav>
   );
 }
+
+/** Shown to staff who may read the cash data but not change it */
+export function FinanceReadOnlyNote() {
+  return (
+    <p className="text-sm text-neutral-400">
+      Anda hanya bisa melihat halaman ini. Kas dikelola oleh Bendahara, Ketua, dan Super Admin.
+    </p>
+  );
+}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { financeAccess } from "@/lib/permissions/manage-finance";
+import { staffWith } from "@/lib/permissions/require-staff";
 import { writeAudit } from "@/lib/audit";
 import { deleteLedgerRow, paymentLinkViolation } from "@/features/finance/ledger";
 import { syncFinanceAccountsWithSettings } from "@/features/finance/sync-accounts";
@@ -12,12 +13,14 @@ export async function GET() {
     const supabase = createAdminClient();
 
     const [
+      staff,
       accounts,
       { data: events, error: evErr },
       { data: registrations, error: regErr },
       { data: invoices, error: invErr },
       { data: transactions, error: txErr },
     ] = await Promise.all([
+      staffWith("manage_finance"),
       syncFinanceAccountsWithSettings(supabase),
       supabase
         .from("events")
@@ -132,6 +135,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
+        canManage: staff !== null,
         reports: reports,
         accounts: accounts || [],
       },
@@ -147,8 +151,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const staffId = await currentStaffId();
-    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+    const access = await financeAccess();
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
+    const { staffId } = access;
 
     const body = await req.json();
     const { eventId, accountId, type, amount, category, description, referenceNumber } = body;
@@ -228,8 +233,9 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const staffId = await currentStaffId();
-    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+    const access = await financeAccess();
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
+    const { staffId } = access;
 
     const body = await req.json();
     const { id, accountId, type, amount, category, description, referenceNumber } = body;
@@ -322,8 +328,9 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const staffId = await currentStaffId();
-    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+    const access = await financeAccess();
+    if ("refusal" in access) return NextResponse.json(access.refusal, { status: access.status });
+    const { staffId } = access;
 
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");

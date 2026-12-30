@@ -5,7 +5,7 @@ import { CheckCircle2, XCircle, Eye, Loader2, Filter, RefreshCw, ExternalLink, S
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, CloseButton, PageTitle } from "@/components/admin/ui";
 import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
 import { ListPlaceholder } from "@/components/member/page-parts";
-import { FinanceTabs } from "@/components/admin/finance-tabs";
+import { FinanceReadOnlyNote, FinanceTabs } from "@/components/admin/finance-tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +36,7 @@ interface FinanceAccount {
 }
 
 interface FinanceData {
+  canManage: boolean;
   payments: PendingPayment[];
   accounts: FinanceAccount[];
 }
@@ -48,6 +49,9 @@ export default function AdminFinancePage() {
   );
   const [accounts, setAccounts] = React.useState<FinanceAccount[]>(
     () => lastAdminData<FinanceData>(DATA_URL)?.accounts ?? []
+  );
+  const [canManage, setCanManage] = React.useState(
+    () => lastAdminData<FinanceData>(DATA_URL)?.canManage ?? false
   );
   const [isLoading, setIsLoading] = React.useState(true);
   const [statusFilter, setStatusFilter] = React.useState<"all" | "pending" | "approved" | "rejected">("pending");
@@ -69,6 +73,7 @@ export default function AdminFinancePage() {
       const json = await loadAdminData<FinanceData>(DATA_URL);
 
       if (json.success && json.data) {
+        setCanManage(json.data.canManage);
         setPayments(json.data.payments || []);
         setAccounts(json.data.accounts || []);
       } else {
@@ -221,6 +226,7 @@ export default function AdminFinancePage() {
 
       {/* Navigation Tabs */}
       <FinanceTabs />
+      {!isLoading && !canManage && <FinanceReadOnlyNote />}
 
       {/* Notification Toast */}
       {notification && (
@@ -379,7 +385,7 @@ export default function AdminFinancePage() {
                     <span>Lihat Bukti Struk</span>
                   </Button>
 
-                  {p.status === "pending" && (
+                  {canManage && p.status === "pending" && (
                     <>
                       <Button
                         size="sm"
@@ -485,7 +491,7 @@ export default function AdminFinancePage() {
               >
                 Tutup
               </Button>
-              {previewPayment.status === "pending" && (
+              {canManage && previewPayment.status === "pending" && (
                 <>
                   <Button
                     variant="destructive"
