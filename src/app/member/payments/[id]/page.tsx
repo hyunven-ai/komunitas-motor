@@ -21,6 +21,7 @@ import {
 import { formatDate, formatRupiah } from "@/lib/utils";
 import { paymentSubmissionSchema, type PaymentSubmissionInput } from "@/features/finance/schemas";
 import { useMember } from "@/context/member-context";
+import { clearMemberData } from "@/lib/member-data";
 
 interface InvoiceData {
   id: string;
@@ -181,6 +182,7 @@ export default function MemberInvoicePaymentPage() {
         throw new Error(json.message || "Gagal mengirim bukti pembayaran.");
       }
 
+      clearMemberData();
       setSubmitSuccess(true);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Terjadi kesalahan sistem.");

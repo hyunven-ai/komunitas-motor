@@ -1,7 +1,10 @@
 import { Metadata } from "next";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ChatLayout, ChatSenderProfile } from "@/modules/community-chat";
+import { ChatLayout, type ChatMessage, type ChatRoom, type ChatSenderProfile } from "@/modules/community-chat";
+import { fetchChatRooms } from "@/modules/community-chat/services/room.service";
+import { getAccessibleRoom } from "@/lib/chat/server";
+import { loadRoomMessages } from "@/lib/chat/messages";
 import { constructMetadata } from "@/lib/seo/config";
 import { AppRole } from "@/types/database";
 import { primaryRole } from "@/lib/permissions/primary-role";
@@ -20,11 +23,30 @@ interface PageProps {
   searchParams?: Promise<{ channel?: string }>;
 }
 
+/** Messages of the room that opens first, so they come with the page. The browser loads them if this fails. */
+async function loadFirstRoom(rooms: ChatRoom[], slug: string, viewer: ChatSenderProfile) {
+  const room = rooms.find((r) => r.slug === slug) ?? rooms[0];
+  if (!room) return undefined;
+  try {
+    const db = createAdminClient();
+    const [access, messages] = await Promise.all([
+      getAccessibleRoom({ id: viewer.id, role: viewer.role, db }, room.id),
+      loadRoomMessages(db, room.id, viewer.id),
+    ]);
+    return access ? { roomId: room.id, messages } : undefined;
+  } catch (err) {
+    console.error("[CommunityChatPage] first messages:", err);
+    return undefined;
+  }
+}
+
 export default async function CommunityChatPage({ searchParams }: PageProps) {
   const sParams = searchParams ? await searchParams : {};
   const initialChannel = sParams.channel || "general";
 
   let currentUser: ChatSenderProfile | null = null;
+  let rooms: ChatRoom[] | undefined;
+  let messages: { roomId: string; messages: ChatMessage[] } | undefined;
 
   try {
     const supabase = await createServerSupabase();
@@ -33,6 +55,7 @@ export default async function CommunityChatPage({ searchParams }: PageProps) {
     } = await supabase.auth.getUser();
 
     if (user) {
+      const roomsLoad = fetchChatRooms(supabase);
       let profile: any = null;
       let role: AppRole = "member";
       let memberNumber = "BMC-MEMBER";
@@ -70,6 +93,9 @@ export default async function CommunityChatPage({ searchParams }: PageProps) {
         role,
         is_verified: true,
       };
+
+      rooms = await roomsLoad;
+      messages = await loadFirstRoom(rooms, initialChannel, currentUser);
     }
   } catch (err) {
     console.warn("[CommunityChatPage] Session resolution fallback:", err);
@@ -89,6 +115,13 @@ export default async function CommunityChatPage({ searchParams }: PageProps) {
     };
   }
 
-  return <ChatLayout initialSlug={initialChannel} currentUser={currentUser} />;
+  return (
+    <ChatLayout
+      initialSlug={initialChannel}
+      currentUser={currentUser}
+      initialRooms={rooms}
+      initialMessages={messages}
+    />
+  );
 }
 

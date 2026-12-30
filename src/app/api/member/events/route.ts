@@ -28,22 +28,29 @@ export async function GET(req: NextRequest) {
     const user = await resolveUser(req);
     const adminSupabase = createAdminClient();
 
-    // 1. Resolve Member ID
-    let memberId: string | null = null;
-    if (user) {
+    // 1. The member with their own registrations and invoices
+    const loadOwn = async () => {
+      if (!user) return { memberId: null, registrations: [], invoices: [] };
       const { data: member } = await adminSupabase
         .from("members")
         .select("id")
         .eq("user_id", user.id)
         .maybeSingle();
-      memberId = member?.id || null;
-    }
+      if (!member) return { memberId: null, registrations: [], invoices: [] };
+      const [regs, invs] = await Promise.all([
+        adminSupabase.from("event_registrations").select("*").eq("member_id", member.id),
+        adminSupabase.from("event_invoices").select("*").eq("member_id", member.id),
+      ]);
+      return { memberId: member.id as string, registrations: regs.data || [], invoices: invs.data || [] };
+    };
 
-    // 2. Fetch all published events
-    const { data: events, error: eventErr } = await adminSupabase
-      .from("events")
-      .select("*")
-      .order("start_time", { ascending: true });
+    // 2. All events and their registrations, read at the same time
+    const [own, { data: events, error: eventErr }, { data: allRegs }] = await Promise.all([
+      loadOwn(),
+      adminSupabase.from("events").select("*").order("start_time", { ascending: true }),
+      adminSupabase.from("event_registrations").select("event_id, member_id, status"),
+    ]);
+    const memberId = own.memberId;
 
     if (eventErr) {
       return NextResponse.json(
@@ -52,34 +59,14 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 3. Fetch all active registrations count per event
-    const { data: allRegs } = await adminSupabase
-      .from("event_registrations")
-      .select("event_id, member_id, status");
-
-    // 4. Fetch registrations & invoices for the current member
-    let memberRegs: Record<string, any> = {};
-    let memberInvoices: Record<string, any> = {};
-
-    if (memberId) {
-      const { data: userRegs } = await adminSupabase
-        .from("event_registrations")
-        .select("*")
-        .eq("member_id", memberId);
-
-      (userRegs || []).forEach((r) => {
-        memberRegs[r.event_id] = r;
-      });
-
-      const { data: userInvs } = await adminSupabase
-        .from("event_invoices")
-        .select("*")
-        .eq("member_id", memberId);
-
-      (userInvs || []).forEach((inv) => {
-        memberInvoices[inv.event_id] = inv;
-      });
-    }
+    const memberRegs: Record<string, any> = {};
+    own.registrations.forEach((r) => {
+      memberRegs[r.event_id] = r;
+    });
+    const memberInvoices: Record<string, any> = {};
+    own.invoices.forEach((inv) => {
+      memberInvoices[inv.event_id] = inv;
+    });
 
     const now = new Date();
 

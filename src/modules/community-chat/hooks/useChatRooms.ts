@@ -4,13 +4,15 @@ import * as React from "react";
 import { ChatRoom, ChatRoomCategory } from "../types/chat.types";
 import { fetchChatRooms, groupRoomsByCategory, DEFAULT_CHAT_ROOMS } from "../services/room.service";
 
-export function useChatRooms(initialSlug = "general") {
-  const [rooms, setRooms] = React.useState<ChatRoom[]>(DEFAULT_CHAT_ROOMS);
+/** `initialRooms` are the rooms the server already read; without them they are fetched here. */
+export function useChatRooms(initialSlug = "general", initialRooms?: ChatRoom[]) {
+  const [rooms, setRooms] = React.useState<ChatRoom[]>(initialRooms ?? DEFAULT_CHAT_ROOMS);
   const [activeSlug, setActiveSlug] = React.useState<string>(initialSlug);
-  const [loading, setLoading] = React.useState<boolean>(true);
+  const [loading, setLoading] = React.useState<boolean>(!initialRooms);
   const [searchQuery, setSearchQuery] = React.useState<string>("");
 
   React.useEffect(() => {
+    if (initialRooms) return;
     let mounted = true;
     async function load() {
       setLoading(true);
@@ -24,7 +26,7 @@ export function useChatRooms(initialSlug = "general") {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialRooms]);
 
   const activeRoom = React.useMemo(() => {
     return rooms.find((r) => r.slug === activeSlug) || rooms[0] || null;

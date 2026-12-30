@@ -24,6 +24,7 @@ import { replyPostSchema, type ReplyPostInput } from "@/features/forum/schemas";
 import { useMember } from "@/context/member-context";
 import { formatRelativeTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { clearMemberData } from "@/lib/member-data";
 
 interface PostReply {
   id: string;
@@ -250,6 +251,7 @@ export default function MemberTopicDetailPage() {
         throw new Error(json.message || "Gagal mengirim balasan.");
       }
 
+      clearMemberData();
       const newReply: PostReply = {
         id: json.data?.id || `rep-${Date.now()}`,
         author: member?.fullName || "Anggota Brotherhood",

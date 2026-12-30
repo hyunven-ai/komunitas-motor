@@ -54,31 +54,51 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // 2. Fetch all event registrations for this member
-    const { data: registrations, error: regError } = await adminSupabase
-      .from("event_registrations")
-      .select(`
-        id,
-        event_id,
-        status,
-        registered_at,
-        notes,
-        event:events(
+    // 2. Registrations, attendance, invoices and check-in tokens of this member
+    const [registrationsRes, attendanceRes, invoicesRes, tokensRes] = await Promise.all([
+      adminSupabase
+        .from("event_registrations")
+        .select(`
           id,
-          title,
-          slug,
-          description,
-          location_name,
-          location_address,
-          start_time,
-          end_time,
-          fee,
+          event_id,
           status,
-          cover_image_url
-        )
-      `)
-      .eq("member_id", member.id)
-      .order("registered_at", { ascending: false });
+          registered_at,
+          notes,
+          event:events(
+            id,
+            title,
+            slug,
+            description,
+            location_name,
+            location_address,
+            start_time,
+            end_time,
+            fee,
+            status,
+            cover_image_url
+          )
+        `)
+        .eq("member_id", member.id)
+        .order("registered_at", { ascending: false }),
+      adminSupabase
+        .from("attendance_records")
+        .select("id, event_id, checked_in_at, method, notes")
+        .eq("member_id", member.id),
+      adminSupabase
+        .from("event_invoices")
+        .select("id, event_id, invoice_number, amount, status")
+        .eq("member_id", member.id),
+      adminSupabase
+        .from("attendance_tokens")
+        .select("event_id, token_hash")
+        .eq("member_id", member.id)
+        .eq("is_revoked", false),
+    ]);
+    const { data: registrations, error: regError } = registrationsRes;
+    const { data: attendanceRecords, error: attError } = attendanceRes;
+    const invoices = invoicesRes.data;
+    if (tokensRes.error) throw tokensRes.error;
+    const tokenByEvent = new Map((tokensRes.data || []).map((t) => [t.event_id as string, t.token_hash as string]));
 
     if (regError) {
       console.error("GET /api/member/attendance regError:", regError);
@@ -87,12 +107,6 @@ export async function GET(req: NextRequest) {
         { status: 500 }
       );
     }
-
-    // 3. Fetch all attendance records for this member
-    const { data: attendanceRecords, error: attError } = await adminSupabase
-      .from("attendance_records")
-      .select("id, event_id, checked_in_at, method, notes")
-      .eq("member_id", member.id);
 
     if (attError) {
       console.error("GET /api/member/attendance attError:", attError);
@@ -107,18 +121,12 @@ export async function GET(req: NextRequest) {
       attendanceMap.set(rec.event_id, rec);
     });
 
-    // 4. Fetch invoices for this member to determine payment status
-    const { data: invoices } = await adminSupabase
-      .from("event_invoices")
-      .select("id, event_id, invoice_number, amount, status")
-      .eq("member_id", member.id);
-
     const invoiceMap = new Map();
     (invoices || []).forEach((inv: any) => {
       invoiceMap.set(inv.event_id, inv);
     });
 
-    // 5. Ensure attendance tokens exist for active registrations
+    // 3. Ensure attendance tokens exist for active registrations
     const tickets = [];
     const history = [];
 
@@ -135,18 +143,8 @@ export async function GET(req: NextRequest) {
         event.status === "completed" || event.status === "cancelled" || isEventPast(event, now);
 
       // Determine or create check-in token
-      let tokenHash = "";
-      const { data: existingToken } = await adminSupabase
-        .from("attendance_tokens")
-        .select("token_hash, expires_at")
-        .eq("event_id", event.id)
-        .eq("member_id", member.id)
-        .eq("is_revoked", false)
-        .maybeSingle();
-
-      if (existingToken) {
-        tokenHash = existingToken.token_hash;
-      } else if (!isOver) {
+      let tokenHash = tokenByEvent.get(event.id) ?? "";
+      if (!tokenHash && !isOver) {
         // Generate new token
         const randomStr = crypto.randomBytes(6).toString("hex").toUpperCase();
         const cleanMemberNumber = member.member_number.replace(/[^a-zA-Z0-9]/g, "");

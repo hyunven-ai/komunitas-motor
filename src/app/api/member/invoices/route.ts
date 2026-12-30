@@ -28,11 +28,10 @@ async function resolveUser(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await resolveUser(req);
     const adminSupabase = createAdminClient();
 
-    // 1. Fetch current settings for Bank Accounts
-    const settings = await getSystemSettings();
+    // 1. The member, and the settings that hold the bank accounts
+    const [user, settings] = await Promise.all([resolveUser(req), getSystemSettings()]);
     const bankAccounts = {
       bca: {
         bankName: "BANK CENTRAL ASIA (BCA)",

@@ -44,16 +44,23 @@ export function useChatMessages({
   roomSlug,
   roomId,
   currentUser,
+  initialMessages,
   onIncoming,
 }: {
   roomSlug: string;
   roomId?: string;
   currentUser?: ChatSenderProfile | null;
+  /** Messages of one room that the server already read */
+  initialMessages?: { roomId: string; messages: ChatMessage[] };
   /** Called when somebody else's message arrives. */
   onIncoming?: () => void;
 }) {
-  const [messages, setMessages] = React.useState<ChatMessage[]>([]);
-  const [loading, setLoading] = React.useState<boolean>(true);
+  const [messages, setMessages] = React.useState<ChatMessage[]>(initialMessages?.messages ?? []);
+  const [loading, setLoading] = React.useState<boolean>(!initialMessages);
+  // Last history of each opened room, shown at once while the newest is fetched
+  const historyRef = React.useRef(
+    new Map<string, ChatMessage[]>(initialMessages && [[initialMessages.roomId, initialMessages.messages]])
+  );
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [replyingTo, setReplyingTo] = React.useState<ChatMessage | null>(null);
@@ -71,18 +78,22 @@ export function useChatMessages({
   React.useEffect(() => {
     let mounted = true;
     async function load() {
-      setLoading(true);
+      const known = roomId ? historyRef.current.get(roomId) : undefined;
+      setLoading(!known);
       setLoadFailed(false);
       setActionError(null);
       setReplyingTo(null);
-      setMessages([]);
+      setMessages(known ?? []);
       if (!userId) setLoading(false);
       if (!userId || !roomId) return;
       try {
         const data = await fetchMessagesByRoom(roomSlug, roomId);
         if (!mounted) return;
-        // Keep messages that arrived live while the history was loading
-        setMessages((live) => [...data, ...live.filter((m) => !data.some((d) => d.id === m.id))]);
+        historyRef.current.set(roomId, data);
+        // Keep messages that arrived live while the history was loading. Known ones that are
+        // no longer in the history were deleted.
+        const settled = new Set([...(known ?? []), ...data].map((m) => m.id));
+        setMessages((live) => [...data, ...live.filter((m) => !settled.has(m.id))]);
       } catch (err) {
         console.error("[useChatMessages] load:", err);
         if (mounted) setLoadFailed(true);

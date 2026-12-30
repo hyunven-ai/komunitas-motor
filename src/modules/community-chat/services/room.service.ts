@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
 import { ChatRoom, ChatRoomCategory } from "../types/chat.types";
 
@@ -174,9 +175,11 @@ export const DEFAULT_CHAT_ROOMS: ChatRoom[] = [
   },
 ];
 
-export async function fetchChatRooms(): Promise<ChatRoom[]> {
+/** Rooms the signed-in user may see: the database policies decide, so pass a client with their session. */
+export async function fetchChatRooms(
+  supabase: Pick<SupabaseClient, "from"> = createBrowserSupabase()
+): Promise<ChatRoom[]> {
   try {
-    const supabase = createBrowserSupabase();
     const { data, error } = await supabase
       .from("chat_rooms")
       .select("*")

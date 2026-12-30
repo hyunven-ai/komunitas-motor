@@ -14,6 +14,7 @@ import {
   type Tone,
 } from "@/components/member/page-parts";
 import { formatDate, formatRupiah } from "@/lib/utils";
+import { lastMemberData, loadMemberData } from "@/lib/member-data";
 
 interface InvoiceItem {
   id: string;
@@ -32,23 +33,23 @@ const STATUS: Record<InvoiceItem["status"], { tone: Tone; text: string }> = {
   cancelled: { tone: "neutral", text: "Dibatalkan" },
 };
 
+const INVOICES_URL = "/api/member/invoices";
+
+interface InvoicesData {
+  invoices: InvoiceItem[];
+  bankAccounts: BankAccountsData;
+}
+
 export default function MemberPaymentsPage() {
-  const [invoices, setInvoices] = React.useState<InvoiceItem[]>([]);
-  const [bankAccounts, setBankAccounts] = React.useState<BankAccountsData | null>(null);
+  const [data, setData] = React.useState(() => lastMemberData<InvoicesData>(INVOICES_URL));
+  const invoices = data?.invoices ?? [];
   const [loadFailed, setLoadFailed] = React.useState(false);
-  const [loading, setLoading] = React.useState<boolean>(true);
+  const [loading, setLoading] = React.useState(!data);
 
   const fetchInvoices = React.useCallback(async () => {
     try {
-      const res = await fetch("/api/member/invoices", { cache: "no-store" });
-      const json = await res.json();
-      if (json.success && json.data) {
-        setInvoices(json.data.invoices || []);
-        if (json.data.bankAccounts) setBankAccounts(json.data.bankAccounts);
-        setLoadFailed(false);
-      } else {
-        setLoadFailed(true);
-      }
+      setData(await loadMemberData<InvoicesData>(INVOICES_URL));
+      setLoadFailed(false);
     } catch (err) {
       console.error("Gagal memuat invoice:", err);
       setLoadFailed(true);
@@ -117,7 +118,7 @@ export default function MemberPaymentsPage() {
           </Section>
         </div>
         <div className="lg:col-span-2">
-          <BankAccounts accounts={bankAccounts} loading={loading} />
+          <BankAccounts accounts={data?.bankAccounts ?? null} loading={loading} />
         </div>
       </div>
     </div>

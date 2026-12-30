@@ -9,6 +9,7 @@ import { DateBlock, Placeholder, Section, primaryButton, secondaryButton } from 
 import { formatRelativeTime } from "@/lib/dates";
 import { cn, formatRupiah } from "@/lib/utils";
 import type { DashboardEvent, MemberDashboard } from "@/features/dashboard/summary";
+import { lastMemberData, loadMemberData } from "@/lib/member-data";
 
 const DEFAULT_WHATSAPP = "628999435054";
 
@@ -98,20 +99,21 @@ function NextTouring({ event }: { event: DashboardEvent }) {
   );
 }
 
+const DASHBOARD_URL = "/api/member/dashboard";
+
 export default function MemberDashboardPage() {
   const { member, loading: memberLoading } = useMember();
-  const [dashboard, setDashboard] = React.useState<MemberDashboard | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const [dashboard, setDashboard] = React.useState<MemberDashboard | null>(
+    () => lastMemberData<MemberDashboard>(DASHBOARD_URL) ?? null
+  );
+  const [loading, setLoading] = React.useState(!dashboard);
   const [reloadKey, setReloadKey] = React.useState(0);
 
   React.useEffect(() => {
     const controller = new AbortController();
     async function load() {
-      setLoading(true);
       try {
-        const res = await fetch("/api/member/dashboard", { cache: "no-store", signal: controller.signal });
-        const json = await res.json();
-        setDashboard(json.success ? json.data : null);
+        setDashboard(await loadMemberData<MemberDashboard>(DASHBOARD_URL, controller.signal));
       } catch (err) {
         if (controller.signal.aborted) return;
         console.error("Gagal memuat dashboard:", err);
@@ -122,6 +124,11 @@ export default function MemberDashboardPage() {
     load();
     return () => controller.abort();
   }, [reloadKey]);
+
+  const retry = () => {
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   const { touring = null, invoices = null, topics = null, announcements = null } = dashboard ?? {};
   const failed = !loading && (!touring || !invoices || !topics || !announcements);
@@ -169,7 +176,7 @@ export default function MemberDashboardPage() {
         </Link>
       </div>
 
-      {failed && <LoadError what="sebagian data dashboard" onRetry={() => setReloadKey((k) => k + 1)} />}
+      {failed && <LoadError what="sebagian data dashboard" onRetry={retry} />}
 
       <nav
         aria-label="Ringkasan"

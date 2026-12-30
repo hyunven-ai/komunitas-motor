@@ -17,6 +17,7 @@ import {
 } from "@/components/member/page-parts";
 import { isEventPast } from "@/lib/event-schedule";
 import { formatRupiah } from "@/lib/utils";
+import { clearMemberData, lastMemberData, loadMemberData } from "@/lib/member-data";
 
 interface MemberEventItem {
   id: string;
@@ -153,9 +154,11 @@ function EventRow({
   );
 }
 
+const EVENTS_URL = "/api/member/events";
+
 export default function MemberEventsPage() {
-  const [events, setEvents] = React.useState<MemberEventItem[]>([]);
-  const [loading, setLoading] = React.useState<boolean>(true);
+  const [events, setEvents] = React.useState(() => lastMemberData<MemberEventItem[]>(EVENTS_URL) ?? []);
+  const [loading, setLoading] = React.useState(!lastMemberData(EVENTS_URL));
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [registering, setRegistering] = React.useState(false);
   const [confirmEvent, setConfirmEvent] = React.useState<MemberEventItem | null>(null);
@@ -164,14 +167,8 @@ export default function MemberEventsPage() {
 
   const fetchEvents = React.useCallback(async () => {
     try {
-      const res = await fetch("/api/member/events", { cache: "no-store" });
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setEvents(json.data);
-        setLoadFailed(false);
-      } else {
-        setLoadFailed(true);
-      }
+      setEvents(await loadMemberData<MemberEventItem[]>(EVENTS_URL));
+      setLoadFailed(false);
     } catch (err) {
       console.error("Gagal memuat event:", err);
       setLoadFailed(true);
@@ -206,6 +203,7 @@ export default function MemberEventsPage() {
       if (json.success) {
         setSuccessMessage(json.message);
         setConfirmEvent(null);
+        clearMemberData();
         await fetchEvents();
       } else {
         setRegisterError(json.message || "Gagal mendaftar event.");

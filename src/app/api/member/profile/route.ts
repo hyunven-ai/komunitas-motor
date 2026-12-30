@@ -33,21 +33,7 @@ export async function GET(req: NextRequest) {
 
     const adminSupabase = createAdminClient();
 
-    // 1. Get profile from public.profiles
-    const { data: profile } = await adminSupabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    // 2. Get member record from public.members
-    const { data: member } = await adminSupabase
-      .from("members")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    // 3. Fallback to membership_applications if needed
+    // The application fills what the profile and member rows do not have
     const latestApplication = (column: "user_id" | "email", value: string) =>
       adminSupabase
         .from("membership_applications")
@@ -57,7 +43,12 @@ export async function GET(req: NextRequest) {
         .limit(1)
         .maybeSingle();
 
-    let { data: app } = await latestApplication("user_id", user.id);
+    const [{ data: profile }, { data: member }, applicationRes] = await Promise.all([
+      adminSupabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      adminSupabase.from("members").select("*").eq("user_id", user.id).maybeSingle(),
+      latestApplication("user_id", user.id),
+    ]);
+    let app = applicationRes.data;
     if (!app && user.email) ({ data: app } = await latestApplication("email", user.email));
 
     const fullName =

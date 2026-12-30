@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { clearMemberData } from "@/lib/member-data";
 
 export interface CurrentMember {
   id: string;
@@ -66,6 +67,9 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
       .then(({ createClient }) => createClient())
       .catch((err) => console.error("Gagal memuat pembaruan sesi:", err));
   }, [fetchProfile]);
+
+  // The next person to sign in on this device must not see this member's data
+  React.useEffect(() => clearMemberData, []);
 
   const updateMemberLocal = (data: Partial<CurrentMember>) => {
     setMember((prev) => (prev ? { ...prev, ...data } : null));

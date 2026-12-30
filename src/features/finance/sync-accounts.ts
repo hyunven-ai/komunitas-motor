@@ -16,13 +16,11 @@ export interface EnrichedFinanceAccount {
 export async function syncFinanceAccountsWithSettings(
   supabase: SupabaseClient
 ): Promise<EnrichedFinanceAccount[]> {
-    const settings = await getSystemSettings();
-
-    // 1. Fetch current accounts
-    const { data, error } = await supabase
-      .from("finance_accounts")
-      .select("*")
-      .order("created_at", { ascending: true });
+    // 1. Settings and current accounts
+    const [settings, { data, error }] = await Promise.all([
+      getSystemSettings(),
+      supabase.from("finance_accounts").select("*").order("created_at", { ascending: true }),
+    ]);
     if (error) throw new Error("Gagal memuat rekening kas: " + error.message);
 
     let accounts = data ?? [];

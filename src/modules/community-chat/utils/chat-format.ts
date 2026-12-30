@@ -4,17 +4,10 @@ export function formatChatTimestamp(dateString: string): string {
     if (isNaN(date.getTime())) return "";
 
     const now = new Date();
-    const isToday =
-      date.getDate() === now.getDate() &&
-      date.getMonth() === now.getMonth() &&
-      date.getFullYear() === now.getFullYear();
-
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const isYesterday =
-      date.getDate() === yesterday.getDate() &&
-      date.getMonth() === yesterday.getMonth() &&
-      date.getFullYear() === yesterday.getFullYear();
+    // Days in WIB, so the server and every phone agree on what "Hari ini" is
+    const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+    const isToday = day(date) === day(now);
+    const isYesterday = day(date) === day(new Date(now.getTime() - 86400000));
 
     const timeStr = date.toLocaleTimeString("id-ID", {
       timeZone: "Asia/Jakarta",
@@ -33,7 +26,7 @@ export function formatChatTimestamp(dateString: string): string {
       timeZone: "Asia/Jakarta",
       day: "numeric",
       month: "short",
-      year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+      year: day(date).slice(0, 4) !== day(now).slice(0, 4) ? "numeric" : undefined,
     });
 
     return `${dateStr} pukul ${timeStr}`;

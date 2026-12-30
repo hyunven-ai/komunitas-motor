@@ -19,6 +19,7 @@ import {
 import { createTopicSchema, type CreateTopicInput } from "@/features/forum/schemas";
 import { formatRelativeTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { clearMemberData, lastMemberData, loadMemberData } from "@/lib/member-data";
 
 interface CategoryItem {
   id: string;
@@ -45,11 +46,19 @@ interface TopicItem {
   createdAt: string;
 }
 
+const FORUM_URL = "/api/member/forum";
+
+interface ForumData {
+  topics: TopicItem[];
+  categories: CategoryItem[];
+}
+
 export default function MemberForumPage() {
-  const [loading, setLoading] = React.useState(true);
+  const [forum, setForum] = React.useState(() => lastMemberData<ForumData>(FORUM_URL));
+  const topics = forum?.topics ?? [];
+  const categories = forum?.categories ?? [];
+  const [loading, setLoading] = React.useState(!forum);
   const [loadFailed, setLoadFailed] = React.useState(false);
-  const [topics, setTopics] = React.useState<TopicItem[]>([]);
-  const [categories, setCategories] = React.useState<CategoryItem[]>([]);
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [showCreateModal, setShowCreateModal] = React.useState(false);
@@ -62,6 +71,7 @@ export default function MemberForumPage() {
     handleSubmit,
     reset,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<CreateTopicInput>({
     resolver: zodResolver(createTopicSchema),
@@ -74,28 +84,25 @@ export default function MemberForumPage() {
 
   const loadForumData = React.useCallback(async () => {
     try {
-      setLoading(true);
-      const res = await fetch("/api/member/forum", { cache: "no-store" });
-      const json = await res.json();
-      setLoadFailed(!json.success);
-      if (json.success && json.data) {
-        setTopics(json.data.topics || []);
-        setCategories(json.data.categories || []);
-        if (json.data.categories?.length > 0) {
-          setValue("categoryId", json.data.categories[0].id);
-        }
-      }
+      setForum(await loadMemberData<ForumData>(FORUM_URL));
+      setLoadFailed(false);
     } catch (err) {
       console.error("Error loading forum data:", err);
       setLoadFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [setValue]);
+  }, []);
 
   React.useEffect(() => {
     loadForumData();
   }, [loadForumData]);
+
+  // The form starts on the first category, also after a topic was sent
+  React.useEffect(() => {
+    const first = forum?.categories[0];
+    if (first && !getValues("categoryId")) setValue("categoryId", first.id);
+  }, [forum, getValues, setValue]);
 
   const filteredTopics = topics.filter((t) => {
     if (selectedCategory !== "all" && t.categoryId !== selectedCategory && t.categorySlug !== selectedCategory) {
@@ -130,6 +137,7 @@ export default function MemberForumPage() {
 
       setShowCreateModal(false);
       reset();
+      clearMemberData();
       await loadForumData();
       setSuccessToast("Topik Anda sudah terbit.");
       setTimeout(() => setSuccessToast(null), 4000);

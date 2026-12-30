@@ -97,39 +97,21 @@ export async function GET(
       );
     }
 
-    // 1. Increment view count
+    // 1. Count the view, and read the likes and replies
     const newViewCount = (topic.view_count || 0) + 1;
-    await adminSupabase
-      .from("forum_topics")
-      .update({ view_count: newViewCount })
-      .eq("id", topic.id);
-
-    // 2. Load likes store
-    const { likesData } = await getLikesStore(adminSupabase);
+    const [, { likesData }, { data: posts, error: postErr }] = await Promise.all([
+      adminSupabase.from("forum_topics").update({ view_count: newViewCount }).eq("id", topic.id),
+      getLikesStore(adminSupabase),
+      adminSupabase
+        .from("forum_posts")
+        .select("id, author_id, content, is_hidden, created_at")
+        .eq("topic_id", topic.id)
+        .eq("is_hidden", false)
+        .order("created_at", { ascending: true }),
+    ]);
     const topicLikesList = likesData.topicLikes[topic.id] || [];
     const topicLikes = topicLikesList.length;
     const isTopicLiked = user ? topicLikesList.includes(user.id) : false;
-
-    // 3. Fetch author info
-    const { data: authorProfile } = await adminSupabase
-      .from("profiles")
-      .select("id, full_name, display_name, avatar_url")
-      .eq("id", topic.author_id)
-      .maybeSingle();
-
-    const { data: authorMember } = await adminSupabase
-      .from("members")
-      .select("member_number, motorcycle_model, motorcycle_year")
-      .eq("user_id", topic.author_id)
-      .maybeSingle();
-
-    // 4. Fetch replies
-    const { data: posts, error: postErr } = await adminSupabase
-      .from("forum_posts")
-      .select("id, author_id, content, is_hidden, created_at")
-      .eq("topic_id", topic.id)
-      .eq("is_hidden", false)
-      .order("created_at", { ascending: true });
 
     if (postErr) {
       console.error("GET /api/member/forum/[id] postErr:", postErr);
@@ -139,23 +121,25 @@ export async function GET(
       );
     }
 
-    const replyAuthorIds = Array.from(new Set((posts || []).map((p: any) => p.author_id)));
-    const staffAuthors = await findStaffAuthors(adminSupabase, [topic.author_id, ...replyAuthorIds]);
-    const { data: replyProfiles } = await adminSupabase
-      .from("profiles")
-      .select("id, full_name, display_name, avatar_url")
-      .in("id", replyAuthorIds);
-
-    const { data: replyMembers } = await adminSupabase
-      .from("members")
-      .select("user_id, member_number, motorcycle_model, motorcycle_year")
-      .in("user_id", replyAuthorIds);
+    // 2. Everyone who wrote in this topic
+    const authorIds = Array.from(new Set([topic.author_id, ...(posts || []).map((p: any) => p.author_id)]));
+    const [staffAuthors, { data: profiles }, { data: members }] = await Promise.all([
+      findStaffAuthors(adminSupabase, authorIds),
+      adminSupabase.from("profiles").select("id, full_name, display_name, avatar_url").in("id", authorIds),
+      adminSupabase
+        .from("members")
+        .select("user_id, member_number, motorcycle_model, motorcycle_year")
+        .in("user_id", authorIds),
+    ]);
 
     const profileMap = new Map();
-    (replyProfiles || []).forEach((p: any) => profileMap.set(p.id, p));
+    (profiles || []).forEach((p: any) => profileMap.set(p.id, p));
 
     const memberMap = new Map();
-    (replyMembers || []).forEach((m: any) => memberMap.set(m.user_id, m));
+    (members || []).forEach((m: any) => memberMap.set(m.user_id, m));
+
+    const authorProfile = profileMap.get(topic.author_id);
+    const authorMember = memberMap.get(topic.author_id);
 
     const formattedReplies = (posts || []).map((p: any) => {
       const prof = profileMap.get(p.author_id);

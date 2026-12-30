@@ -28,25 +28,19 @@ export default async function MemberEventDetailPage({
   const adminSupabase = createAdminClient();
   const supabase = await createServerSupabase();
 
-  // 1. Fetch Event
-  const { data: event, error: eventErr } = await adminSupabase
-    .from("events")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: event, error: eventErr }, settings, { data: auth }] = await Promise.all([
+    adminSupabase.from("events").select("*").eq("id", id).maybeSingle(),
+    getSystemSettings(),
+    supabase.auth.getUser(),
+  ]);
+  const user = auth.user;
 
   if (eventErr || !event || event.status === "draft") {
     notFound();
   }
 
-  const settings = await getSystemSettings();
   const category = event.description?.match(/<!--CATEGORY:([\s\S]*?)-->/)?.[1]?.trim();
   const description = (event.description || "").replace(/<!--[\s\S]*?-->/g, "").trim();
-
-  // 2. Fetch User & Member
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   let member = null;
   let registration = null;
@@ -62,27 +56,24 @@ export default async function MemberEventDetailPage({
     member = memData;
 
     if (member) {
-      // Check registration
-      const { data: regData } = await adminSupabase
-        .from("event_registrations")
-        .select("*")
-        .eq("event_id", id)
-        .eq("member_id", member.id)
-        .maybeSingle();
-
-      registration = regData;
-
-      // Check invoice
-      const { data: invData } = await adminSupabase
-        .from("event_invoices")
-        .select("*")
-        .eq("event_id", id)
-        .eq("member_id", member.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      invoice = invData;
+      const [registrationRes, invoiceRes] = await Promise.all([
+        adminSupabase
+          .from("event_registrations")
+          .select("*")
+          .eq("event_id", id)
+          .eq("member_id", member.id)
+          .maybeSingle(),
+        adminSupabase
+          .from("event_invoices")
+          .select("*")
+          .eq("event_id", id)
+          .eq("member_id", member.id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      registration = registrationRes.data;
+      invoice = invoiceRes.data;
     }
   }
 

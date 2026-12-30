@@ -35,11 +35,36 @@ export async function GET(req: NextRequest) {
 
     const adminSupabase = createAdminClient();
 
-    // 1. Fetch Categories
-    const { data: categories, error: catErr } = await adminSupabase
-      .from("forum_categories")
-      .select("id, name, slug, description, order_index, icon")
-      .order("order_index", { ascending: true });
+    // 1. Categories, topics and likes do not depend on each other
+    const [categoriesRes, topicsRes, likesRes] = await Promise.all([
+      adminSupabase
+        .from("forum_categories")
+        .select("id, name, slug, description, order_index, icon")
+        .order("order_index", { ascending: true }),
+      adminSupabase
+        .from("forum_topics")
+        .select(`
+          id,
+          category_id,
+          author_id,
+          title,
+          slug,
+          content,
+          is_pinned,
+          is_locked,
+          is_hidden,
+          view_count,
+          created_at,
+          category:forum_categories(id, name, slug)
+        `)
+        .eq("is_hidden", false)
+        .order("is_pinned", { ascending: false })
+        .order("created_at", { ascending: false }),
+      adminSupabase.from("announcements").select("content").eq("title", "__FORUM_LIKES__").maybeSingle(),
+    ]);
+    const { data: categories, error: catErr } = categoriesRes;
+    const { data: topics, error: topErr } = topicsRes;
+    const likesRow = likesRes.data;
 
     if (catErr) {
       console.error("GET /api/member/forum catErr:", catErr);
@@ -49,27 +74,6 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 2. Fetch Topics
-    const { data: topics, error: topErr } = await adminSupabase
-      .from("forum_topics")
-      .select(`
-        id,
-        category_id,
-        author_id,
-        title,
-        slug,
-        content,
-        is_pinned,
-        is_locked,
-        is_hidden,
-        view_count,
-        created_at,
-        category:forum_categories(id, name, slug)
-      `)
-      .eq("is_hidden", false)
-      .order("is_pinned", { ascending: false })
-      .order("created_at", { ascending: false });
-
     if (topErr) {
       console.error("GET /api/member/forum topErr:", topErr);
       return NextResponse.json(
@@ -78,22 +82,16 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 3. Collect author IDs and topic IDs for details and reply counts
     const authorIds = Array.from(new Set((topics || []).map((t: any) => t.author_id)));
     const topicIds = (topics || []).map((t: any) => t.id);
 
-    const staffAuthors = await findStaffAuthors(adminSupabase, authorIds);
-
-    // Fetch author profiles & member numbers
-    const { data: profiles } = await adminSupabase
-      .from("profiles")
-      .select("id, full_name, display_name, avatar_url")
-      .in("id", authorIds);
-
-    const { data: members } = await adminSupabase
-      .from("members")
-      .select("user_id, member_number, motorcycle_model")
-      .in("user_id", authorIds);
+    // 2. Names, member numbers and reply counts
+    const [staffAuthors, { data: profiles }, { data: members }, { data: posts }] = await Promise.all([
+      findStaffAuthors(adminSupabase, authorIds),
+      adminSupabase.from("profiles").select("id, full_name, display_name, avatar_url").in("id", authorIds),
+      adminSupabase.from("members").select("user_id, member_number, motorcycle_model").in("user_id", authorIds),
+      adminSupabase.from("forum_posts").select("id, topic_id").in("topic_id", topicIds).eq("is_hidden", false),
+    ]);
 
     const profileMap = new Map();
     (profiles || []).forEach((p: any) => profileMap.set(p.id, p));
@@ -101,24 +99,10 @@ export async function GET(req: NextRequest) {
     const memberMap = new Map();
     (members || []).forEach((m: any) => memberMap.set(m.user_id, m));
 
-    // Fetch post counts per topic
-    const { data: posts } = await adminSupabase
-      .from("forum_posts")
-      .select("id, topic_id")
-      .in("topic_id", topicIds)
-      .eq("is_hidden", false);
-
     const replyCountMap = new Map<string, number>();
     (posts || []).forEach((p: any) => {
       replyCountMap.set(p.topic_id, (replyCountMap.get(p.topic_id) || 0) + 1);
     });
-
-    // Fetch topic likes
-    const { data: likesRow } = await adminSupabase
-      .from("announcements")
-      .select("content")
-      .eq("title", "__FORUM_LIKES__")
-      .maybeSingle();
 
     let topicLikesMap: Record<string, string[]> = {};
     if (likesRow?.content) {

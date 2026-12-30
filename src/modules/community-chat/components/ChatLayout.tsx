@@ -20,9 +20,14 @@ import { LoadError } from "@/components/ui/notice";
 export function ChatLayout({
   initialSlug = "general",
   currentUser,
+  initialRooms,
+  initialMessages,
 }: {
   initialSlug?: string;
   currentUser?: ChatSenderProfile | null;
+  initialRooms?: ChatRoom[];
+  /** Messages of the room that opens first */
+  initialMessages?: { roomId: string; messages: ChatMessage[] };
 }) {
   const [showMembers, setShowMembers] = React.useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = React.useState(false);
@@ -38,7 +43,7 @@ export function ChatLayout({
     loading: roomsLoading,
     searchQuery,
     setSearchQuery,
-  } = useChatRooms(initialSlug);
+  } = useChatRooms(initialSlug, initialRooms);
 
   // Hook 2: Messages in active room
   const {
@@ -59,6 +64,7 @@ export function ChatLayout({
     // The rooms shown while loading are placeholders
     roomId: roomsLoading ? undefined : activeRoom?.id,
     currentUser,
+    initialMessages,
     onIncoming: soundEnabled ? playMessageSound : undefined,
   });
 
