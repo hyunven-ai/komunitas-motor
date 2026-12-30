@@ -10,27 +10,17 @@ export async function GET() {
   try {
     const supabase = createAdminClient();
 
-    // 1. Fetch & sync finance accounts with portal settings
-    const accounts = await syncFinanceAccountsWithSettings(supabase);
-
-    // 2. Fetch payments
-    const { data: payments, error: payErr } = await supabase
-      .from("payments")
-      .select(`
-        id,
-        invoice_id,
-        member_id,
-        amount,
-        bank_name,
-        account_name,
-        proof_url,
-        status,
-        reviewed_by,
-        reviewed_at,
-        rejection_reason,
-        submitted_at
-      `)
-      .order("submitted_at", { ascending: false });
+    // 1. Accounts, payments and ledger rows do not depend on each other
+    const [accounts, { data: payments, error: payErr }, { data: transactions, error: txErr }] = await Promise.all([
+      syncFinanceAccountsWithSettings(supabase),
+      supabase
+        .from("payments")
+        .select(
+          "id, invoice_id, member_id, amount, bank_name, account_name, proof_url, status, rejection_reason, submitted_at"
+        )
+        .order("submitted_at", { ascending: false }),
+      supabase.from("finance_transactions").select("id, account_id, type, amount"),
+    ]);
 
     if (payErr) {
       console.error("GET /api/admin/finance payments err:", payErr);
@@ -40,61 +30,47 @@ export async function GET() {
       );
     }
 
-    // 3. Collect IDs for relation lookup
-    const invoiceIds = (payments || []).map((p) => p.invoice_id).filter(Boolean);
-    const memberIds = (payments || []).map((p) => p.member_id).filter(Boolean);
+    if (txErr) throw new Error("Gagal menghitung saldo kas: " + txErr.message);
 
-    // Fetch invoices with event_id
-    const invoiceMap = new Map();
-    const eventIds: string[] = [];
-    if (invoiceIds.length > 0) {
-      const { data: invs } = await supabase
+    // 2. Invoices with their event, members with their profile
+    const invoiceIds = [...new Set((payments || []).map((p) => p.invoice_id).filter(Boolean))];
+    const memberIds = [...new Set((payments || []).map((p) => p.member_id).filter(Boolean))];
+
+    const loadInvoices = async () => {
+      if (invoiceIds.length === 0) return { invoices: [], events: [] };
+      const { data: invoices } = await supabase
         .from("event_invoices")
-        .select("id, invoice_number, event_id, amount, status, due_date")
+        .select("id, invoice_number, event_id")
         .in("id", invoiceIds);
-
-      (invs || []).forEach((inv) => {
-        invoiceMap.set(inv.id, inv);
-        if (inv.event_id) eventIds.push(inv.event_id);
-      });
-    }
-
-    // Fetch events
-    const eventMap = new Map();
-    if (eventIds.length > 0) {
-      const { data: evts } = await supabase
-        .from("events")
-        .select("id, title")
-        .in("id", eventIds);
-
-      (evts || []).forEach((e) => eventMap.set(e.id, e.title));
-    }
-
-    // Fetch members & profiles
-    const memberMap = new Map();
-    if (memberIds.length > 0) {
-      const { data: mems } = await supabase
+      const eventIds = [...new Set((invoices || []).map((i) => i.event_id).filter(Boolean))];
+      const { data: events } = eventIds.length
+        ? await supabase.from("events").select("id, title").in("id", eventIds)
+        : { data: [] };
+      return { invoices: invoices || [], events: events || [] };
+    };
+    const loadMembers = async () => {
+      if (memberIds.length === 0) return { members: [], profiles: [] };
+      const { data: members } = await supabase
         .from("members")
         .select("id, user_id, member_number")
         .in("id", memberIds);
+      const userIds = (members || []).map((m) => m.user_id).filter(Boolean);
+      const { data: profiles } = userIds.length
+        ? await supabase.from("profiles").select("id, full_name").in("id", userIds)
+        : { data: [] };
+      return { members: members || [], profiles: profiles || [] };
+    };
+    const [{ invoices, events }, { members, profiles }] = await Promise.all([loadInvoices(), loadMembers()]);
 
-      const userIds = (mems || []).map((m) => m.user_id).filter(Boolean);
-      const profileMap = new Map();
-      if (userIds.length > 0) {
-        const { data: profs } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", userIds);
-        (profs || []).forEach((p) => profileMap.set(p.id, p.full_name));
-      }
-
-      (mems || []).forEach((m) => {
-        memberMap.set(m.id, {
-          memberNumber: m.member_number,
-          memberName: profileMap.get(m.user_id) || "Anggota Brotherhood",
-        });
-      });
-    }
+    const invoiceMap = new Map(invoices.map((i) => [i.id, i]));
+    const eventMap = new Map(events.map((e) => [e.id, e.title]));
+    const profileMap = new Map(profiles.map((p) => [p.id, p.full_name]));
+    const memberMap = new Map(
+      members.map((m) => [
+        m.id,
+        { memberNumber: m.member_number, memberName: profileMap.get(m.user_id) || "Anggota Brotherhood" },
+      ])
+    );
 
     // Combine data
     const formattedPayments = (payments || []).map((p) => {
@@ -135,11 +111,7 @@ export async function GET() {
       };
     });
 
-    // 4. Fetch finance transactions to compute ledger balance, income, expense
-    const { data: transactions, error: txErr } = await supabase
-      .from("finance_transactions")
-      .select("id, account_id, type, amount");
-    if (txErr) throw new Error("Gagal menghitung saldo kas: " + txErr.message);
+    // 3. Ledger balance, income and expense
 
     let totalIncome = 0;
     let totalExpense = 0;

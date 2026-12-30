@@ -51,24 +51,24 @@ export function SerpPreview({
       {/* Device & Mode Selector Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <Globe className="h-4 w-4 text-muted-gold" />
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-bone">
+          <Globe className="h-4 w-4 text-neutral-500" />
+          <span className="text-sm tabular-nums font-bold text-white">
             Live Google SERP Simulator
           </span>
           {showAiBadge && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded border border-purple-500/30">
+            <span className="inline-flex items-center gap-1 text-xs tabular-nums bg-neutral-500/20 text-neutral-300 px-2 py-0.5 rounded border border-neutral-500/30">
               <Sparkles className="h-3 w-3" /> AI Overview Ready
             </span>
           )}
         </div>
 
         {/* Device Switcher */}
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-charcoal border border-white/10">
+        <div className="flex items-center gap-1 p-1 rounded-lg border border-white/10">
           <button
             type="button"
             onClick={() => setDevice("desktop")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono transition-colors",
+              "flex items-center gap-1 px-2.5 py-1 rounded text-xs transition-colors",
               device === "desktop"
                 ? "bg-muted-gold text-charcoal font-bold shadow-sm"
                 : "text-bone-muted hover:text-bone"
@@ -81,7 +81,7 @@ export function SerpPreview({
             type="button"
             onClick={() => setDevice("mobile")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono transition-colors",
+              "flex items-center gap-1 px-2.5 py-1 rounded text-xs transition-colors",
               device === "mobile"
                 ? "bg-muted-gold text-charcoal font-bold shadow-sm"
                 : "text-bone-muted hover:text-bone"
@@ -101,7 +101,7 @@ export function SerpPreview({
         )}
       >
         {/* Favicon & Breadcrumb row */}
-        <div className="flex items-center gap-2.5 text-xs text-[#bdc1c6]">
+        <div className="flex items-center gap-2.5 text-sm text-[#bdc1c6]">
           <div className="flex items-center justify-center w-6 h-6 rounded-full bg-[#303134] overflow-hidden shrink-0 border border-white/10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -117,7 +117,7 @@ export function SerpPreview({
             <span className="font-medium text-[#dadce0] text-[13px] truncate">
               Borneo Brotherhood
             </span>
-            <span className="text-[11px] text-[#bdc1c6] font-mono truncate">
+            <span className="text-xs text-[#bdc1c6] tabular-nums truncate">
               https://{domain}{path ? ` › ${path}` : ""}
             </span>
           </div>
@@ -136,16 +136,16 @@ export function SerpPreview({
       </div>
 
       {/* Character Counter & Health Indicators */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs font-mono">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-sm tabular-nums">
         {/* Title Health */}
-        <div className="flex items-center justify-between p-2.5 rounded-lg bg-charcoal border border-white/5">
+        <div className="flex items-center justify-between py-3 border-t border-white/10">
           <div className="flex items-center gap-1.5">
             {isTitleIdeal ? (
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             ) : (
-              <AlertTriangle className="h-4 w-4 text-amber-400" />
+              <AlertTriangle className="h-4 w-4 text-neutral-500" />
             )}
-            <span className="text-bone-muted">Panjang Judul:</span>
+            <span className="text-neutral-400">Panjang Judul:</span>
           </div>
           <span
             className={cn(
@@ -158,14 +158,14 @@ export function SerpPreview({
         </div>
 
         {/* Description Health */}
-        <div className="flex items-center justify-between p-2.5 rounded-lg bg-charcoal border border-white/5">
+        <div className="flex items-center justify-between py-3 border-t border-white/10">
           <div className="flex items-center gap-1.5">
             {isDescIdeal ? (
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             ) : (
-              <AlertTriangle className="h-4 w-4 text-amber-400" />
+              <AlertTriangle className="h-4 w-4 text-neutral-500" />
             )}
-            <span className="text-bone-muted">Panjang Deskripsi:</span>
+            <span className="text-neutral-400">Panjang Deskripsi:</span>
           </div>
           <span
             className={cn(

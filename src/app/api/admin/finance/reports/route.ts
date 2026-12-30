@@ -11,15 +11,28 @@ export async function GET() {
   try {
     const supabase = createAdminClient();
 
-    // 1. Fetch & sync finance accounts with portal settings
-    const accounts = await syncFinanceAccountsWithSettings(supabase);
+    const [
+      accounts,
+      { data: events, error: evErr },
+      { data: registrations, error: regErr },
+      { data: invoices, error: invErr },
+      { data: transactions, error: txErr },
+    ] = await Promise.all([
+      syncFinanceAccountsWithSettings(supabase),
+      supabase
+        .from("events")
+        .select("id, title, fee, start_time, end_time, status")
+        .order("start_time", { ascending: false }),
+      supabase.from("event_registrations").select("id, event_id, status"),
+      supabase.from("event_invoices").select("id, event_id, amount, status"),
+      supabase
+        .from("finance_transactions")
+        .select(
+          "id, event_id, payment_id, account_id, type, amount, category, description, reference_number, transaction_date"
+        )
+        .order("transaction_date", { ascending: false }),
+    ]);
     const accountMap = new Map(accounts.map((a) => [a.id, a]));
-
-    // 2. Fetch all events
-    const { data: events, error: evErr } = await supabase
-      .from("events")
-      .select("id, title, fee, start_time, end_time, status")
-      .order("start_time", { ascending: false });
 
     if (evErr) {
       console.error("GET /api/admin/finance/reports events error:", evErr);
@@ -28,21 +41,6 @@ export async function GET() {
         { status: 500 }
       );
     }
-
-    // 3. Fetch event registrations
-    const { data: registrations, error: regErr } = await supabase
-      .from("event_registrations")
-      .select("id, event_id, status");
-
-    // 4. Fetch invoices & transactions for events
-    const { data: invoices, error: invErr } = await supabase
-      .from("event_invoices")
-      .select("id, event_id, amount, status");
-
-    const { data: transactions, error: txErr } = await supabase
-      .from("finance_transactions")
-      .select("id, event_id, payment_id, account_id, type, amount, category, description, reference_number, transaction_date")
-      .order("transaction_date", { ascending: false });
 
     const loadErr = regErr || invErr || txErr;
     if (loadErr) throw new Error("Gagal memuat laporan event: " + loadErr.message);

@@ -39,15 +39,15 @@ export async function GET() {
     }
 
     // 3. Format logs
-    const actionLabels: Record<string, { label: string; badge: "success" | "destructive" | "gold" | "outline" | "secondary" }> = {
+    const actionLabels: Record<string, { label: string; badge: "success" | "destructive" | "warning" | "outline" | "secondary" }> = {
       CREATE_TRANSACTION: { label: "Pencatatan Kas Manual", badge: "success" },
-      UPDATE_TRANSACTION: { label: "Perubahan Transaksi Kas", badge: "gold" },
+      UPDATE_TRANSACTION: { label: "Perubahan Transaksi Kas", badge: "warning" },
       DELETE_TRANSACTION: { label: "Penghapusan Transaksi", badge: "destructive" },
       APPROVE_PAYMENT: { label: "Verifikasi & Pembukuan Kas", badge: "success" },
       REJECT_PAYMENT: { label: "Penolakan Pembayaran", badge: "destructive" },
       CREATE_EVENT_INCOME: { label: "Pemasukan Event", badge: "success" },
-      CREATE_EVENT_EXPENSE: { label: "Pengeluaran Event", badge: "gold" },
-      UPDATE_EVENT_EXPENSE: { label: "Perubahan Catatan Event", badge: "gold" },
+      CREATE_EVENT_EXPENSE: { label: "Pengeluaran Event", badge: "warning" },
+      UPDATE_EVENT_EXPENSE: { label: "Perubahan Catatan Event", badge: "warning" },
       DELETE_EVENT_EXPENSE: { label: "Penghapusan Catatan Event", badge: "destructive" },
       INIT_FINANCE_SYSTEM: { label: "Inisialisasi Sistem Kas", badge: "outline" },
     };

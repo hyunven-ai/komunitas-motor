@@ -8,39 +8,56 @@ export async function GET(req: NextRequest) {
   try {
     const adminSupabase = createAdminClient();
 
-    // 1. Fetch Reports
-    const { data: reports, error: repErr } = await adminSupabase
-      .from("forum_reports")
-      .select(`
-        id,
-        topic_id,
-        post_id,
-        reported_by,
-        reason,
-        status,
-        created_at,
-        topic:forum_topics(id, title, author_id, content),
-        post:forum_posts(id, content)
-      `)
-      .order("created_at", { ascending: false });
+    // 1. Reports and topics
+    const [{ data: reports, error: repErr }, { data: topics, error: topErr }] = await Promise.all([
+      adminSupabase
+        .from("forum_reports")
+        .select(`
+          id,
+          topic_id,
+          post_id,
+          reported_by,
+          reason,
+          status,
+          created_at,
+          topic:forum_topics(id, title, author_id, content),
+          post:forum_posts(id, content)
+        `)
+        .order("created_at", { ascending: false }),
+      adminSupabase
+        .from("forum_topics")
+        .select(`
+          id,
+          title,
+          slug,
+          category_id,
+          author_id,
+          is_pinned,
+          is_locked,
+          is_hidden,
+          view_count,
+          created_at,
+          category:forum_categories(name)
+        `)
+        .order("is_pinned", { ascending: false })
+        .order("created_at", { ascending: false }),
+    ]);
     if (repErr) throw new Error("Gagal memuat laporan: " + repErr.message);
+    if (topErr) throw new Error("Gagal memuat topik: " + topErr.message);
 
-    // Fetch author info and reporter info
-    const userIdsToFetch = new Set<string>();
+    // 2. The people involved and the reply counts
+    const reportUserIds = new Set<string>();
     (reports || []).forEach((r: any) => {
-      if (r.reported_by) userIdsToFetch.add(r.reported_by);
-      if (r.topic?.author_id) userIdsToFetch.add(r.topic.author_id);
+      if (r.reported_by) reportUserIds.add(r.reported_by);
+      if (r.topic?.author_id) reportUserIds.add(r.topic.author_id);
     });
+    const userIds = [...new Set([...reportUserIds, ...(topics || []).map((t: any) => t.author_id)])];
 
-    const { data: profiles } = await adminSupabase
-      .from("profiles")
-      .select("id, full_name, display_name")
-      .in("id", Array.from(userIdsToFetch));
-
-    const { data: members } = await adminSupabase
-      .from("members")
-      .select("user_id, member_number")
-      .in("user_id", Array.from(userIdsToFetch));
+    const [{ data: profiles }, { data: members }, { data: posts }] = await Promise.all([
+      adminSupabase.from("profiles").select("id, full_name, display_name").in("id", userIds),
+      adminSupabase.from("members").select("user_id, member_number").in("user_id", [...reportUserIds]),
+      adminSupabase.from("forum_posts").select("id, topic_id").in("topic_id", (topics || []).map((t: any) => t.id)),
+    ]);
 
     const profileMap = new Map();
     (profiles || []).forEach((p: any) => profileMap.set(p.id, p));
@@ -69,50 +86,13 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // 2. Fetch Topics for Moderation
-    const { data: topics, error: topErr } = await adminSupabase
-      .from("forum_topics")
-      .select(`
-        id,
-        title,
-        slug,
-        category_id,
-        author_id,
-        is_pinned,
-        is_locked,
-        is_hidden,
-        view_count,
-        created_at,
-        category:forum_categories(name)
-      `)
-      .order("is_pinned", { ascending: false })
-      .order("created_at", { ascending: false });
-
-    if (topErr) throw new Error("Gagal memuat topik: " + topErr.message);
-
-    // Collect reply counts
-    const topicIds = (topics || []).map((t: any) => t.id);
-    const { data: posts } = await adminSupabase
-      .from("forum_posts")
-      .select("id, topic_id")
-      .in("topic_id", topicIds);
-
     const postCountMap = new Map<string, number>();
     (posts || []).forEach((p: any) => {
       postCountMap.set(p.topic_id, (postCountMap.get(p.topic_id) || 0) + 1);
     });
 
-    const topicAuthorIds = Array.from(new Set((topics || []).map((t: any) => t.author_id)));
-    const { data: topicProfiles } = await adminSupabase
-      .from("profiles")
-      .select("id, full_name, display_name")
-      .in("id", topicAuthorIds);
-
-    const topicProfMap = new Map();
-    (topicProfiles || []).forEach((p: any) => topicProfMap.set(p.id, p));
-
     const formattedTopics = (topics || []).map((t: any) => {
-      const prof = topicProfMap.get(t.author_id);
+      const prof = profileMap.get(t.author_id);
       return {
         id: t.id,
         title: t.title,

@@ -12,9 +12,7 @@ import {
   CheckCircle2,
   QrCode,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, Button, Card, PageTitle } from "@/components/admin/ui";
 import { NotConnectedNotice } from "@/components/ui/notice";
 import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { Input } from "@/components/ui/input";
@@ -108,26 +106,21 @@ export default function EventRegistrationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <Link
             href="/admin/events"
-            className="inline-flex items-center gap-1.5 text-xs text-bone-muted hover:text-muted-gold mb-1"
+            className="inline-flex items-center gap-1.5 text-sm text-neutral-400 hover:text-white mb-1"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Kembali ke Daftar Event</span>
           </Link>
-          <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-            Daftar Peserta Touring
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Manajemen peserta, status pembayaran kontribusi, dan rekapitulasi kehadiran.
-          </p>
+          <PageTitle title="Daftar peserta">Status pembayaran dan kehadiran setiap peserta.</PageTitle>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href={`/admin/events/${eventId}/attendance`}>
-            <Button size="sm" variant="default" className="text-xs font-bold gap-1.5">
+            <Button size="sm" variant="default">
               <QrCode className="h-3.5 w-3.5" />
               <span>Buka Scanner Presensi</span>
             </Button>
@@ -136,9 +129,8 @@ export default function EventRegistrationsPage() {
             size="sm"
             variant="outline"
             onClick={exportCSV}
-            className="text-xs gap-1.5"
           >
-            <Download className="h-3.5 w-3.5 text-muted-gold" />
+            <Download className="h-3.5 w-3.5 text-neutral-500" />
             <span>Ekspor CSV</span>
           </Button>
         </div>
@@ -152,21 +144,21 @@ export default function EventRegistrationsPage() {
       {/* Filter and Search */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-bone-muted" />
+          <Search className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
           <Input
             placeholder="Cari nama peserta, nomor KTA, atau plat nomor..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 text-xs"
+            className="pl-9 text-sm"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="h-4 w-4 text-muted-gold shrink-0" />
+          <Filter className="h-4 w-4 text-neutral-500 shrink-0" />
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="h-10 rounded-md border border-white/10 bg-asphalt px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold w-full sm:w-auto"
+            className="h-10 rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none w-full sm:w-auto"
           >
             <option value="all">Semua Status</option>
             <option value="confirmed">Terkonfirmasi (Lunas)</option>
@@ -177,10 +169,10 @@ export default function EventRegistrationsPage() {
       </div>
 
       {/* Table */}
-      <Card className="border-white/10 bg-asphalt/60 overflow-hidden">
+      <Card className="border-white/10 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 bg-charcoal/80 text-[10px] uppercase tracking-wider text-muted-gold font-mono">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-white/10 text-xs text-white tabular-nums">
               <tr>
                 <th className="py-3 px-4">No. KTA</th>
                 <th className="py-3 px-4">Nama Rider</th>
@@ -190,42 +182,42 @@ export default function EventRegistrationsPage() {
                 <th className="py-3 px-4">Status Kehadiran</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-bone">
+            <tbody className="divide-y divide-white/5 text-white">
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 px-4 text-center text-bone-muted">Tidak ada peserta untuk ditampilkan.</td>
+                  <td colSpan={6} className="py-8 px-4 text-center text-neutral-400">Tidak ada peserta untuk ditampilkan.</td>
                 </tr>
               )}
               {filtered.map((item) => (
-                <tr key={item.id} className="hover:bg-charcoal/40 transition-colors">
-                  <td className="py-3 px-4 font-mono font-bold text-muted-gold">
+                <tr key={item.id} className="hover:bg-white/[0.03] transition-colors">
+                  <td className="py-3 px-4 tabular-nums font-bold text-white">
                     {item.memberNumber}
                   </td>
-                  <td className="py-3 px-4 font-bold text-bone">
+                  <td className="py-3 px-4 font-bold text-white">
                     {item.fullName}
                   </td>
                   <td className="py-3 px-4">
                     <span>{item.motorcycle}</span>
-                    <span className="block text-[10px] text-muted-gold font-mono">{item.plate}</span>
+                    <span className="block text-xs text-white tabular-nums">{item.plate}</span>
                   </td>
-                  <td className="py-3 px-4 text-bone-muted font-mono">
+                  <td className="py-3 px-4 text-neutral-400 tabular-nums">
                     {item.registeredAt}
                   </td>
                   <td className="py-3 px-4">
                     {item.paymentStatus === "paid" ? (
-                      <Badge variant="success" className="text-[9px]">LUNAS</Badge>
+                      <Badge variant="success">Lunas</Badge>
                     ) : (
-                      <Badge variant="destructive" className="text-[9px]">BELUM BAYAR</Badge>
+                      <Badge variant="destructive">Belum bayar</Badge>
                     )}
                   </td>
                   <td className="py-3 px-4">
                     {item.status === "attended" ? (
-                      <Badge variant="gold" className="text-[9px] gap-1">
+                      <Badge variant="default">
                         <CheckCircle2 className="h-3 w-3" /> HADIR
                       </Badge>
                     ) : (
-                      <Badge variant="secondary" className="text-[9px]">
-                        TERKONFIRMASI
+                      <Badge variant="secondary">
+                        Terkonfirmasi
                       </Badge>
                     )}
                   </td>

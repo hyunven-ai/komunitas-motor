@@ -2,21 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  Megaphone,
-  PlusCircle,
-  Pencil,
-  Trash2,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Calendar,
-  Shield,
-  Eye,
-} from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Megaphone, PlusCircle, Pencil, Trash2, CheckCircle2, Loader2, Calendar, Eye } from "lucide-react";
+import { Badge, Button, Card, PageTitle } from "@/components/admin/ui";
+import { ListPlaceholder } from "@/components/member/page-parts";
+import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,9 +20,11 @@ interface AnnouncementItem {
   createdAt: string;
 }
 
+const DATA_URL = "/api/admin/announcements";
+
 export default function AdminAnnouncementsPage() {
   const [loading, setLoading] = React.useState(true);
-  const [announcements, setAnnouncements] = React.useState<AnnouncementItem[]>([]);
+  const [announcements, setAnnouncements] = React.useState<AnnouncementItem[]>(() => lastAdminData<AnnouncementItem[]>(DATA_URL) ?? []);
   const [notification, setNotification] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -53,8 +44,7 @@ export default function AdminAnnouncementsPage() {
   const loadAnnouncements = React.useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/announcements", { cache: "no-store" });
-      const json = await res.json();
+      const json = await loadAdminData<AnnouncementItem[]>(DATA_URL);
       if (json.success && json.data) {
         setAnnouncements(json.data);
       } else {
@@ -111,7 +101,7 @@ export default function AdminAnnouncementsPage() {
         ? { id: editingItem.id, ...formData }
         : formData;
 
-      const res = await fetch(url, {
+      const res = await sendAdminChange(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -136,7 +126,7 @@ export default function AdminAnnouncementsPage() {
   const handleDelete = async (id: string) => {
     if (!confirm("Apakah Anda yakin ingin menghapus pengumuman ini?")) return;
     try {
-      const res = await fetch(`/api/admin/announcements?id=${id}`, {
+      const res = await sendAdminChange(`/api/admin/announcements?id=${id}`, {
         method: "DELETE",
       });
       const json = await res.json();
@@ -171,21 +161,13 @@ export default function AdminAnnouncementsPage() {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">INFORMASI & BROADCAST</Badge>
-          <h1 className="text-2xl sm:text-3xl font-serif font-black uppercase text-bone mt-1">
-            Pengumuman Resmi Pengurus
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Kelola maklumat penting, himbauan keselamatan, dan pengumuman divisi untuk seluruh anggota komunitas.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Pengumuman pengurus">Tulis dan kelola pengumuman yang tampil di dashboard semua anggota.</PageTitle>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/member">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5 shrink-0">
-              <Eye className="h-3.5 w-3.5 text-muted-gold" />
+            <Button variant="outline" size="sm" className="shrink-0">
+              <Eye className="h-3.5 w-3.5 text-neutral-500" />
               <span>Lihat di Dashboard Member</span>
             </Button>
           </Link>
@@ -193,7 +175,7 @@ export default function AdminAnnouncementsPage() {
             size="sm"
             variant="default"
             onClick={handleOpenCreate}
-            className="text-xs font-bold gap-1.5 shrink-0"
+            className="shrink-0"
           >
             <PlusCircle className="h-4 w-4" />
             <span>Tambah Pengumuman Baru</span>
@@ -202,58 +184,50 @@ export default function AdminAnnouncementsPage() {
       </div>
 
       {notification && (
-        <div className="flex items-center gap-2 p-3.5 rounded-lg border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs">
+        <div className="flex items-center gap-2 p-3.5 border-l-2 border-emerald-500! bg-white/[0.04] text-emerald-200 text-sm">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{notification}</span>
         </div>
       )}
 
-      {loading ? (
-        <div className="p-16 text-center space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-gold mx-auto" />
-          <p className="text-xs font-mono text-bone-muted">Memuat daftar pengumuman pengurus...</p>
-        </div>
+      {loading && announcements.length === 0 ? (
+        <ListPlaceholder label="Memuat pengumuman..." rows={3} />
       ) : announcements.length === 0 ? (
-        <Card className="border-dashed border-white/15 bg-asphalt/40 p-12 text-center space-y-3">
-          <Megaphone className="h-10 w-10 text-bone-muted mx-auto" />
-          <h3 className="font-serif font-bold text-lg text-bone">Belum Ada Pengumuman</h3>
-          <p className="text-xs text-bone-muted max-w-sm mx-auto">
+        <Card className="border-dashed border-white/15 p-12 text-center space-y-3">
+          <Megaphone className="h-10 w-10 text-neutral-400 mx-auto" />
+          <h3 className="font-display font-bold text-lg text-white">Belum Ada Pengumuman</h3>
+          <p className="text-sm text-neutral-400 max-w-sm mx-auto">
             Terbitkan maklumat pengurus pertama untuk ditampilkan pada portal dashboard seluruh anggota.
           </p>
           <Button
             size="sm"
             variant="default"
             onClick={handleOpenCreate}
-            className="text-xs font-bold gap-1.5 mt-2"
+            className="mt-2"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             <span>Buat Pengumuman Baru</span>
           </Button>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
           {announcements.map((item) => {
             const isGold = item.badgeColor === "gold" || item.priority === "high";
             const isRed = item.badgeColor === "red" || item.priority === "urgent";
-            const borderColorClass = isRed
-              ? "border-l-red-500"
-              : isGold
-              ? "border-l-muted-gold"
-              : "border-l-emerald-500";
 
             return (
               <Card
                 key={item.id}
-                className={`border border-white/10 border-l-4 ${borderColorClass} bg-asphalt/60 hover:border-white/20 transition-all p-5 space-y-3`}
+                className="space-y-3 py-4"
               >
-                <div className="flex items-start justify-between gap-2 border-b border-white/5 pb-2.5">
+                <div className="flex items-start justify-between gap-2 ">
                   <div>
-                    <h3 className="font-serif font-bold text-base text-bone">
+                    <h3 className="text-base font-semibold text-white">
                       {item.title}
                     </h3>
-                    <div className="flex items-center gap-2 pt-1 text-[11px] text-bone-muted">
-                      <span className="flex items-center gap-1 font-mono">
-                        <Calendar className="h-3 w-3 text-muted-gold" />
+                    <div className="flex items-center gap-2 pt-1 text-xs text-neutral-400">
+                      <span className="flex items-center gap-1 tabular-nums">
+                        <Calendar className="h-3 w-3 text-neutral-500" />
                         {formatDate(item.createdAt)}
                       </span>
                     </div>
@@ -261,19 +235,17 @@ export default function AdminAnnouncementsPage() {
 
                   <div className="flex items-center gap-1 shrink-0">
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="ghost"
                       onClick={() => handleOpenEdit(item)}
-                      className="h-8 w-8 p-0 text-bone-muted hover:text-bone"
                       title="Edit Pengumuman"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="ghost"
                       onClick={() => handleDelete(item.id)}
-                      className="h-8 w-8 p-0 text-red-400 hover:text-red-300 hover:bg-red-950/40"
                       title="Hapus Pengumuman"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -281,20 +253,18 @@ export default function AdminAnnouncementsPage() {
                   </div>
                 </div>
 
-                <p className="text-xs text-bone-muted leading-relaxed whitespace-pre-line">
+                <p className="text-sm text-neutral-400 leading-relaxed whitespace-pre-line">
                   {item.content}
                 </p>
 
-                <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                <div className="flex items-center justify-between ">
                   <span
-                    className={`text-[10px] font-mono font-bold ${
-                      isRed ? "text-red-400" : isGold ? "text-muted-gold" : "text-emerald-400"
-                    }`}
+                    className="text-sm text-neutral-400"
                   >
                     {item.division}
                   </span>
-                  <Badge variant={isRed ? "destructive" : isGold ? "gold" : "success"} className="text-[9px] py-0 px-1.5">
-                    {item.priority.toUpperCase()}
+                  <Badge variant={isRed ? "destructive" : isGold ? "warning" : "default"}>
+                    {item.priority === "urgent" ? "Mendesak" : item.priority === "high" ? "Penting" : "Biasa"}
                   </Badge>
                 </div>
               </Card>
@@ -305,16 +275,16 @@ export default function AdminAnnouncementsPage() {
 
       {/* CREATE & EDIT MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-asphalt border border-muted-gold/40 rounded-xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="border-b border-white/10 pb-3">
-              <Badge variant="gold">
+              <Badge variant="default">
                 {editingItem ? "EDIT PENGUMUMAN" : "PENGUMUMAN BARU"}
               </Badge>
-              <h3 className="text-xl font-serif font-black uppercase text-bone mt-1">
+              <h3 className="text-xl font-display font-bold uppercase text-white mt-1">
                 {editingItem ? "Edit Maklumat Pengurus" : "Terbitkan Maklumat Pengurus"}
               </h3>
-              <p className="text-xs text-bone-muted">
+              <p className="text-sm text-neutral-400">
                 Pengumuman ini akan langsung muncul di panel samping Dashboard Anggota.
               </p>
             </div>
@@ -350,7 +320,7 @@ export default function AdminAnnouncementsPage() {
                     id="division"
                     value={formData.division}
                     onChange={(e) => setFormData({ ...formData, division: e.target.value })}
-                    className="w-full h-10 rounded-md border border-white/15 bg-charcoal px-3 text-xs text-bone focus:outline-none focus:ring-1 focus:ring-muted-gold"
+                    className="w-full h-10 rounded-md border border-white/15 px-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-muted-gold"
                   >
                     <option value="Divisi Safety Officer">Divisi Safety Officer</option>
                     <option value="Divisi Sosial & Humas">Divisi Sosial & Humas</option>
@@ -374,7 +344,7 @@ export default function AdminAnnouncementsPage() {
                         badgeColor: val === "urgent" ? "red" : val === "high" ? "gold" : "emerald",
                       });
                     }}
-                    className="w-full h-10 rounded-md border border-white/15 bg-charcoal px-3 text-xs text-bone focus:outline-none focus:ring-1 focus:ring-muted-gold"
+                    className="w-full h-10 rounded-md border border-white/15 px-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-muted-gold"
                   >
                     <option value="high">Penting (Aksen Emas)</option>
                     <option value="urgent">Mendesak / Wajib (Aksen Merah)</option>
@@ -384,31 +354,31 @@ export default function AdminAnnouncementsPage() {
               </div>
 
               {/* Live Preview */}
-              <div className="rounded-lg bg-charcoal/80 border border-white/10 p-3.5 space-y-1.5">
-                <span className="text-[10px] font-mono uppercase text-bone-muted">
+              <div className="border-t border-white/10 py-3 space-y-1.5">
+                <span className="text-xs tabular-nums text-neutral-400">
                   Pratinjau di Dashboard Member:
                 </span>
                 <div
-                  className={`p-3 rounded-md bg-charcoal/70 border-l-2 ${
+                  className={`p-3 rounded-md border-l-2 ${
                     formData.priority === "urgent"
-                      ? "border-red-500"
+                      ? "border-white/15"
                       : formData.priority === "high"
-                      ? "border-muted-gold"
-                      : "border-emerald-500"
+                      ? "border-white/15"
+                      : "border-white/15"
                   } space-y-1`}
                 >
-                  <p className="font-bold text-bone text-xs">
+                  <p className="font-bold text-white text-sm">
                     {formData.title || "Judul Pengumuman"}
                   </p>
-                  <p className="text-bone-muted text-[11px] leading-relaxed">
+                  <p className="text-neutral-400 text-xs leading-relaxed">
                     {formData.text || "Isi uraian maklumat pengurus..."}
                   </p>
                   <p
-                    className={`text-[10px] font-mono pt-1 ${
+                    className={`text-xs tabular-nums pt-1 ${
                       formData.priority === "urgent"
                         ? "text-red-400"
                         : formData.priority === "high"
-                        ? "text-muted-gold"
+                        ? "text-white"
                         : "text-emerald-400"
                     }`}
                   >
@@ -427,7 +397,7 @@ export default function AdminAnnouncementsPage() {
                 >
                   Batal
                 </Button>
-                <Button type="submit" size="sm" disabled={isSubmitting} className="font-bold gap-1.5">
+                <Button type="submit" size="sm" disabled={isSubmitting}>
                   {isSubmitting ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

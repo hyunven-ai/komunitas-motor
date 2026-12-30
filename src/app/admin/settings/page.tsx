@@ -14,9 +14,9 @@ import {
   RefreshCw,
   AlertCircle,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, CloseButton, PageTitle } from "@/components/admin/ui";
+import { sendAdminChange } from "@/lib/admin-data";
+import { ListPlaceholder } from "@/components/member/page-parts";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -83,7 +83,7 @@ export default function AdminSettingsPage() {
     };
 
     try {
-      const res = await fetch("/api/admin/settings", {
+      const res = await sendAdminChange("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -111,94 +111,73 @@ export default function AdminSettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-20 space-y-3">
-        <Loader2 className="h-8 w-8 text-muted-gold animate-spin" />
-        <p className="text-xs text-bone-muted">Memuat data pengaturan portal...</p>
-      </div>
+      <ListPlaceholder label="Memuat data pengaturan portal..." rows={4} />
     );
   }
 
   return (
     <div className="space-y-6 max-w-4xl">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">KONFIGURASI SISTEM</Badge>
-          <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-            Pengaturan Portal & Nomor Admin
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Konfigurasi nomor WhatsApp Admin pendaftaran, identitas resmi, dan rekening resmi penampung kas.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Pengaturan portal">Nomor WhatsApp admin, identitas komunitas, dan rekening kas.</PageTitle>
 
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={fetchSettings}
-          className="text-xs border-white/10 hover:border-muted-gold/40 text-bone flex items-center gap-1.5 self-start sm:self-auto"
+          className="self-start sm:self-auto"
         >
-          <RefreshCw className="h-3.5 w-3.5 text-muted-gold" />
+          <RefreshCw className="h-3.5 w-3.5 text-neutral-500" />
           <span>Muat Ulang</span>
         </Button>
       </div>
 
       {savedSuccess && (
-        <div className="flex items-center justify-between p-4 rounded-lg border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs shadow-md">
+        <div className="flex items-center justify-between p-4 border-l-2 border-emerald-500! bg-white/[0.04] text-emerald-200 text-sm">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
             <span>{savedSuccess}</span>
           </div>
-          <button
-            onClick={() => setSavedSuccess(null)}
-            className="text-emerald-400 hover:text-emerald-200 font-bold ml-4"
-          >
-            ✕
-          </button>
+          <CloseButton onClick={() => setSavedSuccess(null)} />
         </div>
       )}
 
       {errorMessage && (
-        <div className="flex items-center justify-between p-4 rounded-lg border border-red-500/40 bg-red-950/60 text-red-200 text-xs shadow-md">
+        <div className="flex items-center justify-between p-4 border-l-2 border-red-500! bg-white/[0.04] text-red-200 text-sm">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
             <span>{errorMessage}</span>
           </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="text-red-400 hover:text-red-200 font-bold ml-4"
-          >
-            ✕
-          </button>
+          <CloseButton onClick={() => setErrorMessage(null)} />
         </div>
       )}
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* 1. WHATSAPP ADMIN SETTING (TOP PRIORITY) */}
-        <Card id="whatsapp" className="border-emerald-500/40 bg-asphalt/80 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-muted-gold to-emerald-500" />
+        <Card id="whatsapp" className="border-white/15 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1" />
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2.5 text-emerald-400">
-                <div className="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/30">
+                <div className="p-1.5 rounded-lg bg-emerald-500/20 border border-white/15">
                   <MessageCircle className="h-4 w-4 text-[#25D366]" />
                 </div>
                 <span>Hotline WhatsApp Admin (Pendaftaran Calon Anggota)</span>
               </CardTitle>
-              <Badge variant="gold" className="text-[9px] uppercase tracking-wider">
+              <Badge variant="default">
                 Prioritas Konfirmasi
               </Badge>
             </div>
-            <CardDescription className="text-xs text-bone-muted pt-1">
+            <CardDescription className="text-sm text-neutral-400 pt-1">
               Nomor WhatsApp ini digunakan sebagai target konfirmasi langsung saat calon anggota selesai mengisi formulir di halaman pendaftaran (/join).
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
               <div className="space-y-1.5">
-                <Label htmlFor="adminWhatsApp" className="text-xs font-semibold text-bone flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5 text-muted-gold" />
+                <Label htmlFor="adminWhatsApp" className="text-sm font-semibold text-white flex items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5 text-neutral-500" />
                   <span>Nomor WhatsApp Admin Aktif *</span>
                 </Label>
                 <Input
@@ -206,30 +185,30 @@ export default function AdminSettingsPage() {
                   value={settings.adminWhatsApp}
                   onChange={(e) => setSettings({ ...settings, adminWhatsApp: e.target.value })}
                   placeholder="Contoh: 081299887711 atau 6281299887711"
-                  className="text-xs font-mono border-white/20 focus:border-emerald-500 bg-charcoal"
+                  className="text-sm tabular-nums border-white/20"
                   required
                 />
-                <p className="text-[11px] text-bone-muted">
+                <p className="text-xs text-neutral-400">
                   Bisa dimasukkan dengan awalan <strong>08...</strong> atau <strong>628...</strong>. Sistem akan otomatis memformat ke standar internasional.
                 </p>
               </div>
 
               {/* Live Preview & Test Link */}
-              <div className="p-4 rounded-lg bg-charcoal/90 border border-emerald-500/30 space-y-2.5">
+              <div className="p-4 rounded-lg border border-white/15 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-wider font-mono text-emerald-400 font-bold">
+                  <span className="text-xs tabular-nums text-emerald-400 font-bold">
                     Pratinjau Tautan WhatsApp
                   </span>
-                  <span className="text-[10px] font-mono text-bone-muted">wa.me/{formattedWhatsAppNumber}</span>
+                  <span className="text-xs tabular-nums text-neutral-400">wa.me/{formattedWhatsAppNumber}</span>
                 </div>
-                <p className="text-[11px] text-bone-muted truncate">
-                  Target URL: <code className="text-muted-gold font-mono">https://wa.me/{formattedWhatsAppNumber}</code>
+                <p className="text-xs text-neutral-400 truncate">
+                  Target URL: <code className="text-white tabular-nums">https://wa.me/{formattedWhatsAppNumber}</code>
                 </p>
                 <a
                   href={testWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 w-full px-3 py-2 rounded-md font-bold text-xs uppercase tracking-wider text-black bg-[#25D366] hover:bg-[#20ba59] transition-all shadow-md active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-2 w-full px-3 py-2 rounded-md font-bold text-sm text-black bg-[#25D366] hover:bg-[#20ba59] transition-all active:scale-[0.98]"
                 >
                   <MessageCircle className="h-3.5 w-3.5 fill-black" />
                   <span>Uji Coba Tautan WhatsApp</span>
@@ -239,7 +218,7 @@ export default function AdminSettingsPage() {
             </div>
 
             <div className="space-y-1.5 pt-2">
-              <Label htmlFor="whatsAppGreeting" className="text-xs text-bone">
+              <Label htmlFor="whatsAppGreeting" className="text-sm text-white">
                 Kalimat Salam Pembuka / Template Konfirmasi (Opsional)
               </Label>
               <Textarea
@@ -248,9 +227,9 @@ export default function AdminSettingsPage() {
                 value={settings.whatsAppGreeting || ""}
                 onChange={(e) => setSettings({ ...settings, whatsAppGreeting: e.target.value })}
                 placeholder="Kalimat pembuka saat pesan WhatsApp terisi otomatis..."
-                className="text-xs bg-charcoal border-white/10"
+                className="text-sm border-white/10"
               />
-              <p className="text-[10px] text-bone-muted">
+              <p className="text-xs text-neutral-400">
                 Pesan ini akan disisipkan di baris pertama chat WhatsApp calon anggota sebelum rincian data pendaftarannya.
               </p>
             </div>
@@ -258,54 +237,54 @@ export default function AdminSettingsPage() {
         </Card>
 
         {/* 2. Identity */}
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Shield className="h-4 w-4 text-muted-gold" />
+              <Shield className="h-4 w-4 text-neutral-500" />
               <span>Identitas Resmi Organisasi</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="siteName" className="text-xs">Nama Resmi Komunitas</Label>
+              <Label htmlFor="siteName" className="text-sm">Nama Resmi Komunitas</Label>
               <Input
                 id="siteName"
                 value={settings.siteName}
                 onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
-                className="text-xs bg-charcoal border-white/10"
+                className="text-sm border-white/10"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="basecamp" className="text-xs">Alamat Sekretariat / Basecamp</Label>
+                <Label htmlFor="basecamp" className="text-sm">Alamat Sekretariat / Basecamp</Label>
                 <Input
                   id="basecamp"
                   value={settings.basecampAddress}
                   onChange={(e) => setSettings({ ...settings, basecampAddress: e.target.value })}
-                  className="text-xs bg-charcoal border-white/10"
+                  className="text-sm border-white/10"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="hotline" className="text-xs">Hotline Rescue / Darurat Touring</Label>
+                <Label htmlFor="hotline" className="text-sm">Hotline Rescue / Darurat Touring</Label>
                 <Input
                   id="hotline"
                   value={settings.hotlinePhone}
                   onChange={(e) => setSettings({ ...settings, hotlinePhone: e.target.value })}
-                  className="text-xs font-mono bg-charcoal border-white/10"
+                  className="text-sm tabular-nums border-white/10"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="secretariatEmail" className="text-xs">Email Resmi Sekretariat</Label>
+                <Label htmlFor="secretariatEmail" className="text-sm">Email Resmi Sekretariat</Label>
                 <Input
                   id="secretariatEmail"
                   type="email"
                   value={settings.secretariatEmail || ""}
                   onChange={(e) => setSettings({ ...settings, secretariatEmail: e.target.value })}
                   placeholder="sekretariat@brotherhood.id"
-                  className="text-xs font-mono bg-charcoal border-white/10"
+                  className="text-sm tabular-nums border-white/10"
                 />
               </div>
             </div>
@@ -313,13 +292,13 @@ export default function AdminSettingsPage() {
         </Card>
 
         {/* 2.5. Angka komunitas di beranda */}
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <Shield className="h-4 w-4 text-red-500" />
               <span>Angka Komunitas di Beranda</span>
             </CardTitle>
-            <CardDescription className="text-xs text-bone-muted pt-1">
+            <CardDescription className="text-sm text-neutral-400 pt-1">
               Tampil tepat di bawah banner utama beranda.
             </CardDescription>
           </CardHeader>
@@ -332,55 +311,55 @@ export default function AdminSettingsPage() {
         </Card>
 
         {/* 3. Official Bank Accounts */}
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-muted-gold" />
+              <Building2 className="h-4 w-4 text-neutral-500" />
               <span>Rekening Resmi Penampung Kas Komunitas</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-3.5 bg-charcoal rounded-lg border border-white/5 space-y-2">
-                <Badge variant="gold" className="text-[9px]">REKENING UTAMA (BCA)</Badge>
+              <div className="py-3 border-t border-white/10 space-y-2">
+                <Badge variant="default">Rekening utama (BCA)</Badge>
                 <div className="space-y-1">
-                  <Label htmlFor="bcaNumber" className="text-[11px] text-bone-muted">Nomor Rekening BCA</Label>
+                  <Label htmlFor="bcaNumber" className="text-xs text-neutral-400">Nomor Rekening BCA</Label>
                   <Input
                     id="bcaNumber"
                     value={settings.bcaAccountNumber || ""}
                     onChange={(e) => setSettings({ ...settings, bcaAccountNumber: e.target.value })}
-                    className="text-xs font-mono bg-asphalt border-white/10"
+                    className="text-sm tabular-nums border-white/10"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="bcaHolder" className="text-[11px] text-bone-muted">Atas Nama (A.N.)</Label>
+                  <Label htmlFor="bcaHolder" className="text-xs text-neutral-400">Atas Nama (A.N.)</Label>
                   <Input
                     id="bcaHolder"
                     value={settings.bcaAccountHolder || ""}
                     onChange={(e) => setSettings({ ...settings, bcaAccountHolder: e.target.value })}
-                    className="text-xs bg-asphalt border-white/10"
+                    className="text-sm border-white/10"
                   />
                 </div>
               </div>
 
-              <div className="p-3.5 bg-charcoal rounded-lg border border-white/5 space-y-2">
-                <Badge variant="secondary" className="text-[9px]">REKENING OPERASIONAL (MANDIRI)</Badge>
+              <div className="py-3 border-t border-white/10 space-y-2">
+                <Badge variant="secondary">Rekening operasional (mandiri)</Badge>
                 <div className="space-y-1">
-                  <Label htmlFor="mandiriNumber" className="text-[11px] text-bone-muted">Nomor Rekening Mandiri</Label>
+                  <Label htmlFor="mandiriNumber" className="text-xs text-neutral-400">Nomor Rekening Mandiri</Label>
                   <Input
                     id="mandiriNumber"
                     value={settings.mandiriAccountNumber || ""}
                     onChange={(e) => setSettings({ ...settings, mandiriAccountNumber: e.target.value })}
-                    className="text-xs font-mono bg-asphalt border-white/10"
+                    className="text-sm tabular-nums border-white/10"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="mandiriHolder" className="text-[11px] text-bone-muted">Atas Nama (A.N.)</Label>
+                  <Label htmlFor="mandiriHolder" className="text-xs text-neutral-400">Atas Nama (A.N.)</Label>
                   <Input
                     id="mandiriHolder"
                     value={settings.mandiriAccountHolder || ""}
                     onChange={(e) => setSettings({ ...settings, mandiriAccountHolder: e.target.value })}
-                    className="text-xs bg-asphalt border-white/10"
+                    className="text-sm border-white/10"
                   />
                 </div>
               </div>
@@ -390,14 +369,14 @@ export default function AdminSettingsPage() {
 
         {/* Bottom Save Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-white/10">
-          <p className="text-[11px] text-bone-muted">
+          <p className="text-xs text-neutral-400">
             Perubahan nomor WhatsApp admin dan data portal akan langsung aktif di seluruh halaman publik.
           </p>
           <Button
             type="submit"
             variant="default"
             disabled={isSaving}
-            className="text-xs font-bold gap-2 w-full sm:w-auto"
+            className="w-full sm:w-auto"
           >
             {isSaving ? (
               <>

@@ -1,33 +1,9 @@
 "use client";
 
 import React, { useState, useTransition, useRef } from "react";
-import {
-  SlidersHorizontal,
-  Plus,
-  Trash2,
-  Edit3,
-  ArrowUp,
-  ArrowDown,
-  Eye,
-  EyeOff,
-  Image as ImageIcon,
-  UploadCloud,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  RotateCcw,
-  ExternalLink,
-  Shield,
-  X,
-  Loader2,
-  Compass,
-  Save,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { SlidersHorizontal, Plus, Trash2, Edit3, ArrowUp, ArrowDown, Eye, EyeOff, Image as 
+  UploadCloud, CheckCircle2, AlertCircle, RotateCcw, X, Loader2, Save } from "lucide-react";
+import { Button, Card, CardContent, PageTitle } from "@/components/admin/ui";
 import { HeroSlide } from "@/features/sliders/types";
 import { CommunityStatsFields, type CommunityStats } from "@/components/admin/community-stats-fields";
 import { SystemSettings } from "@/features/settings/types";
@@ -282,25 +258,8 @@ export function SliderManagerClient({
   return (
     <div className="space-y-8 select-none">
       {/* 1. TOP HEADER & CONTROLS */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="h-10 w-10 rounded-xl bg-[#161a29] border border-red-500/40 flex items-center justify-center text-red-500 shadow-md">
-              <SlidersHorizontal className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-display font-extrabold uppercase tracking-tight text-white flex items-center gap-3">
-                Pengaturan Slider Hero
-                <Badge variant="gold" className="text-[10px] font-mono tracking-widest">
-                  {slides.length} SLIDES
-                </Badge>
-              </h1>
-              <p className="text-xs text-slate-400">
-                Kelola foto latar belakang, headline, tagline, dan tombol aksi pada carousel banner utama frontend.
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Slider beranda">Foto, judul, dan tombol pada banner utama beranda. Saat ini ada {slides.length} slide.</PageTitle>
 
         <div className="flex items-center gap-3">
           <Button
@@ -308,18 +267,16 @@ export function SliderManagerClient({
             size="sm"
             onClick={handleResetToDefault}
             disabled={isPending}
-            className="border-white/10 text-slate-300 hover:text-white hover:border-red-500/50 text-xs"
           >
-            <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-            <span>Reset Default</span>
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Kembalikan bawaan</span>
           </Button>
 
           <Button
             onClick={openCreateModal}
-            className="bg-red-600 hover:bg-red-700 text-white font-display uppercase tracking-wider text-xs px-4 py-2 shadow-[0_0_15px_rgba(220,38,38,0.35)]"
           >
-            <Plus className="h-4 w-4 mr-1.5" />
-            <span>Tambah Slide Baru</span>
+            <Plus className="h-4 w-4" />
+            <span>Tambah slide</span>
           </Button>
         </div>
       </div>
@@ -327,10 +284,10 @@ export function SliderManagerClient({
       {/* ALERT FEEDBACK */}
       {alert && (
         <div
-          className={`p-4 rounded-xl border flex items-center gap-3 animate-fade-in ${
+          className={`p-4 rounded-md border flex items-center gap-3 animate-fade-in ${
             alert.type === "success"
-              ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-300"
-              : "bg-red-950/60 border-red-500/40 text-red-300"
+              ? "bg-emerald-950/60 border-white/15 text-emerald-300"
+              : "bg-red-950/60 border-white/15 text-red-300"
           }`}
         >
           {alert.type === "success" ? (
@@ -338,22 +295,20 @@ export function SliderManagerClient({
           ) : (
             <AlertCircle className="h-5 w-5 shrink-0 text-red-400" />
           )}
-          <span className="text-xs font-medium font-sans">{alert.message}</span>
+          <span className="text-sm font-medium font-sans">{alert.message}</span>
         </div>
       )}
 
       {/* 2. LIVE DESKTOP BANNER PREVIEW */}
       {previewSlide && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
-            <span className="flex items-center gap-2 text-red-400 font-bold">
-              <Sparkles className="h-3.5 w-3.5" />
-              Live Preview: Slide #{previewSlide.orderIndex + 1} ({previewSlide.headlineGold})
+          <div className="flex items-center justify-between text-sm tabular-nums text-neutral-400">
+            <span className="font-medium text-white">
+              Pratinjau slide {selectedPreviewIndex + 1}
             </span>
-            <span>Frontend Hero Aspect Ratio (16:9 Cinema)</span>
           </div>
 
-          <div className="relative w-full aspect-[21/9] sm:aspect-[16/7] rounded-2xl overflow-hidden border border-red-500/30 bg-[#0B0D14] shadow-2xl group">
+          <div className="relative w-full aspect-[4/3] sm:aspect-[16/7] rounded-md overflow-hidden border border-white/15 group">
             {/* Background Image */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -363,43 +318,32 @@ export function SliderManagerClient({
             />
 
             {/* Gradient Scrim (Same as Frontend) */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0B0D14]/95 via-[#0B0D14]/75 via-45% to-transparent" />
-            <div className="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-[#0B0D14]/80 to-transparent" />
-            <div className="absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-[#0B0D14] to-transparent" />
+            <div className="absolute inset-0 bg-black/50" />
 
             {/* Text Overlay */}
-            <div className="absolute inset-0 p-6 sm:p-10 flex flex-col justify-center max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-red-950/70 border border-red-500/40 backdrop-blur-md w-max">
-                <Shield className="h-3 w-3 text-red-400" />
-                <span className="text-[10px] font-mono font-bold tracking-widest text-red-300 uppercase">
+            <div className="absolute inset-0 p-4 sm:p-10 flex flex-col justify-center max-w-2xl space-y-3">
+              <div className="inline-flex items-center gap-2 max-w-full">
+                                <span className="text-xs font-medium text-neutral-200 sm:text-sm">
                   {previewSlide.date} &bull; {previewSlide.location}
                 </span>
               </div>
 
-              <h2 className="text-2xl sm:text-4xl lg:text-5xl font-display font-black uppercase tracking-tight text-white leading-tight">
+              <h2 className="text-2xl sm:text-4xl lg:text-5xl font-display font-bold tracking-tight text-white leading-tight">
                 {previewSlide.headlinePart1} <br />
                 <span className="text-red-500">
                   {previewSlide.headlineGold}
                 </span>
               </h2>
 
-              <p className="text-[11px] sm:text-xs text-slate-300 line-clamp-2 max-w-xl font-sans">
+              <p className="text-xs sm:text-sm text-neutral-300 line-clamp-2 max-w-xl font-sans">
                 {previewSlide.subtitle}
               </p>
 
               <div className="pt-2 flex items-center gap-3">
-                <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white text-xs font-display font-bold uppercase tracking-wider">
+                <Button size="sm">
                   {previewSlide.ctaText || "DAFTAR CALON MEMBER"}
                 </Button>
-                {previewSlide.isActive ? (
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-500/40 px-2 py-0.5 rounded">
-                    ACTIVE ON SITE
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-mono text-slate-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">
-                    DRAFT (HIDDEN)
-                  </span>
-                )}
+                {!previewSlide.isActive && <span className="text-sm text-neutral-300">Disembunyikan</span>}
               </div>
             </div>
           </div>
@@ -409,37 +353,33 @@ export function SliderManagerClient({
       {/* 3. SLIDES LIST & MANAGEMENT TABLE */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-display font-bold text-lg text-white uppercase tracking-wider">
-            Daftar Slide Aktif & Arsip
+          <h3 className="font-display text-lg font-semibold uppercase tracking-wide text-white">
+            Daftar slide
           </h3>
-          <span className="text-xs text-slate-400 font-mono">
-            Gunakan tombol panah untuk mengubah urutan tayang
+          <span className="text-sm text-neutral-400 tabular-nums">
+            Tombol panah mengubah urutan
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1">
           {slides.map((slide, index) => (
             <Card
               key={slide.id}
-              className={`border transition-all duration-300 ${
-                selectedPreviewIndex === index
-                  ? "border-red-500/60 bg-[#1A1418] shadow-[0_0_20px_rgba(220,38,38,0.15)]"
-                  : "border-white/10 bg-[#131724]/90 hover:border-white/20"
-              }`}
+              className={selectedPreviewIndex === index ? "bg-white/[0.03]" : ""}
             >
-              <CardContent className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <CardContent className="px-0 py-4 sm:px-3 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 {/* Left: Thumbnail & Info */}
                 <div
                   className="flex items-start sm:items-center gap-4 cursor-pointer flex-1"
                   onClick={() => setSelectedPreviewIndex(index)}
                 >
                   {/* Order Number Badge */}
-                  <div className="flex flex-col items-center justify-center h-12 w-9 rounded-lg bg-black/40 border border-white/10 shrink-0 font-mono text-xs font-bold text-red-400">
-                    #{index + 1}
+                  <div className="flex flex-col items-center justify-center w-6 shrink-0 tabular-nums text-sm font-semibold text-neutral-400">
+                    {index + 1}
                   </div>
 
                   {/* Image Thumbnail */}
-                  <div className="relative h-16 w-28 sm:h-20 sm:w-36 rounded-xl overflow-hidden border border-white/15 bg-black/60 shrink-0">
+                  <div className="relative h-16 w-28 sm:h-20 sm:w-36 rounded-md overflow-hidden border border-white/15 bg-black/60 shrink-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={slide.bgUrl}
@@ -448,7 +388,7 @@ export function SliderManagerClient({
                     />
                     {!slide.isActive && (
                       <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
-                        <EyeOff className="h-4 w-4 text-slate-400" />
+                        <EyeOff className="h-4 w-4 text-neutral-400" />
                       </div>
                     )}
                   </div>
@@ -456,25 +396,25 @@ export function SliderManagerClient({
                   {/* Slide Info */}
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-display font-bold text-white text-base sm:text-lg uppercase tracking-wide truncate">
+                      <h4 className="font-display font-bold text-white text-base sm:text-lg truncate">
                         {slide.headlinePart1}{" "}
-                        <span className="text-red-400">{slide.headlineGold}</span>
+                        {slide.headlineGold}
                       </h4>
                       {slide.isActive ? (
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-400 font-bold">
+                        <span className="text-sm font-medium text-emerald-400">
                           Tayang
                         </span>
                       ) : (
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-400 font-bold">
-                          Non-Aktif
+                        <span className="text-sm font-medium text-neutral-400">
+                          Disembunyikan
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-slate-400 font-mono truncate max-w-xl">
+                    <p className="text-sm text-neutral-400 tabular-nums truncate max-w-xl">
                       {slide.location} &bull; {slide.date}
                     </p>
-                    <p className="text-xs text-slate-300 font-sans line-clamp-1 max-w-xl">
+                    <p className="text-sm text-neutral-300 font-sans line-clamp-1 max-w-xl">
                       {slide.subtitle}
                     </p>
                   </div>
@@ -489,7 +429,7 @@ export function SliderManagerClient({
                       size="sm"
                       disabled={index === 0 || isPending}
                       onClick={() => handleMove(slide.id, "up")}
-                      className="h-8 w-8 p-0 text-slate-400 hover:text-white"
+                      className="w-8"
                       title="Geser ke Atas"
                     >
                       <ArrowUp className="h-4 w-4" />
@@ -499,7 +439,7 @@ export function SliderManagerClient({
                       size="sm"
                       disabled={index === slides.length - 1 || isPending}
                       onClick={() => handleMove(slide.id, "down")}
-                      className="h-8 w-8 p-0 text-slate-400 hover:text-white"
+                      className="w-8"
                       title="Geser ke Bawah"
                     >
                       <ArrowDown className="h-4 w-4" />
@@ -512,21 +452,21 @@ export function SliderManagerClient({
                     size="sm"
                     disabled={isPending}
                     onClick={() => handleToggleActive(slide.id, slide.isActive)}
-                    className={`h-9 px-3 text-xs border-white/15 ${
+                    className={`h-9 px-3 text-sm border-white/15 ${
                       slide.isActive
-                        ? "text-emerald-400 hover:text-emerald-300 hover:border-emerald-500/50"
-                        : "text-slate-400 hover:text-white"
+                        ? "text-emerald-400 hover:text-emerald-300"
+                        : "text-neutral-400 hover:text-white"
                     }`}
                     title={slide.isActive ? "Klik untuk nonaktifkan" : "Klik untuk tayangkan"}
                   >
                     {slide.isActive ? (
                       <>
-                        <Eye className="h-3.5 w-3.5 mr-1.5" />
+                        <Eye className="h-3.5 w-3.5" />
                         <span>Aktif</span>
                       </>
                     ) : (
                       <>
-                        <EyeOff className="h-3.5 w-3.5 mr-1.5" />
+                        <EyeOff className="h-3.5 w-3.5" />
                         <span>Sembunyi</span>
                       </>
                     )}
@@ -537,9 +477,8 @@ export function SliderManagerClient({
                     variant="outline"
                     size="sm"
                     onClick={() => openEditModal(slide)}
-                    className="h-9 px-3 text-xs border-white/15 text-red-400 hover:text-red-300 hover:border-red-500/50"
                   >
-                    <Edit3 className="h-3.5 w-3.5 mr-1.5" />
+                    <Edit3 className="h-3.5 w-3.5" />
                     <span>Edit</span>
                   </Button>
 
@@ -549,7 +488,7 @@ export function SliderManagerClient({
                     size="sm"
                     disabled={slides.length <= 1 || isPending}
                     onClick={() => handleDelete(slide.id)}
-                    className="h-9 w-9 p-0 text-red-400 hover:text-red-300 hover:bg-red-950/40"
+                    className="w-9"
                     title="Hapus Slide"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -564,13 +503,13 @@ export function SliderManagerClient({
       {/* 3.5. ANGKA KOMUNITAS DI BERANDA */}
       <div className="space-y-4 pt-4 border-t border-white/10">
         <div>
-          <h2 className="font-display font-extrabold text-xl text-white uppercase tracking-tight">
+          <h2 className="font-display font-extrabold text-xl text-white tracking-tight">
             Angka Komunitas
           </h2>
-          <p className="text-xs text-slate-400 mt-1">Tampil tepat di bawah banner slider utama beranda.</p>
+          <p className="text-sm text-neutral-400 mt-1">Tampil tepat di bawah banner slider utama beranda.</p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#131724] p-6 space-y-5">
+        <div className="rounded-md border border-white/10 p-6 space-y-5">
           <CommunityStatsFields
             value={stats}
             onChange={(patch) => setStats((prev) => ({ ...prev, ...patch }))}
@@ -595,7 +534,6 @@ export function SliderManagerClient({
                   setIsSavingStats(false);
                 }
               }}
-              className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider gap-2 px-5 py-2.5 rounded-lg shadow-md"
             >
               {isSavingStats ? (
                 <>
@@ -615,19 +553,19 @@ export function SliderManagerClient({
 
       {/* 4. MODAL DIALOG: ADD / EDIT SLIDE */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-3xl my-8 rounded-2xl border border-red-500/40 bg-[#131724] p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 ">
             {/* Header */}
             <div className="flex items-center justify-between pb-5 border-b border-white/10">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-lg bg-red-950/70 border border-red-500/40 flex items-center justify-center text-red-500">
+                <div className="h-9 w-9 rounded-lg bg-red-950/70 border border-white/15 flex items-center justify-center text-red-500">
                   <SlidersHorizontal className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="font-display font-extrabold text-xl text-white uppercase tracking-tight">
+                  <h3 className="font-display font-extrabold text-xl text-white tracking-tight">
                     {editingSlide ? "Edit Slide Carousel" : "Tambah Slide Baru"}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-sm text-neutral-400">
                     Konfigurasi teks, foto latar, dan tombol aksi slide banner utama.
                   </p>
                 </div>
@@ -636,7 +574,7 @@ export function SliderManagerClient({
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white flex items-center justify-center transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -646,7 +584,7 @@ export function SliderManagerClient({
             <form onSubmit={handleSubmitForm} className="space-y-6 pt-5">
               {/* Background Image Upload / URL */}
               <div className="space-y-2">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+                <label className="text-sm tabular-nums font-bold text-neutral-300">
                   Foto Latar Belakang (Resolusi Tinggi &bull; Landscape 16:9)
                 </label>
 
@@ -659,7 +597,7 @@ export function SliderManagerClient({
                       value={formData.bgUrl}
                       onChange={(e) => setFormData({ ...formData, bgUrl: e.target.value })}
                       required
-                      className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                      className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                     />
                   </div>
 
@@ -676,7 +614,7 @@ export function SliderManagerClient({
                       variant="outline"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isUploading}
-                      className="w-full border-red-500/40 bg-red-950/40 text-red-300 hover:bg-red-900/50 text-xs h-10"
+                      className="w-full"
                     >
                       {isUploading ? (
                         <>
@@ -695,14 +633,14 @@ export function SliderManagerClient({
 
                 {/* Preview Thumbnail */}
                 {formData.bgUrl && (
-                  <div className="relative mt-2 h-36 w-full rounded-xl overflow-hidden border border-white/15 bg-black">
+                  <div className="relative mt-2 h-36 w-full rounded-md overflow-hidden border border-white/15 bg-black">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={formData.bgUrl}
                       alt="Preview"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-emerald-400">
+                    <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/70 text-xs tabular-nums text-emerald-400">
                       Preview Gambar
                     </div>
                   </div>
@@ -712,7 +650,7 @@ export function SliderManagerClient({
               {/* Headline Fields (Part 1 and Highlight Gradient) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+                  <label className="text-sm tabular-nums font-bold text-neutral-300">
                     Headline Baris 1 (Teks Putih)
                   </label>
                   <input
@@ -721,12 +659,12 @@ export function SliderManagerClient({
                     value={formData.headlinePart1}
                     onChange={(e) => setFormData({ ...formData, headlinePart1: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                    className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono font-bold uppercase tracking-wider text-red-500">
+                  <label className="text-sm tabular-nums font-bold text-red-500">
                     Headline Highlight
                   </label>
                   <input
@@ -735,14 +673,14 @@ export function SliderManagerClient({
                     value={formData.headlineGold}
                     onChange={(e) => setFormData({ ...formData, headlineGold: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none font-bold text-red-400"
+                    className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none font-bold text-red-400"
                   />
                 </div>
               </div>
 
               {/* Tagline Sub Bullets */}
               <div className="space-y-1.5">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+                <label className="text-sm tabular-nums font-bold text-neutral-300">
                   Tagline Sub-bullet (Teks Ringkas di Bawah Judul)
                 </label>
                 <input
@@ -750,13 +688,13 @@ export function SliderManagerClient({
                   placeholder="Contoh: Touring & Safety Riding • Solidaritas Kemanusiaan • KTA Digital"
                   value={formData.taglineSub}
                   onChange={(e) => setFormData({ ...formData, taglineSub: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                  className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                 />
               </div>
 
               {/* Subtitle / Description */}
               <div className="space-y-1.5">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+                <label className="text-sm tabular-nums font-bold text-neutral-300">
                   Deskripsi / Paragraf Singkat
                 </label>
                 <textarea
@@ -765,14 +703,14 @@ export function SliderManagerClient({
                   value={formData.subtitle}
                   onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
                   required
-                  className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                  className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                 />
               </div>
 
               {/* Location & Date Badges */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+                  <label className="text-sm tabular-nums font-bold text-neutral-300">
                     Label Lokasi (Badge)
                   </label>
                   <input
@@ -781,12 +719,12 @@ export function SliderManagerClient({
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                    className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+                  <label className="text-sm tabular-nums font-bold text-neutral-300">
                     Label Ekspedisi / Tanggal
                   </label>
                   <input
@@ -795,7 +733,7 @@ export function SliderManagerClient({
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                     required
-                    className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                    className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -803,7 +741,7 @@ export function SliderManagerClient({
               {/* CTA Button Text & Link */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+                  <label className="text-sm tabular-nums font-bold text-neutral-300">
                     Teks Tombol Aksi (CTA)
                   </label>
                   <input
@@ -811,12 +749,12 @@ export function SliderManagerClient({
                     placeholder="Contoh: DAFTAR CALON MEMBER"
                     value={formData.ctaText}
                     onChange={(e) => setFormData({ ...formData, ctaText: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                    className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+                  <label className="text-sm tabular-nums font-bold text-neutral-300">
                     Link Tombol Aksi
                   </label>
                   <input
@@ -824,13 +762,13 @@ export function SliderManagerClient({
                     placeholder="Contoh: /join atau /events"
                     value={formData.ctaLink}
                     onChange={(e) => setFormData({ ...formData, ctaLink: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0B0D14] px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                    className="w-full rounded-md border border-white/15 px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Status Switch */}
-              <div className="flex items-center gap-3 p-4 rounded-xl bg-[#0B0D14] border border-white/10">
+              <div className="flex items-center gap-3 py-3 border-t border-white/10">
                 <input
                   type="checkbox"
                   id="isActiveToggle"
@@ -838,7 +776,7 @@ export function SliderManagerClient({
                   onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                   className="h-4 w-4 rounded border-gray-700 bg-gray-900 text-red-600 focus:ring-red-500"
                 />
-                <label htmlFor="isActiveToggle" className="text-xs font-mono text-white cursor-pointer">
+                <label htmlFor="isActiveToggle" className="text-sm tabular-nums text-white cursor-pointer">
                   Aktifkan slide ini di banner utama frontend (Dapat dilihat oleh publik)
                 </label>
               </div>
@@ -849,14 +787,12 @@ export function SliderManagerClient({
                   type="button"
                   variant="outline"
                   onClick={() => setIsModalOpen(false)}
-                  className="border-white/15 text-slate-300 text-xs"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={isPending}
-                  className="bg-red-600 hover:bg-red-700 text-white font-display uppercase tracking-wider text-xs px-6 py-2.5 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
                 >
                   {isPending ? (
                     <>

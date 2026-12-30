@@ -34,17 +34,14 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button, Card, CardContent, PageTitle } from "@/components/admin/ui";
+import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
+import { ListPlaceholder } from "@/components/member/page-parts";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { galleryAlbumSchema, type GalleryAlbumInput } from "@/features/cms/schemas";
-import {
-  createGalleryAlbumAction,
-  deleteGalleryAlbumAction,
-} from "@/features/cms/actions";
+import { createGalleryAlbumAction } from "@/features/cms/actions";
 
 interface AdminAlbum {
   id: string;
@@ -92,11 +89,16 @@ interface FileToUpload {
   errorMsg?: string;
 }
 
+const ALBUMS_URL = "/api/admin/albums";
+const MEDIA_URL = "/api/admin/media";
+
 export default function AdminGalleryPage() {
   const [activeTab, setActiveTab] = React.useState<"albums" | "media">("albums");
-  const [albums, setAlbums] = React.useState<AdminAlbum[]>([]);
+  const [albums, setAlbums] = React.useState<AdminAlbum[]>(() => lastAdminData<AdminAlbum[]>(ALBUMS_URL) ?? []);
   const [isLoadingAlbums, setIsLoadingAlbums] = React.useState<boolean>(true);
-  const [mediaList, setMediaList] = React.useState<UploadedMediaItem[]>([]);
+  const [mediaList, setMediaList] = React.useState<UploadedMediaItem[]>(
+    () => lastAdminData<UploadedMediaItem[]>(MEDIA_URL) ?? []
+  );
   const [isLoadingMedia, setIsLoadingMedia] = React.useState<boolean>(true);
 
   // Modals state
@@ -154,8 +156,7 @@ export default function AdminGalleryPage() {
   const fetchMedia = React.useCallback(async () => {
     try {
       setIsLoadingMedia(true);
-      const res = await fetch("/api/admin/media");
-      const json = await res.json();
+      const json = await loadAdminData<UploadedMediaItem[]>(MEDIA_URL);
       if (json.success && Array.isArray(json.data)) {
         setMediaList(json.data);
       } else {
@@ -173,8 +174,7 @@ export default function AdminGalleryPage() {
   const fetchAlbums = React.useCallback(async () => {
     try {
       setIsLoadingAlbums(true);
-      const res = await fetch("/api/admin/albums");
-      const json = await res.json();
+      const json = await loadAdminData<AdminAlbum[]>(ALBUMS_URL);
       if (json.success && Array.isArray(json.data)) {
         setAlbums(json.data);
       } else {
@@ -329,7 +329,7 @@ export default function AdminGalleryPage() {
 
     try {
       setIsEditSubmitting(true);
-      const res = await fetch("/api/admin/albums", {
+      const res = await sendAdminChange("/api/admin/albums", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -559,7 +559,7 @@ export default function AdminGalleryPage() {
       // If target album was chosen, link photos permanently to database album
       if (targetAlbum) {
         try {
-          const res = await fetch("/api/admin/albums", {
+          const res = await sendAdminChange("/api/admin/albums", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -624,7 +624,7 @@ export default function AdminGalleryPage() {
     if (!itemToDelete) return;
     try {
       setIsDeleting(true);
-      const res = await fetch("/api/admin/media", {
+      const res = await sendAdminChange("/api/admin/media", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -657,7 +657,7 @@ export default function AdminGalleryPage() {
     if (selectedMediaKeys.length === 0) return;
     try {
       setIsDeleting(true);
-      const res = await fetch("/api/admin/media", {
+      const res = await sendAdminChange("/api/admin/media", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -689,7 +689,7 @@ export default function AdminGalleryPage() {
     if (!albumToDelete) return;
     try {
       setIsDeleting(true);
-      const res = await fetch("/api/admin/albums", {
+      const res = await sendAdminChange("/api/admin/albums", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -733,27 +733,19 @@ export default function AdminGalleryPage() {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">CMS DOKUMENTASI & MEDIA</Badge>
-          <h1 className="text-3xl font-display font-extrabold uppercase text-bone mt-1">
-            Galeri Dokumentasi & Media Manager
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Unggah foto dokumentasi kegiatan touring ke Cloudflare R2 Storage, kelola album, dan publikasikan ke galeri resmi.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Galeri dan media">Unggah foto kegiatan, susun album, dan tampilkan di galeri publik.</PageTitle>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link href="/gallery" target="_blank">
             <Button
               variant="outline"
               size="sm"
-              className="text-xs gap-1.5 shrink-0 border-white/20 hover:border-white"
+              className="shrink-0"
             >
-              <Globe className="h-3.5 w-3.5 text-muted-gold" />
+              <Globe className="h-3.5 w-3.5 text-neutral-500" />
               <span>Lihat Galeri Publik</span>
-              <ExternalLink className="h-3 w-3 text-bone-muted" />
+              <ExternalLink className="h-3 w-3 text-neutral-400" />
             </Button>
           </Link>
 
@@ -761,10 +753,10 @@ export default function AdminGalleryPage() {
           <Button
             size="sm"
             onClick={() => setShowUploadModal(true)}
-            className="text-xs font-bold gap-1.5 shrink-0 bg-gradient-to-r from-amber-500 to-amber-600 text-charcoal hover:brightness-110 shadow-lg shadow-amber-500/20"
+            className="shrink-0"
           >
             <UploadCloud className="h-4 w-4" />
-            <span>Upload Foto Baru (Bulk)</span>
+            <span>Unggah foto</span>
           </Button>
 
           {/* Buat Album Button */}
@@ -772,7 +764,7 @@ export default function AdminGalleryPage() {
             size="sm"
             variant="outline"
             onClick={() => setShowAddAlbumModal(true)}
-            className="text-xs font-bold gap-1.5 shrink-0 border-muted-gold/50 text-muted-gold hover:bg-muted-gold/10"
+            className="shrink-0"
           >
             <FolderPlus className="h-4 w-4" />
             <span>Buat Album Baru</span>
@@ -784,17 +776,17 @@ export default function AdminGalleryPage() {
             variant="outline"
             onClick={fetchAlbums}
             disabled={isLoadingAlbums}
-            className="text-xs font-bold gap-1.5 shrink-0 border-white/20 text-bone hover:text-white"
+            className="shrink-0"
             title="Sinkronkan Album dari Database Supabase"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoadingAlbums ? "animate-spin text-amber-400" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoadingAlbums ? "animate-spin text-amber-300" : ""}`} />
             <span>Sync</span>
           </Button>
         </div>
       </div>
 
       {notification && (
-        <div className="flex items-center gap-2 p-3.5 rounded-lg border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs shadow-md">
+        <div className="flex items-center gap-2 p-3.5 border-l-2 border-emerald-500! bg-white/[0.04] text-emerald-200 text-sm">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
           <span>{notification}</span>
         </div>
@@ -804,43 +796,40 @@ export default function AdminGalleryPage() {
       <div className="flex items-center gap-2 border-b border-white/10 pb-2">
         <button
           onClick={() => setActiveTab("albums")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${
             activeTab === "albums"
-              ? "bg-amber-400/15 text-amber-400 border border-amber-400/30"
-              : "text-bone-muted hover:text-bone hover:bg-white/5"
+              ? "border-b-2 border-red-600! text-white"
+              : "text-neutral-400 hover:text-white hover:bg-white/5"
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
-          <span>Daftar Album Dokumentasi ({albums.length})</span>
+          <span>Album ({albums.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab("media")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${
             activeTab === "media"
-              ? "bg-amber-400/15 text-amber-400 border border-amber-400/30"
-              : "text-bone-muted hover:text-bone hover:bg-white/5"
+              ? "border-b-2 border-red-600! text-white"
+              : "text-neutral-400 hover:text-white hover:bg-white/5"
           }`}
         >
           <ImageIcon className="h-3.5 w-3.5" />
-          <span>Media Library & Uploads ({mediaList.length})</span>
+          <span>Semua media ({mediaList.length})</span>
         </button>
       </div>
 
       {/* TAB 1: ALBUM SECTION WITH TOOLBAR, SORT, GRID/LIST & PAGINATION */}
       {activeTab === "albums" && (
-        isLoadingAlbums ? (
-          <div className="flex flex-col items-center justify-center p-16 rounded-xl border border-white/10 bg-asphalt/40 space-y-3">
-            <Loader2 className="h-7 w-7 text-amber-400 animate-spin" />
-            <p className="text-xs text-bone-muted">Memuat album galeri dari database Supabase...</p>
-          </div>
+        isLoadingAlbums && albums.length === 0 ? (
+          <ListPlaceholder label="Memuat album..." rows={4} />
         ) : (
           <div className="space-y-4">
             {/* TOOLBAR: SEARCH, SORT, ITEMS PER PAGE, GRID/LIST VIEW TOGGLE */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-black/40 p-3.5 rounded-xl border border-white/10 text-xs">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3 border-t border-white/10 text-sm">
               {/* Left: Search input */}
               <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-bone-muted" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                 <Input
                   type="text"
                   placeholder="Cari album berdasarkan judul, lokasi..."
@@ -849,7 +838,7 @@ export default function AdminGalleryPage() {
                     setAlbumSearchQuery(e.target.value);
                     setAlbumCurrentPage(1);
                   }}
-                  className="pl-9 h-8 text-xs bg-asphalt/60 border-white/10 focus:border-amber-400"
+                  className="pl-9 h-8 text-sm border-white/10"
                 />
                 {albumSearchQuery && (
                   <button
@@ -857,7 +846,7 @@ export default function AdminGalleryPage() {
                       setAlbumSearchQuery("");
                       setAlbumCurrentPage(1);
                     }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-bone-muted hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -868,8 +857,8 @@ export default function AdminGalleryPage() {
               <div className="flex flex-wrap items-center gap-2.5">
                 {/* Sort Selector */}
                 <div className="flex items-center gap-1.5">
-                  <span className="text-bone-muted font-medium shrink-0 flex items-center gap-1">
-                    <ArrowUpDown className="h-3 w-3 text-muted-gold" />
+                  <span className="text-neutral-400 font-medium shrink-0 flex items-center gap-1">
+                    <ArrowUpDown className="h-3 w-3 text-neutral-500" />
                     <span>Urutkan:</span>
                   </span>
                   <select
@@ -878,7 +867,7 @@ export default function AdminGalleryPage() {
                       setAlbumSortBy(e.target.value);
                       setAlbumCurrentPage(1);
                     }}
-                    className="h-8 rounded-lg bg-asphalt/80 border border-white/10 px-2.5 text-xs text-bone focus:border-amber-400 outline-none cursor-pointer"
+                    className="h-8 rounded-lg border border-white/10 px-2.5 text-sm text-white outline-none cursor-pointer"
                   >
                     <option value="newest">Terbaru (Default)</option>
                     <option value="oldest">Terlama</option>
@@ -891,14 +880,14 @@ export default function AdminGalleryPage() {
 
                 {/* Per-Page Selector (10, 20, 30, 50) */}
                 <div className="flex items-center gap-1.5">
-                  <span className="text-bone-muted font-medium shrink-0">Tampilkan:</span>
+                  <span className="text-neutral-400 font-medium shrink-0">Tampilkan:</span>
                   <select
                     value={albumItemsPerPage}
                     onChange={(e) => {
                       setAlbumItemsPerPage(Number(e.target.value));
                       setAlbumCurrentPage(1);
                     }}
-                    className="h-8 rounded-lg bg-asphalt/80 border border-white/10 px-2 text-xs text-bone focus:border-amber-400 outline-none cursor-pointer"
+                    className="h-8 rounded-lg border border-white/10 px-2 text-sm text-white outline-none cursor-pointer"
                   >
                     <option value={10}>10 item</option>
                     <option value={20}>20 item</option>
@@ -912,10 +901,10 @@ export default function AdminGalleryPage() {
                   <button
                     type="button"
                     onClick={() => setAlbumViewMode("grid")}
-                    className={`p-1.5 rounded-md transition-all flex items-center gap-1 text-xs ${
+                    className={`p-1.5 rounded-md transition-all flex items-center gap-1 text-sm ${
                       albumViewMode === "grid"
-                        ? "bg-amber-400 text-charcoal font-bold shadow-sm"
-                        : "text-bone-muted hover:text-bone"
+                        ? "font-bold"
+                        : "text-neutral-400 hover:text-white"
                     }`}
                     title="Tampilan Kotak Grid"
                   >
@@ -925,10 +914,10 @@ export default function AdminGalleryPage() {
                   <button
                     type="button"
                     onClick={() => setAlbumViewMode("list")}
-                    className={`p-1.5 rounded-md transition-all flex items-center gap-1 text-xs ${
+                    className={`p-1.5 rounded-md transition-all flex items-center gap-1 text-sm ${
                       albumViewMode === "list"
-                        ? "bg-amber-400 text-charcoal font-bold shadow-sm"
-                        : "text-bone-muted hover:text-bone"
+                        ? "font-bold"
+                        : "text-neutral-400 hover:text-white"
                     }`}
                     title="Tampilan Tabel List"
                   >
@@ -941,12 +930,12 @@ export default function AdminGalleryPage() {
 
             {/* EMPTY STATE */}
             {processedAlbums.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-14 rounded-xl border border-dashed border-white/15 bg-asphalt/30 space-y-3 text-center">
-                <Layers className="h-10 w-10 text-muted-gold/50" />
-                <h4 className="font-display font-bold text-base text-bone">
+              <div className="flex flex-col items-center justify-center p-14 rounded-md border border-dashed border-white/15 space-y-3 text-center">
+                <Layers className="h-10 w-10 text-neutral-500" />
+                <h4 className="font-display font-bold text-base text-white">
                   Tidak Ada Album Ditemukan
                 </h4>
-                <p className="text-xs text-bone-muted max-w-sm">
+                <p className="text-sm text-neutral-400 max-w-sm">
                   {albumSearchQuery
                     ? `Tidak ada album yang cocok dengan kata kunci "${albumSearchQuery}".`
                     : "Belum ada album dokumentasi yang dibuat."}
@@ -959,7 +948,6 @@ export default function AdminGalleryPage() {
                       setAlbumSearchQuery("");
                       setAlbumCurrentPage(1);
                     }}
-                    className="text-xs border-white/20 hover:border-amber-400 text-bone"
                   >
                     Reset Pencarian
                   </Button>
@@ -967,7 +955,6 @@ export default function AdminGalleryPage() {
                   <Button
                     size="sm"
                     onClick={() => setShowAddAlbumModal(true)}
-                    className="text-xs font-bold gap-1.5 bg-amber-400 text-charcoal hover:bg-amber-300"
                   >
                     <FolderPlus className="h-3.5 w-3.5" />
                     <span>Buat Album Sekarang</span>
@@ -980,7 +967,7 @@ export default function AdminGalleryPage() {
                 {paginatedAlbums.map((album) => (
                   <Card
                     key={album.id}
-                    className="border-white/10 bg-asphalt/60 overflow-hidden flex flex-col justify-between hover:border-amber-400/40 transition-colors"
+                    className="border-white/10 overflow-hidden flex flex-col justify-between transition-colors"
                   >
                     <div>
                       <div className="h-48 overflow-hidden relative group">
@@ -990,41 +977,41 @@ export default function AdminGalleryPage() {
                           alt={album.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+                        <div className="absolute inset-0 bg-black/50 pointer-events-none" />
                         <Badge
-                          variant="gold"
-                          className="absolute top-3 left-3 text-[10px] font-mono shadow"
+                          variant="default"
+                          className="absolute top-3 left-3"
                         >
                           {album.photoCount} FOTO
                         </Badge>
                         <Badge
                           variant="outline"
-                          className="absolute top-3 right-3 text-[9px] bg-black/80 backdrop-blur-sm border-amber-400/50 text-amber-300 font-bold uppercase shadow tracking-wider"
+                          className="absolute top-3 right-3"
                         >
                           {album.category || "TOURING RESMI"}
                         </Badge>
                       </div>
 
                       <CardContent className="p-4 space-y-2">
-                        <div className="flex items-center justify-between text-[11px] text-bone-muted font-mono">
+                        <div className="flex items-center justify-between text-xs text-neutral-400 tabular-nums">
                           <span className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3 text-muted-gold" />
+                            <MapPin className="h-3 w-3 text-neutral-500" />
                             {album.location}
                           </span>
                           <span>{album.date}</span>
                         </div>
 
-                        <h4 className="font-display font-bold text-base text-bone leading-snug">
+                        <h4 className="font-display font-bold text-base text-white leading-snug">
                           {album.title}
                         </h4>
 
-                        <p className="text-xs text-bone-muted line-clamp-2 leading-relaxed">
+                        <p className="text-sm text-neutral-400 line-clamp-2 leading-relaxed">
                           {album.description}
                         </p>
                       </CardContent>
                     </div>
 
-                    <div className="p-4 pt-0 border-t border-white/5 flex items-center justify-between text-xs mt-2">
+                    <div className="p-4 pt-0 border-t border-white/5 flex items-center justify-between text-sm mt-2">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -1032,7 +1019,6 @@ export default function AdminGalleryPage() {
                           setTargetAlbum(album.slug);
                           setShowUploadModal(true);
                         }}
-                        className="h-7 px-2 text-xs text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 gap-1 font-bold"
                       >
                         <UploadCloud className="h-3.5 w-3.5" />
                         <span>Tambah Foto</span>
@@ -1043,7 +1029,6 @@ export default function AdminGalleryPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleOpenEditModal(album)}
-                          className="h-7 px-2 text-xs text-bone-muted hover:text-amber-400 hover:bg-white/5 flex items-center gap-1"
                           title="Edit Album"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -1053,7 +1038,7 @@ export default function AdminGalleryPage() {
                         <Link
                           href={`/gallery`}
                           target="_blank"
-                          className="text-xs text-bone-muted hover:text-bone flex items-center gap-1 p-1"
+                          className="text-sm text-neutral-400 hover:text-white flex items-center gap-1 p-1"
                           title="Lihat di Galeri Publik"
                         >
                           <Eye className="h-3 w-3" />
@@ -1064,7 +1049,7 @@ export default function AdminGalleryPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => setAlbumToDelete(album)}
-                          className="h-7 w-7 p-0 text-xs text-bone-muted hover:text-red-400 hover:bg-red-950/30"
+                          className="w-7"
                           title="Hapus Album"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1076,10 +1061,10 @@ export default function AdminGalleryPage() {
               </div>
             ) : (
               /* LIST / TABLE VIEW */
-              <div className="overflow-x-auto rounded-xl border border-white/10 bg-asphalt/60">
-                <table className="w-full text-left border-collapse text-xs">
+              <div className="overflow-x-auto rounded-md border border-white/10">
+                <table className="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-white/10 bg-black/40 text-bone-muted uppercase font-mono text-[10px] tracking-wider">
+                    <tr className="border-b border-white/10 bg-black/40 text-neutral-400 tabular-nums text-xs">
                       <th className="py-3 px-4">Sampul</th>
                       <th className="py-3 px-4">Informasi Album</th>
                       <th className="py-3 px-4">Lokasi & Waktu</th>
@@ -1103,39 +1088,38 @@ export default function AdminGalleryPage() {
                         </td>
                         <td className="py-3 px-4 max-w-sm">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="font-display font-bold text-sm text-bone group-hover:text-amber-400 transition-colors">
+                            <p className="font-display font-bold text-sm text-white group-hover:text-amber-400 transition-colors">
                               {album.title}
                             </p>
                             <Badge
                               variant="outline"
-                              className="text-[9px] bg-black/60 border-amber-400/40 text-amber-300 font-bold uppercase tracking-wider shrink-0"
+                              className="shrink-0"
                             >
                               {album.category || "TOURING RESMI"}
                             </Badge>
                           </div>
-                          <p className="text-[11px] text-bone-muted line-clamp-1 mt-0.5">
+                          <p className="text-xs text-neutral-400 line-clamp-1 mt-0.5">
                             {album.description}
                           </p>
-                          <span className="text-[10px] font-mono text-muted-gold/70">
+                          <span className="text-xs tabular-nums text-white">
                             slug: {album.slug}
                           </span>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <div className="flex items-center gap-1 text-bone">
-                            <MapPin className="h-3 w-3 text-muted-gold shrink-0" />
+                          <div className="flex items-center gap-1 text-white">
+                            <MapPin className="h-3 w-3 text-neutral-500 shrink-0" />
                             <span>{album.location}</span>
                           </div>
-                          <span className="text-[11px] text-bone-muted font-mono">{album.date}</span>
+                          <span className="text-xs text-neutral-400 tabular-nums">{album.date}</span>
                         </td>
                         <td className="py-3 px-4 text-center">
-                          <Badge variant="gold" className="text-[10px] font-mono">
+                          <Badge variant="default">
                             {album.photoCount} FOTO
                           </Badge>
                         </td>
                         <td className="py-3 px-4 text-center">
                           <Badge
                             variant={album.isPublic ? "success" : "outline"}
-                            className="text-[9px]"
                           >
                             {album.isPublic ? "PUBLIK" : "INTERNAL"}
                           </Badge>
@@ -1149,7 +1133,6 @@ export default function AdminGalleryPage() {
                                 setTargetAlbum(album.slug);
                                 setShowUploadModal(true);
                               }}
-                              className="h-7 px-2 text-xs text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 gap-1 font-bold"
                               title="Tambah Foto ke Album"
                             >
                               <UploadCloud className="h-3.5 w-3.5" />
@@ -1160,7 +1143,6 @@ export default function AdminGalleryPage() {
                               size="sm"
                               variant="ghost"
                               onClick={() => handleOpenEditModal(album)}
-                              className="h-7 px-2 text-xs text-bone-muted hover:text-amber-400 hover:bg-white/5 gap-1"
                               title="Edit Album"
                             >
                               <Pencil className="h-3.5 w-3.5" />
@@ -1170,7 +1152,7 @@ export default function AdminGalleryPage() {
                             <Link
                               href={`/gallery`}
                               target="_blank"
-                              className="p-1.5 rounded-md text-bone-muted hover:text-bone hover:bg-white/5 transition-colors"
+                              className="p-1.5 rounded-md text-neutral-400 hover:text-white hover:bg-white/5 transition-colors"
                               title="Lihat di Galeri Publik"
                             >
                               <Eye className="h-3.5 w-3.5" />
@@ -1180,7 +1162,7 @@ export default function AdminGalleryPage() {
                               size="sm"
                               variant="ghost"
                               onClick={() => setAlbumToDelete(album)}
-                              className="h-7 w-7 p-0 text-xs text-bone-muted hover:text-red-400 hover:bg-red-950/30"
+                              className="w-7"
                               title="Hapus Album"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1196,17 +1178,17 @@ export default function AdminGalleryPage() {
 
             {/* PAGINATION BAR */}
             {processedAlbums.length > 0 && (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/10 text-xs text-bone-muted">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/10 text-sm text-neutral-400">
                 <div>
                   Menampilkan{" "}
-                  <span className="font-bold text-bone">
+                  <span className="font-bold text-white">
                     {(albumCurrentPage - 1) * albumItemsPerPage + 1}
                   </span>{" "}
                   -{" "}
-                  <span className="font-bold text-bone">
+                  <span className="font-bold text-white">
                     {Math.min(albumCurrentPage * albumItemsPerPage, processedAlbums.length)}
                   </span>{" "}
-                  dari <span className="font-bold text-bone">{processedAlbums.length}</span> album
+                  dari <span className="font-bold text-white">{processedAlbums.length}</span> album
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -1215,7 +1197,6 @@ export default function AdminGalleryPage() {
                     variant="outline"
                     disabled={albumCurrentPage <= 1}
                     onClick={() => setAlbumCurrentPage((p) => Math.max(1, p - 1))}
-                    className="h-7 px-2 text-xs gap-1 border-white/15 disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     <span>Sebelumnya</span>
@@ -1228,10 +1209,10 @@ export default function AdminGalleryPage() {
                         <button
                           key={pageNum}
                           onClick={() => setAlbumCurrentPage(pageNum)}
-                          className={`h-7 w-7 rounded-md font-mono text-xs transition-colors ${
+                          className={`h-7 w-7 rounded-md tabular-nums text-sm transition-colors ${
                             pageNum === albumCurrentPage
-                              ? "bg-amber-400 text-charcoal font-bold shadow-sm"
-                              : "border border-white/10 hover:bg-white/10 text-bone"
+                              ? "font-bold"
+                              : "border border-white/10 hover:bg-white/10 text-white"
                           }`}
                         >
                           {pageNum}
@@ -1245,7 +1226,7 @@ export default function AdminGalleryPage() {
                     variant="outline"
                     disabled={albumCurrentPage >= totalAlbumPages}
                     onClick={() => setAlbumCurrentPage((p) => Math.min(totalAlbumPages, p + 1))}
-                    className="h-7 px-2 text-xs gap-1 border-white/15 disabled:opacity-40"
+                    className="h-7 px-2 text-sm gap-1 border-white/15 disabled:opacity-40"
                   >
                     <span>Selanjutnya</span>
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -1260,10 +1241,10 @@ export default function AdminGalleryPage() {
       {/* TAB 2: MEDIA LIBRARY GRID */}
       {activeTab === "media" && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-black/40 p-4 rounded-xl border border-white/10 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-t border-white/10 text-sm">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber-400 shrink-0" />
-              <span className="text-bone-muted">
+              <Sparkles className="h-4 w-4 text-neutral-500 shrink-0" />
+              <span className="text-neutral-400">
                 Foto yang diunggah tersimpan permanen di Cloudflare R2 Storage (otomatis tersinkronisasi saat halaman dimuat ulang).
               </span>
             </div>
@@ -1273,11 +1254,10 @@ export default function AdminGalleryPage() {
                   size="sm"
                   variant="outline"
                   onClick={handleSelectAllMedia}
-                  className="text-xs gap-1.5 border-white/20 hover:border-amber-400/60 text-bone hover:text-amber-400"
                 >
                   {selectedMediaKeys.length === mediaList.length ? (
                     <>
-                      <CheckSquare className="h-3.5 w-3.5 text-amber-400" />
+                      <CheckSquare className="h-3.5 w-3.5 text-neutral-500" />
                       <span>Batal Pilih Semua</span>
                     </>
                   ) : (
@@ -1293,16 +1273,14 @@ export default function AdminGalleryPage() {
                 variant="outline"
                 onClick={fetchMedia}
                 disabled={isLoadingMedia}
-                className="text-xs gap-1.5 border-white/20 hover:border-white text-bone-muted hover:text-white"
                 title="Muat Ulang dari Cloudflare R2"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${isLoadingMedia ? "animate-spin text-amber-400" : ""}`} />
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoadingMedia ? "animate-spin text-amber-300" : ""}`} />
                 <span>Refresh</span>
               </Button>
               <Button
                 size="sm"
                 onClick={() => setShowUploadModal(true)}
-                className="text-xs font-bold gap-1.5 bg-amber-400 text-charcoal hover:bg-amber-300 shadow-md shadow-amber-400/20"
               >
                 <UploadCloud className="h-3.5 w-3.5" />
                 <span>Upload Gambar (Bulk)</span>
@@ -1312,10 +1290,10 @@ export default function AdminGalleryPage() {
 
           {/* FLOATING ACTION BAR FOR SELECTED PHOTOS */}
           {selectedMediaKeys.length > 0 && (
-            <div className="sticky top-20 z-30 flex items-center justify-between p-3.5 px-4 rounded-xl bg-gradient-to-r from-red-950/90 via-black/90 to-red-950/90 border border-red-500/40 shadow-2xl backdrop-blur-md">
+            <div className="sticky top-20 z-30 flex items-center justify-between p-3.5 px-4 rounded-md border border-white/15">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-2.5 w-2.5 rounded-full bg-red-400 animate-pulse" />
-                <span className="text-xs font-bold text-white">
+                <span className="flex h-2.5 w-2.5 rounded-full bg-red-400" />
+                <span className="text-sm font-bold text-white">
                   {selectedMediaKeys.length} foto dipilih
                 </span>
               </div>
@@ -1324,14 +1302,12 @@ export default function AdminGalleryPage() {
                   size="sm"
                   variant="ghost"
                   onClick={() => setSelectedMediaKeys([])}
-                  className="text-xs text-bone-muted hover:text-white"
                 >
                   Batal
                 </Button>
                 <Button
                   size="sm"
                   onClick={() => setShowBatchDeleteModal(true)}
-                  className="text-xs font-bold gap-1.5 bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Hapus ({selectedMediaKeys.length}) Terpilih</span>
@@ -1340,22 +1316,18 @@ export default function AdminGalleryPage() {
             </div>
           )}
 
-          {isLoadingMedia ? (
-            <div className="flex flex-col items-center justify-center p-16 rounded-xl border border-white/10 bg-asphalt/40 space-y-3">
-              <Loader2 className="h-7 w-7 text-amber-400 animate-spin" />
-              <p className="text-xs text-bone-muted">Memuat galeri dari Cloudflare R2 Storage...</p>
-            </div>
+          {isLoadingMedia && mediaList.length === 0 ? (
+            <ListPlaceholder label="Memuat galeri dari Cloudflare R2 Storage..." rows={4} />
           ) : mediaList.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-16 rounded-xl border border-dashed border-white/15 bg-asphalt/30 space-y-3 text-center">
-              <ImageIcon className="h-10 w-10 text-muted-gold/50" />
-              <h4 className="font-display font-bold text-base text-bone">Belum Ada Foto Tersimpan</h4>
-              <p className="text-xs text-bone-muted max-w-sm">
+            <div className="flex flex-col items-center justify-center p-16 rounded-md border border-dashed border-white/15 space-y-3 text-center">
+              <ImageIcon className="h-10 w-10 text-neutral-500" />
+              <h4 className="font-display font-bold text-base text-white">Belum Ada Foto Tersimpan</h4>
+              <p className="text-sm text-neutral-400 max-w-sm">
                 Unggah foto dokumentasi touring pertama Anda langsung ke Cloudflare R2 Storage.
               </p>
               <Button
                 size="sm"
                 onClick={() => setShowUploadModal(true)}
-                className="text-xs font-bold gap-1.5 bg-amber-400 text-charcoal hover:bg-amber-300"
               >
                 <UploadCloud className="h-3.5 w-3.5" />
                 <span>Upload Sekarang</span>
@@ -1372,8 +1344,8 @@ export default function AdminGalleryPage() {
                     key={item.id}
                     className={`overflow-hidden flex flex-col justify-between group transition-all duration-200 ${
                       isSelected
-                        ? "border-red-500 ring-2 ring-red-500/40 bg-red-950/20"
-                        : "border-white/10 bg-asphalt/60 hover:border-amber-400/40"
+                        ? "border-white/15 ring-2 ring-red-500/40 bg-red-950/20"
+                        : "border-white/10"
                     }`}
                   >
                     <div>
@@ -1392,9 +1364,9 @@ export default function AdminGalleryPage() {
                             e.stopPropagation();
                             toggleSelectMedia(itemKey);
                           }}
-                          className={`absolute top-2 left-2 h-7 w-7 rounded-lg flex items-center justify-center backdrop-blur-md transition-all ${
+                          className={`absolute top-2 left-2 h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
                             isSelected
-                              ? "bg-red-500 text-white shadow-md shadow-red-500/50"
+                              ? "bg-red-500 text-white"
                               : "bg-black/60 text-white/70 hover:text-white hover:bg-black/90 border border-white/20"
                           }`}
                           title={isSelected ? "Batalkan pilihan" : "Pilih untuk dihapus masal"}
@@ -1408,8 +1380,8 @@ export default function AdminGalleryPage() {
 
                         {/* Storage Badge */}
                         <Badge
-                          variant="gold"
-                          className="absolute top-2 right-2 text-[8px] font-mono shadow"
+                          variant="default"
+                          className="absolute top-2 right-2"
                         >
                           {item.storage === "cloudflare-r2" ? "CLOUDFLARE R2" : "LOCAL"}
                         </Badge>
@@ -1417,7 +1389,7 @@ export default function AdminGalleryPage() {
                         {/* Size Badge */}
                         <Badge
                           variant="outline"
-                          className="absolute bottom-2 left-2 text-[9px] bg-black/80 backdrop-blur-sm border-white/20 text-white font-mono"
+                          className="absolute bottom-2 left-2"
                         >
                           {formatFileSize(item.size)}
                         </Badge>
@@ -1425,28 +1397,27 @@ export default function AdminGalleryPage() {
 
                       <CardContent className="p-3 space-y-1">
                         <p
-                          className="text-xs font-semibold text-bone truncate"
+                          className="text-sm font-semibold text-white truncate"
                           title={item.filename}
                         >
                           {item.filename}
                         </p>
                         {item.caption && (
-                          <p className="text-[11px] text-bone-muted line-clamp-1 italic">
+                          <p className="text-xs text-neutral-400 line-clamp-1 italic">
                             {item.caption}
                           </p>
                         )}
-                        <p className="text-[10px] text-bone-muted/70 font-mono">
+                        <p className="text-xs text-neutral-400 tabular-nums">
                           {item.uploadedAt}
                         </p>
                       </CardContent>
                     </div>
 
-                    <div className="p-3 pt-0 border-t border-white/5 flex items-center justify-between text-xs mt-1">
+                    <div className="p-3 pt-0 border-t border-white/5 flex items-center justify-between text-sm mt-1">
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => handleCopyUrl(item.url)}
-                        className="h-7 px-2 text-[11px] text-amber-400 hover:text-amber-300 gap-1"
                       >
                         {copiedUrl === item.url ? (
                           <>
@@ -1466,7 +1437,7 @@ export default function AdminGalleryPage() {
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="p-1.5 text-bone-muted hover:text-bone rounded hover:bg-white/5 transition-colors"
+                          className="p-1.5 text-neutral-400 hover:text-white rounded hover:bg-white/5 transition-colors"
                           title="Lihat Gambar di Tab Baru"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -1477,7 +1448,7 @@ export default function AdminGalleryPage() {
                             e.stopPropagation();
                             setItemToDelete(item);
                           }}
-                          className="h-7 px-2 text-[11px] rounded bg-red-500/10 text-red-400 hover:bg-red-500/25 hover:text-red-300 flex items-center gap-1 transition-all border border-red-500/20"
+                          className="h-7 px-2 text-xs rounded bg-red-500/10 text-red-400 hover:bg-red-500/25 hover:text-red-300 flex items-center gap-1 transition-all border border-white/15"
                           title="Hapus foto dari Cloudflare R2"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -1497,15 +1468,15 @@ export default function AdminGalleryPage() {
       {/* MODAL 1: BULK UPLOAD DENGAN LIVE IMAGE REVIEW (REVIEW SEBELUM UPLOAD)   */}
       {/* ========================================================================= */}
       {showUploadModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-2xl rounded-2xl border border-amber-400/40 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-5 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
-                <Badge variant="gold">CLOUDFLARE R2 BULK UPLOADER</Badge>
-                <h3 className="font-display font-extrabold uppercase text-xl text-white mt-1">
+                <Badge variant="default">Cloudflare r2 bulk uploader</Badge>
+                <h3 className="font-display font-extrabold text-xl text-white mt-1">
                   Upload Foto & Galeri Touring
                 </h3>
-                <p className="text-xs text-bone-muted mt-0.5">
+                <p className="text-sm text-neutral-400 mt-0.5">
                   Tinjau foto sebelum diunggah ke storage Cloudflare R2, atur keterangan, dan hapus foto yang tidak diinginkan.
                 </p>
               </div>
@@ -1517,7 +1488,7 @@ export default function AdminGalleryPage() {
                   }
                 }}
                 disabled={isUploading}
-                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-bone-muted hover:text-white"
+                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1528,14 +1499,14 @@ export default function AdminGalleryPage() {
               <label
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleDrop}
-                className="flex flex-col items-center justify-center w-full h-32 px-4 transition bg-black/50 border-2 border-dashed border-amber-400/30 rounded-xl hover:border-amber-400 cursor-pointer group"
+                className="flex flex-col items-center justify-center w-full h-32 px-4 transition bg-black/50 border-2 border-dashed border-white/15 rounded-md cursor-pointer group"
               >
                 <div className="flex flex-col items-center justify-center text-center">
-                  <UploadCloud className="w-8 h-8 mb-2 text-amber-400 group-hover:scale-110 transition-transform" />
-                  <p className="text-xs text-bone">
-                    <span className="font-bold text-amber-400">Pilih file gambar</span> atau tarik beberapa file ke sini
+                  <UploadCloud className="w-8 h-8 mb-2 text-neutral-500 group-hover:scale-110 transition-transform" />
+                  <p className="text-sm text-white">
+                    <span className="font-bold text-amber-300">Pilih file gambar</span> atau tarik beberapa file ke sini
                   </p>
-                  <p className="text-[10px] text-bone-muted mt-0.5">
+                  <p className="text-xs text-neutral-400 mt-0.5">
                     Mendukung JPG, PNG, WEBP, AVIF (Bisa pilih puluhan foto sekaligus)
                   </p>
                 </div>
@@ -1551,19 +1522,19 @@ export default function AdminGalleryPage() {
 
               {/* REVIEW GRID: Pratinjau Foto Sebelum Diunggah */}
               {filesQueue.length > 0 && (
-                <div className="space-y-3 p-4 rounded-xl bg-black/60 border border-white/10">
-                  <div className="flex items-center justify-between text-xs border-b border-white/10 pb-2.5">
+                <div className="space-y-3 p-4 rounded-md bg-black/60 border border-white/10">
+                  <div className="flex items-center justify-between text-sm border-b border-white/10 pb-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-amber-400">
+                      <span className="font-bold text-amber-300">
                         Review Sebelum Upload ({filesQueue.length} Foto)
                       </span>
-                      <span className="text-[11px] text-bone-muted font-mono">
+                      <span className="text-xs text-neutral-400 tabular-nums">
                         Total: {formatFileSize(totalQueueSize)}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <label className="text-[11px] font-bold text-amber-400 hover:text-amber-300 cursor-pointer flex items-center gap-1">
+                      <label className="text-xs font-bold text-amber-300 hover:text-amber-300 cursor-pointer flex items-center gap-1">
                         <Plus className="h-3.5 w-3.5" />
                         <span>Tambah Foto</span>
                         <input
@@ -1578,7 +1549,7 @@ export default function AdminGalleryPage() {
                         type="button"
                         onClick={handleClearQueue}
                         disabled={isUploading}
-                        className="text-[11px] text-red-400 hover:text-red-300 flex items-center gap-1"
+                        className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"
                       >
                         <Trash2 className="h-3 w-3" />
                         <span>Hapus Semua</span>
@@ -1591,14 +1562,14 @@ export default function AdminGalleryPage() {
                     {filesQueue.map((item, idx) => (
                       <div
                         key={item.id}
-                        className={`relative rounded-lg overflow-hidden border bg-asphalt/80 flex flex-col justify-between group transition-all ${
+                        className={`relative rounded-lg overflow-hidden border flex flex-col justify-between group transition-all ${
                           item.status === "uploading"
-                            ? "border-amber-400 shadow-md shadow-amber-400/20"
+                            ? "border-white/15"
                             : item.status === "success"
-                            ? "border-emerald-500"
+                            ? "border-white/15"
                             : item.status === "error"
-                            ? "border-red-500"
-                            : "border-white/10 hover:border-amber-400/40"
+                            ? "border-white/15"
+                            : "border-white/10"
                         }`}
                       >
                         <div className="h-28 relative overflow-hidden bg-black">
@@ -1612,28 +1583,28 @@ export default function AdminGalleryPage() {
                           {/* Index badge */}
                           <Badge
                             variant="outline"
-                            className="absolute top-1.5 left-1.5 text-[9px] bg-black/80 backdrop-blur-sm border-white/20 text-white font-mono"
+                            className="absolute top-1.5 left-1.5"
                           >
                             #{idx + 1}
                           </Badge>
 
                           {/* Status overlay */}
                           {item.status === "uploading" && (
-                            <div className="absolute inset-0 bg-black/70 flex items-center justify-center text-amber-400 text-xs font-bold gap-1.5">
+                            <div className="absolute inset-0 bg-black/70 flex items-center justify-center text-amber-300 text-sm font-bold gap-1.5">
                               <Loader2 className="h-4 w-4 animate-spin" />
                               <span>Mengunggah...</span>
                             </div>
                           )}
 
                           {item.status === "success" && (
-                            <div className="absolute inset-0 bg-emerald-950/70 flex items-center justify-center text-emerald-300 text-xs font-bold gap-1">
+                            <div className="absolute inset-0 bg-emerald-950/70 flex items-center justify-center text-emerald-300 text-sm font-bold gap-1">
                               <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                               <span>Tersimpan</span>
                             </div>
                           )}
 
                           {item.status === "error" && (
-                            <div className="absolute inset-0 bg-red-950/80 p-2 flex flex-col items-center justify-center text-red-200 text-[10px] text-center">
+                            <div className="absolute inset-0 bg-red-950/80 p-2 flex flex-col items-center justify-center text-red-200 text-xs text-center">
                               <AlertCircle className="h-4 w-4 text-red-400 mb-1" />
                               <span className="line-clamp-2">{item.errorMsg}</span>
                             </div>
@@ -1653,8 +1624,8 @@ export default function AdminGalleryPage() {
                         </div>
 
                         {/* File detail & individual caption */}
-                        <div className="p-2 space-y-1 bg-[#12151b]">
-                          <div className="flex items-center justify-between text-[10px] text-bone-muted font-mono">
+                        <div className="p-2 space-y-1">
+                          <div className="flex items-center justify-between text-xs text-neutral-400 tabular-nums">
                             <span className="truncate max-w-[100px]" title={item.file.name}>
                               {item.file.name}
                             </span>
@@ -1669,7 +1640,7 @@ export default function AdminGalleryPage() {
                             onChange={(e) =>
                               handleUpdateItemCaption(item.id, e.target.value)
                             }
-                            className="w-full bg-black/50 border border-white/10 rounded px-1.5 py-0.5 text-[10px] text-bone placeholder:text-bone-muted/50 focus:outline-none focus:border-amber-400"
+                            className="w-full bg-black/50 border border-white/10 rounded px-1.5 py-0.5 text-xs text-white placeholder:text-bone-muted/50 focus:outline-none"
                           />
                         </div>
                       </div>
@@ -1681,7 +1652,7 @@ export default function AdminGalleryPage() {
               {/* Target Album Selection */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="targetAlbum" className="text-xs">
+                  <Label htmlFor="targetAlbum" className="text-sm">
                     Tautkan ke Album Touring
                   </Label>
                   <select
@@ -1689,7 +1660,7 @@ export default function AdminGalleryPage() {
                     value={targetAlbum}
                     disabled={isUploading}
                     onChange={(e) => setTargetAlbum(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-amber-400"
+                    className="w-full rounded-lg border border-white/15 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     <option value="">-- Tanpa Album (Foto Bebas / Umum) --</option>
                     {albums.map((alb) => (
@@ -1702,7 +1673,7 @@ export default function AdminGalleryPage() {
 
                 {/* Global Caption for All Photos */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="globalCaption" className="text-xs">
+                  <Label htmlFor="globalCaption" className="text-sm">
                     Keterangan Masal (Berlaku untuk semua foto)
                   </Label>
                   <Input
@@ -1711,25 +1682,25 @@ export default function AdminGalleryPage() {
                     value={globalCaption}
                     disabled={isUploading}
                     onChange={(e) => setGlobalCaption(e.target.value)}
-                    className="text-xs"
+                    className="text-sm"
                   />
                 </div>
               </div>
 
               {/* Bulk Progress Bar */}
               {isUploading && (
-                <div className="space-y-1.5 p-3 rounded-lg bg-amber-400/10 border border-amber-400/30">
-                  <div className="flex items-center justify-between text-xs text-amber-400 font-bold">
+                <div className="space-y-1.5 p-3 rounded-lg border border-white/15">
+                  <div className="flex items-center justify-between text-sm text-amber-300 font-bold">
                     <span>
                       Mengunggah ({currentUploadIndex} dari {filesQueue.length} foto)...
                     </span>
-                    <span className="font-mono">
+                    <span className="tabular-nums">
                       {Math.round((currentUploadIndex / filesQueue.length) * 100)}%
                     </span>
                   </div>
                   <div className="w-full h-2 bg-black/60 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-amber-500 to-amber-400 transition-all duration-300"
+                      className="h-full transition-all duration-300"
                       style={{
                         width: `${(currentUploadIndex / filesQueue.length) * 100}%`,
                       }}
@@ -1739,7 +1710,7 @@ export default function AdminGalleryPage() {
               )}
 
               <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                <span className="text-[11px] text-bone-muted font-mono">
+                <span className="text-xs text-neutral-400 tabular-nums">
                   {filesQueue.length > 0
                     ? `${filesQueue.length} foto siap diunggah ke Cloudflare R2`
                     : "Pilih foto untuk memulai"}
@@ -1755,14 +1726,12 @@ export default function AdminGalleryPage() {
                       handleClearQueue();
                       setShowUploadModal(false);
                     }}
-                    className="text-xs"
                   >
                     Batal
                   </Button>
                   <Button
                     type="submit"
                     disabled={isUploading || filesQueue.length === 0}
-                    className="text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110 shadow-lg shadow-amber-400/20"
                   >
                     {isUploading ? (
                       <>
@@ -1787,18 +1756,18 @@ export default function AdminGalleryPage() {
       {/* MODAL 2: BUAT ALBUM BARU (DENGAN DIRECT IMAGE UPLOAD)                    */}
       {/* ========================================================================= */}
       {showAddAlbumModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-lg rounded-2xl border border-muted-gold/40 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <Badge variant="gold">ALBUM FOTO BARU</Badge>
-                <h3 className="font-display font-extrabold uppercase text-lg text-bone mt-1">
+                <Badge variant="default">Album foto baru</Badge>
+                <h3 className="font-display font-extrabold text-lg text-white mt-1">
                   Buat Album Dokumentasi Touring
                 </h3>
               </div>
               <button
                 onClick={() => setShowAddAlbumModal(false)}
-                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-bone-muted hover:text-white"
+                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1806,7 +1775,7 @@ export default function AdminGalleryPage() {
 
             <form onSubmit={handleSubmit(onSubmitAlbum)} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="title" className="text-xs">
+                <Label htmlFor="title" className="text-sm">
                   Judul Album Kegiatan *
                 </Label>
                 <Input
@@ -1817,16 +1786,16 @@ export default function AdminGalleryPage() {
                     register("title").onChange(e);
                     handleTitleChange(e);
                   }}
-                  className="text-xs"
+                  className="text-sm"
                 />
                 {errors.title && (
-                  <p className="text-xs text-red-400">{errors.title.message}</p>
+                  <p className="text-sm text-red-400">{errors.title.message}</p>
                 )}
               </div>
 
               {/* Kategori Album */}
               <div className="space-y-1.5">
-                <Label htmlFor="category" className="text-xs">
+                <Label htmlFor="category" className="text-sm">
                   Kategori Album *
                 </Label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1836,7 +1805,7 @@ export default function AdminGalleryPage() {
                         setValue("category", e.target.value);
                       }
                     }}
-                    className="h-9 rounded-lg bg-asphalt/80 border border-white/10 px-2.5 text-xs text-bone focus:border-amber-400 outline-none cursor-pointer"
+                    className="h-9 rounded-lg border border-white/10 px-2.5 text-sm text-white outline-none cursor-pointer"
                   >
                     {CATEGORY_PRESETS.map((cat) => (
                       <option key={cat} value={cat}>
@@ -1849,58 +1818,58 @@ export default function AdminGalleryPage() {
                     id="category"
                     placeholder="Contoh: Ekspedisi Gunung / Sunmori"
                     {...register("category")}
-                    className="text-xs"
+                    className="text-sm"
                   />
                 </div>
                 {errors.category && (
-                  <p className="text-xs text-red-400">{errors.category.message}</p>
+                  <p className="text-sm text-red-400">{errors.category.message}</p>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="location" className="text-xs">
+                  <Label htmlFor="location" className="text-sm">
                     Lokasi / Destinasi *
                   </Label>
                   <Input
                     id="location"
                     placeholder="Pangandaran - Yogyakarta"
                     {...register("location")}
-                    className="text-xs"
+                    className="text-sm"
                   />
                   {errors.location && (
-                    <p className="text-xs text-red-400">{errors.location.message}</p>
+                    <p className="text-sm text-red-400">{errors.location.message}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="date" className="text-xs">
+                  <Label htmlFor="date" className="text-sm">
                     Waktu Kegiatan *
                   </Label>
                   <Input
                     id="date"
                     placeholder="November 2026"
                     {...register("date")}
-                    className="text-xs"
+                    className="text-sm"
                   />
                   {errors.date && (
-                    <p className="text-xs text-red-400">{errors.date.message}</p>
+                    <p className="text-sm text-red-400">{errors.date.message}</p>
                   )}
                 </div>
               </div>
 
               {/* Cover Image Uploader Mode */}
-              <div className="space-y-2 p-3.5 rounded-xl border border-white/10 bg-black/40">
+              <div className="space-y-2 p-3.5 rounded-md border border-white/10 bg-black/40">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-white">Foto Sampul Album *</Label>
+                  <Label className="text-sm font-bold text-white">Foto Sampul Album *</Label>
                   <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-md border border-white/10">
                     <button
                       type="button"
                       onClick={() => setCoverMode("upload")}
-                      className={`px-2 py-0.5 text-[10px] rounded font-bold transition-all ${
+                      className={`px-2 py-0.5 text-xs rounded font-bold transition-all ${
                         coverMode === "upload"
-                          ? "bg-amber-400 text-charcoal"
-                          : "text-bone-muted hover:text-bone"
+                          ? ""
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Upload File
@@ -1908,10 +1877,10 @@ export default function AdminGalleryPage() {
                     <button
                       type="button"
                       onClick={() => setCoverMode("url")}
-                      className={`px-2 py-0.5 text-[10px] rounded font-bold transition-all ${
+                      className={`px-2 py-0.5 text-xs rounded font-bold transition-all ${
                         coverMode === "url"
-                          ? "bg-amber-400 text-charcoal"
-                          : "text-bone-muted hover:text-bone"
+                          ? ""
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       URL Link
@@ -1921,7 +1890,7 @@ export default function AdminGalleryPage() {
 
                 {coverMode === "upload" ? (
                   <div className="space-y-2">
-                    <label className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-white/5 hover:bg-white/10 border border-dashed border-amber-400/40 rounded-lg cursor-pointer transition text-xs text-amber-400">
+                    <label className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-white/5 hover:bg-white/10 border border-dashed border-white/15 rounded-lg cursor-pointer transition text-sm text-amber-300">
                       {coverUploadLoading ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1947,7 +1916,7 @@ export default function AdminGalleryPage() {
                     id="coverImageUrl"
                     placeholder="https://images.unsplash.com/photo-..."
                     {...register("coverImageUrl")}
-                    className="text-xs font-mono"
+                    className="text-sm tabular-nums"
                   />
                 )}
 
@@ -1962,9 +1931,9 @@ export default function AdminGalleryPage() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="text-[11px] text-bone-muted truncate">
+                    <div className="text-xs text-neutral-400 truncate">
                       <p className="font-semibold text-white">Preview Sampul Terpilih</p>
-                      <p className="truncate font-mono text-[10px]">{currentCoverUrl}</p>
+                      <p className="truncate tabular-nums text-xs">{currentCoverUrl}</p>
                     </div>
                   </div>
                 )}
@@ -1972,13 +1941,13 @@ export default function AdminGalleryPage() {
 
               <div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="isPublic" className="text-xs">
+                  <Label htmlFor="isPublic" className="text-sm">
                     Visibilitas Album *
                   </Label>
                   <select
                     id="isPublic"
                     onChange={(e) => setValue("isPublic", e.target.value === "true")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-amber-400"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     <option value="true">Publik (Bisa Dilihat Semua)</option>
                     <option value="false">Khusus Anggota (Member Only)</option>
@@ -1987,7 +1956,7 @@ export default function AdminGalleryPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="description" className="text-xs">
+                <Label htmlFor="description" className="text-sm">
                   Deskripsi Singkat Album *
                 </Label>
                 <Textarea
@@ -1995,10 +1964,10 @@ export default function AdminGalleryPage() {
                   rows={3}
                   placeholder="Ceritakan gambaran singkat ekspedisi atau momen berkesan di album ini..."
                   {...register("description")}
-                  className="text-xs"
+                  className="text-sm"
                 />
                 {errors.description && (
-                  <p className="text-xs text-red-400">{errors.description.message}</p>
+                  <p className="text-sm text-red-400">{errors.description.message}</p>
                 )}
               </div>
 
@@ -2008,14 +1977,12 @@ export default function AdminGalleryPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowAddAlbumModal(false)}
-                  className="text-xs"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110"
                 >
                   {isSubmitting ? (
                     <>
@@ -2039,33 +2006,33 @@ export default function AdminGalleryPage() {
       {/* MODAL 3: CONFIRM SINGLE PHOTO DELETE FROM CLOUDFLARE R2                   */}
       {/* ========================================================================= */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-2xl border border-red-500/40 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-              <div className="h-10 w-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center border border-red-500/30">
+              <div className="h-10 w-10 rounded-md bg-red-500/20 text-red-400 flex items-center justify-center border border-white/15">
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="font-display font-bold text-base text-white">
                   Hapus Foto Permanen?
                 </h3>
-                <p className="text-[11px] text-bone-muted">
+                <p className="text-xs text-neutral-400">
                   Cloudflare R2 Bucket: 3kabrotherbikers
                 </p>
               </div>
             </div>
 
             {/* Thumbnail Preview */}
-            <div className="relative rounded-xl overflow-hidden border border-white/15 bg-black h-48">
+            <div className="relative rounded-md overflow-hidden border border-white/15 bg-black h-48">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={itemToDelete.url}
                 alt={itemToDelete.filename}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute bottom-2 left-2 right-2 p-2 rounded-lg bg-black/80 backdrop-blur-md border border-white/10 text-[10px] space-y-0.5 font-mono">
+              <div className="absolute bottom-2 left-2 right-2 p-2 rounded-lg bg-black/80 border border-white/10 text-xs space-y-0.5 tabular-nums">
                 <p className="text-white font-semibold truncate">{itemToDelete.filename}</p>
-                <div className="flex items-center justify-between text-bone-muted text-[9px]">
+                <div className="flex items-center justify-between text-neutral-400 text-xs">
                   <span>{formatFileSize(itemToDelete.size)}</span>
                   <span>{itemToDelete.uploadedAt}</span>
                 </div>
@@ -2073,12 +2040,12 @@ export default function AdminGalleryPage() {
             </div>
 
             {/* Warning Text */}
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-200 space-y-1">
+            <div className="p-3 rounded-md bg-red-950/40 border border-white/15 text-sm text-red-200 space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-red-400">
                 <AlertTriangle className="h-4 w-4" />
                 <span>Peringatan Hapus Permanen</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-red-200/90">
+              <p className="text-xs leading-relaxed text-red-200/90">
                 Foto ini akan dihapus secara permanen dari server penyimpanan Cloudflare R2 dan tidak dapat dipulihkan kembali.
               </p>
             </div>
@@ -2091,7 +2058,6 @@ export default function AdminGalleryPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={() => setItemToDelete(null)}
-                className="text-xs border-white/20 hover:border-white text-bone hover:text-white"
               >
                 Batal
               </Button>
@@ -2100,7 +2066,6 @@ export default function AdminGalleryPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={handleConfirmSingleDelete}
-                className="text-xs font-bold gap-1.5 bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30"
               >
                 {isDeleting ? (
                   <>
@@ -2123,28 +2088,28 @@ export default function AdminGalleryPage() {
       {/* MODAL 4: CONFIRM BATCH PHOTOS DELETE                                     */}
       {/* ========================================================================= */}
       {showBatchDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-2xl border border-red-500/40 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-              <div className="h-10 w-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center border border-red-500/30">
+              <div className="h-10 w-10 rounded-md bg-red-500/20 text-red-400 flex items-center justify-center border border-white/15">
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="font-display font-bold text-base text-white">
                   Hapus {selectedMediaKeys.length} Foto Terpilih?
                 </h3>
-                <p className="text-[11px] text-bone-muted">
+                <p className="text-xs text-neutral-400">
                   Pembersihan masal dari Cloudflare R2 Storage
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-200 space-y-1.5">
+            <div className="p-3.5 rounded-md bg-red-950/40 border border-white/15 text-sm text-red-200 space-y-1.5">
               <div className="flex items-center gap-1.5 font-semibold text-red-400">
                 <AlertTriangle className="h-4 w-4" />
                 <span>Konfirmasi Penghapusan Masal</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-red-200/90">
+              <p className="text-xs leading-relaxed text-red-200/90">
                 Sebanyak <strong className="text-white underline">{selectedMediaKeys.length} foto</strong> yang Anda pilih akan dihapus secara permanen dari Cloudflare R2 Storage. Tindakan ini tidak dapat dibatalkan.
               </p>
             </div>
@@ -2156,7 +2121,6 @@ export default function AdminGalleryPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={() => setShowBatchDeleteModal(false)}
-                className="text-xs border-white/20 hover:border-white text-bone hover:text-white"
               >
                 Batal
               </Button>
@@ -2165,7 +2129,6 @@ export default function AdminGalleryPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={handleConfirmBatchDelete}
-                className="text-xs font-bold gap-1.5 bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30"
               >
                 {isDeleting ? (
                   <>
@@ -2188,28 +2151,28 @@ export default function AdminGalleryPage() {
       {/* MODAL 5: CONFIRM ALBUM DELETE                                             */}
       {/* ========================================================================= */}
       {albumToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-2xl border border-red-500/40 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-              <div className="h-10 w-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center border border-red-500/30">
+              <div className="h-10 w-10 rounded-md bg-red-500/20 text-red-400 flex items-center justify-center border border-white/15">
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="font-display font-bold text-base text-white">
                   Hapus Album Dokumentasi?
                 </h3>
-                <p className="text-[11px] text-bone-muted truncate max-w-[260px]">
+                <p className="text-xs text-neutral-400 truncate max-w-[260px]">
                   {albumToDelete.title}
                 </p>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-200 space-y-1">
+            <div className="p-3 rounded-md bg-red-950/40 border border-white/15 text-sm text-red-200 space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-red-400">
                 <AlertTriangle className="h-4 w-4" />
                 <span>Konfirmasi Hapus Album</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-red-200/90">
+              <p className="text-xs leading-relaxed text-red-200/90">
                 Album ini akan dihapus dari portal galeri. Foto-foto individual tetap aman di storage media Cloudflare R2.
               </p>
             </div>
@@ -2221,7 +2184,6 @@ export default function AdminGalleryPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={() => setAlbumToDelete(null)}
-                className="text-xs border-white/20 hover:border-white text-bone hover:text-white"
               >
                 Batal
               </Button>
@@ -2230,7 +2192,6 @@ export default function AdminGalleryPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={handleConfirmAlbumDelete}
-                className="text-xs font-bold gap-1.5 bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30"
               >
                 {isDeleting ? (
                   <>
@@ -2253,15 +2214,15 @@ export default function AdminGalleryPage() {
       {/* MODAL 6: EDIT ALBUM DOKUMENTASI                                           */}
       {/* ========================================================================= */}
       {showEditAlbumModal && editingAlbum && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
-          <div className="relative w-full max-w-2xl rounded-2xl border border-amber-400/50 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <Badge variant="gold">EDIT ALBUM</Badge>
-                <h3 className="font-display font-extrabold uppercase text-lg text-bone mt-1">
+                <Badge variant="default">Edit album</Badge>
+                <h3 className="font-display font-extrabold text-lg text-white mt-1">
                   Ubah Album Dokumentasi
                 </h3>
-                <p className="text-xs text-bone-muted mt-0.5">
+                <p className="text-sm text-neutral-400 mt-0.5">
                   Perbarui judul, lokasi, waktu kegiatan, deskripsi, atau foto sampul album.
                 </p>
               </div>
@@ -2273,7 +2234,7 @@ export default function AdminGalleryPage() {
                   }
                 }}
                 disabled={isEditSubmitting}
-                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-bone-muted hover:text-white"
+                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2281,21 +2242,21 @@ export default function AdminGalleryPage() {
 
             <form onSubmit={handleSubmitEditAlbum} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="edit-title" className="text-xs">
+                <Label htmlFor="edit-title" className="text-sm">
                   Judul Album Kegiatan *
                 </Label>
                 <Input
                   id="edit-title"
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="text-xs"
+                  className="text-sm"
                   required
                 />
               </div>
 
               {/* Kategori Album */}
               <div className="space-y-1.5">
-                <Label htmlFor="edit-category" className="text-xs font-semibold text-white">
+                <Label htmlFor="edit-category" className="text-sm font-semibold text-white">
                   Kategori Album *
                 </Label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2306,7 +2267,7 @@ export default function AdminGalleryPage() {
                         setEditCategory(e.target.value);
                       }
                     }}
-                    className="h-9 rounded-lg bg-asphalt/80 border border-white/10 px-2.5 text-xs text-bone focus:border-amber-400 outline-none cursor-pointer"
+                    className="h-9 rounded-lg border border-white/10 px-2.5 text-sm text-white outline-none cursor-pointer"
                   >
                     {CATEGORY_PRESETS.map((cat) => (
                       <option key={cat} value={cat}>
@@ -2320,7 +2281,7 @@ export default function AdminGalleryPage() {
                     placeholder="Ketik kategori..."
                     value={editCategory}
                     onChange={(e) => setEditCategory(e.target.value)}
-                    className="text-xs"
+                    className="text-sm"
                     required
                   />
                 </div>
@@ -2328,56 +2289,56 @@ export default function AdminGalleryPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-location" className="text-xs">
+                  <Label htmlFor="edit-location" className="text-sm">
                     Lokasi / Destinasi *
                   </Label>
                   <Input
                     id="edit-location"
                     value={editLocation}
                     onChange={(e) => setEditLocation(e.target.value)}
-                    className="text-xs"
+                    className="text-sm"
                     required
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-date" className="text-xs">
+                  <Label htmlFor="edit-date" className="text-sm">
                     Waktu Kegiatan *
                   </Label>
                   <Input
                     id="edit-date"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="text-xs"
+                    className="text-sm"
                     required
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="edit-slug" className="text-xs">
+                <Label htmlFor="edit-slug" className="text-sm">
                   URL Slug
                 </Label>
                 <Input
                   id="edit-slug"
                   value={editSlug}
                   onChange={(e) => setEditSlug(e.target.value)}
-                  className="text-xs font-mono"
+                  className="text-sm tabular-nums"
                 />
               </div>
 
               {/* Cover Image Uploader Mode */}
-              <div className="space-y-2 p-3.5 rounded-xl border border-white/10 bg-black/40">
+              <div className="space-y-2 p-3.5 rounded-md border border-white/10 bg-black/40">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-white">Foto Sampul Album *</Label>
+                  <Label className="text-sm font-bold text-white">Foto Sampul Album *</Label>
                   <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-md border border-white/10">
                     <button
                       type="button"
                       onClick={() => setEditCoverMode("upload")}
-                      className={`px-2 py-0.5 text-[10px] rounded font-bold transition-all ${
+                      className={`px-2 py-0.5 text-xs rounded font-bold transition-all ${
                         editCoverMode === "upload"
-                          ? "bg-amber-400 text-charcoal"
-                          : "text-bone-muted hover:text-bone"
+                          ? ""
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Upload File
@@ -2385,10 +2346,10 @@ export default function AdminGalleryPage() {
                     <button
                       type="button"
                       onClick={() => setEditCoverMode("url")}
-                      className={`px-2 py-0.5 text-[10px] rounded font-bold transition-all ${
+                      className={`px-2 py-0.5 text-xs rounded font-bold transition-all ${
                         editCoverMode === "url"
-                          ? "bg-amber-400 text-charcoal"
-                          : "text-bone-muted hover:text-bone"
+                          ? ""
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       URL Link
@@ -2398,7 +2359,7 @@ export default function AdminGalleryPage() {
 
                 {editCoverMode === "upload" ? (
                   <div className="space-y-2">
-                    <label className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-white/5 hover:bg-white/10 border border-dashed border-amber-400/40 rounded-lg cursor-pointer transition text-xs text-amber-400">
+                    <label className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-white/5 hover:bg-white/10 border border-dashed border-white/15 rounded-lg cursor-pointer transition text-sm text-amber-300">
                       {editCoverUploadLoading ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -2425,7 +2386,7 @@ export default function AdminGalleryPage() {
                     value={editCoverImageUrl}
                     onChange={(e) => setEditCoverImageUrl(e.target.value)}
                     placeholder="https://images.unsplash.com/photo-..."
-                    className="text-xs font-mono"
+                    className="text-sm tabular-nums"
                   />
                 )}
 
@@ -2440,16 +2401,16 @@ export default function AdminGalleryPage() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="text-[10px] text-bone-muted space-y-0.5 truncate flex-1">
-                      <p className="font-bold text-amber-400">Sampul Terpilih</p>
-                      <p className="truncate font-mono">{editCoverImageUrl}</p>
+                    <div className="text-xs text-neutral-400 space-y-0.5 truncate flex-1">
+                      <p className="font-bold text-amber-300">Sampul Terpilih</p>
+                      <p className="truncate tabular-nums">{editCoverImageUrl}</p>
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="edit-description" className="text-xs">
+                <Label htmlFor="edit-description" className="text-sm">
                   Ringkasan / Catatan Ekspedisi *
                 </Label>
                 <Textarea
@@ -2457,7 +2418,7 @@ export default function AdminGalleryPage() {
                   rows={3}
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  className="text-xs"
+                  className="text-sm"
                   required
                 />
               </div>
@@ -2466,31 +2427,31 @@ export default function AdminGalleryPage() {
               <div className="space-y-2 pt-3 border-t border-white/10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label className="text-xs font-bold text-bone flex items-center gap-1.5">
-                      <ImageIcon className="h-3.5 w-3.5 text-amber-400" />
+                    <Label className="text-sm font-bold text-white flex items-center gap-1.5">
+                      <ImageIcon className="h-3.5 w-3.5 text-neutral-500" />
                       Foto dalam Album ({editPhotos.length} Foto)
                     </Label>
-                    <p className="text-[10px] text-bone-muted">
+                    <p className="text-xs text-neutral-400">
                       Arahkan kursor ke foto lalu klik tombol hapus (tempat sampah merah) untuk menghapus foto atau foto rusak dari album ini.
                     </p>
                   </div>
                   {editPhotos.length > 0 && (
-                    <span className="text-[10px] text-amber-400/90 font-mono">
+                    <span className="text-xs text-amber-400/90 tabular-nums">
                       {editPhotos.length} foto aktif
                     </span>
                   )}
                 </div>
 
                 {editPhotos.length === 0 ? (
-                  <div className="p-4 rounded-xl border border-dashed border-white/15 text-center text-xs text-bone-muted bg-black/30">
+                  <div className="p-4 rounded-md border border-dashed border-white/15 text-center text-sm text-neutral-400 bg-black/30">
                     Belum ada foto yang tertaut khusus ke album ini.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5 max-h-56 overflow-y-auto p-2.5 bg-black/40 rounded-xl border border-white/10">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5 max-h-56 overflow-y-auto p-2.5 bg-black/40 rounded-md border border-white/10">
                     {editPhotos.map((photo, idx) => (
                       <div
                         key={idx}
-                        className="group relative rounded-lg overflow-hidden border border-white/15 bg-charcoal aspect-square flex items-center justify-center transition-all hover:border-amber-400/50"
+                        className="group relative rounded-lg overflow-hidden border border-white/15 aspect-square flex items-center justify-center transition-all"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -2504,7 +2465,7 @@ export default function AdminGalleryPage() {
                         />
 
                         {/* Top badge index */}
-                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/80 text-bone border border-white/10">
+                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-xs font-bold bg-black/80 text-white border border-white/10">
                           #{idx + 1}
                         </span>
 
@@ -2517,12 +2478,12 @@ export default function AdminGalleryPage() {
                                 setEditPhotos((prev) => prev.filter((_, i) => i !== idx));
                               }
                             }}
-                            className="p-1.5 rounded-full bg-red-600 text-white hover:bg-red-500 shadow-md transition-all transform hover:scale-110"
+                            className="p-1.5 rounded-full bg-red-600 text-white hover:bg-red-500 transition-all transform"
                             title="Hapus foto dari album ini"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
-                          <span className="text-[10px] text-red-200 font-semibold text-center leading-tight">
+                          <span className="text-xs text-red-200 font-semibold text-center leading-tight">
                             Hapus Foto
                           </span>
                         </div>
@@ -2538,9 +2499,9 @@ export default function AdminGalleryPage() {
                   id="edit-isPublic"
                   checked={editIsPublic}
                   onChange={(e) => setEditIsPublic(e.target.checked)}
-                  className="h-4 w-4 rounded border-white/20 bg-asphalt text-amber-400 focus:ring-amber-400"
+                  className="h-4 w-4 rounded border-white/20 text-amber-300 focus:ring-amber-400"
                 />
-                <Label htmlFor="edit-isPublic" className="text-xs cursor-pointer font-medium text-bone">
+                <Label htmlFor="edit-isPublic" className="text-sm cursor-pointer font-medium text-white">
                   Publikasikan album ke galeri umum website
                 </Label>
               </div>
@@ -2555,14 +2516,12 @@ export default function AdminGalleryPage() {
                     setShowEditAlbumModal(false);
                     setEditingAlbum(null);
                   }}
-                  className="text-xs"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={isEditSubmitting || editCoverUploadLoading}
-                  className="text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110 shadow-lg shadow-amber-400/20"
                 >
                   {isEditSubmitting ? (
                     <>

@@ -10,10 +10,9 @@ import {
   CreditCard,
   Calendar,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Badge, Button, Card, PageTitle } from "@/components/admin/ui";
+import { lastAdminData, loadAdminData } from "@/lib/admin-data";
 import { AUDIT_CATEGORIES, type AuditCategory } from "@/features/audit/labels";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface AuditLogEntry {
@@ -33,8 +32,10 @@ const FILTERS: [string, string][] = [["ALL", "Semua"], ...Object.entries(AUDIT_C
 const csvCell = (value: string) =>
   `"${(/^[=+\-@]/.test(value) && value !== "-" ? "'" + value : value).replace(/"/g, '""')}"`;
 
+const DATA_URL = "/api/admin/audit-logs";
+
 export default function AdminAuditLogsPage() {
-  const [logs, setLogs] = React.useState<AuditLogEntry[]>([]);
+  const [logs, setLogs] = React.useState<AuditLogEntry[]>(() => lastAdminData<AuditLogEntry[]>(DATA_URL) ?? []);
   const [limit, setLimit] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -42,13 +43,12 @@ export default function AdminAuditLogsPage() {
   const loadLogs = React.useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/audit-logs");
-      const json = await res.json();
+      const json = await loadAdminData<AuditLogEntry[]>(DATA_URL);
       if (json.success) {
-        setLogs(json.data);
-        setLimit(json.limit);
+        setLogs(json.data ?? []);
+        setLimit(json.limit ?? 0);
       }
-      setErrorMessage(json.success ? null : json.message);
+      setErrorMessage(json.success ? null : json.message ?? "Gagal memuat audit log.");
     } catch {
       setErrorMessage("Gagal memuat audit log. Periksa koneksi lalu coba lagi.");
     } finally {
@@ -90,31 +90,31 @@ export default function AdminAuditLogsPage() {
     switch (category) {
       case "SECURITY":
         return (
-          <Badge variant="destructive" className="font-mono text-[9px] gap-1">
+          <Badge variant="destructive">
             <Lock className="h-2.5 w-2.5" /> {action}
           </Badge>
         );
       case "FINANCE":
         return (
-          <Badge variant="gold" className="font-mono text-[9px] gap-1">
+          <Badge variant="default">
             <CreditCard className="h-2.5 w-2.5" /> {action}
           </Badge>
         );
       case "MEMBERSHIP":
         return (
-          <Badge variant="success" className="font-mono text-[9px] gap-1">
+          <Badge variant="success">
             <UserCheck className="h-2.5 w-2.5" /> {action}
           </Badge>
         );
       case "EVENT":
         return (
-          <Badge variant="secondary" className="font-mono text-[9px] gap-1">
+          <Badge variant="secondary">
             <Calendar className="h-2.5 w-2.5" /> {action}
           </Badge>
         );
       default:
         return (
-          <Badge variant="outline" className="font-mono text-[9px]">
+          <Badge variant="outline">
             {action}
           </Badge>
         );
@@ -123,25 +123,17 @@ export default function AdminAuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">AUDIT TRAIL & KEAMANAN SISTEM</Badge>
-          <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-            Catatan Aktivitas Administratif
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Catatan tindakan pengurus di portal ini.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Audit log">Catatan tindakan pengurus di portal ini.</PageTitle>
 
         <Button
           variant="outline"
           size="sm"
           onClick={handleExportCSV}
           disabled={filteredLogs.length === 0}
-          className="text-xs font-bold gap-1.5 shrink-0"
+          className="shrink-0"
         >
-          <Download className="h-3.5 w-3.5 text-muted-gold" />
+          <Download className="h-3.5 w-3.5 text-neutral-500" />
           <span>Ekspor Audit Log (CSV)</span>
         </Button>
       </div>
@@ -149,7 +141,7 @@ export default function AdminAuditLogsPage() {
       {errorMessage && (
         <div
           role="alert"
-          className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200"
+          className="flex flex-col sm:flex-row sm:items-center gap-3 border-l-2 border-red-500! bg-white/[0.04] p-4 text-sm text-red-200"
         >
           <span className="flex-1">{errorMessage}</span>
           <Button type="button" size="sm" variant="outline" onClick={loadLogs}>
@@ -158,7 +150,7 @@ export default function AdminAuditLogsPage() {
         </div>
       )}
       {limit > 0 && logs.length === limit && (
-        <p className="text-xs text-bone-muted">Menampilkan {limit} catatan terbaru.</p>
+        <p className="text-sm text-neutral-400">Menampilkan {limit} catatan terbaru.</p>
       )}
 
       {/* Filter and Search Bar */}
@@ -167,19 +159,19 @@ export default function AdminAuditLogsPage() {
           placeholder="Cari tindakan, operator, atau alamat IP..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="text-xs sm:w-80"
+          className="text-sm sm:w-80"
         />
 
-        <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
-          <Filter className="h-3.5 w-3.5 text-bone-muted mr-1 shrink-0" />
+        <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
+          <Filter className="h-3.5 w-3.5 text-neutral-400 mr-1 shrink-0" />
           {FILTERS.map(([cat, label]) => (
             <button
               key={cat}
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition-all ${
+              className={`px-3 py-1.5 rounded text-sm font-medium whitespace-nowrap transition-all ${
                 categoryFilter === cat
-                  ? "bg-muted-gold text-charcoal font-bold"
-                  : "bg-asphalt text-bone-muted hover:text-bone border border-white/5"
+                  ? "bg-white/10 font-bold"
+                  : "text-neutral-400 hover:text-white border border-white/5"
               }`}
             >
               {label}
@@ -188,10 +180,10 @@ export default function AdminAuditLogsPage() {
         </div>
       </div>
 
-      <Card className="border-white/10 bg-asphalt/60 overflow-hidden">
+      <Card className="border-white/10 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 bg-charcoal/80 text-[10px] uppercase tracking-wider text-muted-gold font-mono">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-white/10 text-xs text-white tabular-nums">
               <tr>
                 <th className="py-3 px-4">Stempel Waktu</th>
                 <th className="py-3 px-4">Tindakan Sistem</th>
@@ -200,15 +192,15 @@ export default function AdminAuditLogsPage() {
                 <th className="py-3 px-4">Alamat IP</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-bone">
+            <tbody className="divide-y divide-white/5 text-white">
               {filteredLogs.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-8 px-4 text-center text-bone-muted">{loading ? "Memuat catatan..." : errorMessage ? "Catatan belum bisa ditampilkan." : "Belum ada catatan untuk ditampilkan."}</td>
+                  <td colSpan={5} className="py-8 px-4 text-center text-neutral-400">{loading ? "Memuat catatan..." : errorMessage ? "Catatan belum bisa ditampilkan." : "Belum ada catatan untuk ditampilkan."}</td>
                 </tr>
               )}
               {filteredLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-charcoal/40 transition-colors">
-                  <td className="py-3 px-4 text-bone-muted font-mono whitespace-nowrap">
+                <tr key={log.id} className="hover:bg-white/[0.03] transition-colors">
+                  <td className="py-3 px-4 text-neutral-400 tabular-nums whitespace-nowrap">
                     {log.timestamp}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
@@ -217,11 +209,11 @@ export default function AdminAuditLogsPage() {
                   <td className="py-3 px-4 font-medium max-w-xs">{log.entity}</td>
                   <td className="py-3 px-4 whitespace-nowrap">
                     <div>
-                      <strong className="text-bone">{log.performedBy}</strong>
-                      <span className="block text-[10px] text-bone-muted font-mono">{log.operatorRole}</span>
+                      <strong className="text-white">{log.performedBy}</strong>
+                      <span className="block text-xs text-neutral-400 tabular-nums">{log.operatorRole}</span>
                     </div>
                   </td>
-                  <td className="py-3 px-4 font-mono text-[11px] text-bone-muted whitespace-nowrap">
+                  <td className="py-3 px-4 tabular-nums text-xs text-neutral-400 whitespace-nowrap">
                     {log.ip}
                   </td>
                 </tr>

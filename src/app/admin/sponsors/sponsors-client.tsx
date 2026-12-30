@@ -1,38 +1,8 @@
 "use client";
 
 import * as React from "react";
-import {
-  Handshake,
-  Plus,
-  Search,
-  ExternalLink,
-  Edit2,
-  Trash2,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Sparkles,
-  Shield,
-  Award,
-  Filter,
-  Eye,
-  Gift,
-  Calendar,
-  MousePointerClick,
-  Mail,
-  Phone,
-  User,
-  AlertCircle,
-  Building2,
-  Tag,
-  UploadCloud,
-  Loader2,
-  Link as LinkIcon,
-  Check,
-  Image as ImageIcon,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Handshake, Plus, Search, ExternalLink, Edit2, Trash2, CheckCircle2, Gift, Calendar, MousePointerClick, Mail, Phone, User, AlertCircle, Building2, UploadCloud, Loader2, Link as LinkIcon, Check, Image as ImageIcon } from "lucide-react";
+import { Button, CloseButton, PageTitle } from "@/components/admin/ui";
 import { Sponsor, SponsorInquiry, SponsorTier, BusinessCategory } from "@/features/sponsors/types";
 import {
   saveSponsorAction,
@@ -52,26 +22,22 @@ interface SponsorsManagementClientProps {
   events: EventOption[];
 }
 
-const TIER_LABELS: Record<SponsorTier, { label: string; color: string; badgeClass: string }> = {
+const TIER_LABELS: Record<SponsorTier, { label: string; color: string }> = {
   main: {
     label: "Main Sponsor",
     color: "#eab308",
-    badgeClass: "bg-yellow-500/15 text-yellow-400 border-yellow-500/40",
   },
   official: {
     label: "Official Partner",
     color: "#dc2626",
-    badgeClass: "bg-red-500/15 text-red-400 border-red-500/40",
   },
   event: {
     label: "Event Sponsor",
     color: "#38bdf8",
-    badgeClass: "bg-sky-500/15 text-sky-400 border-sky-500/40",
   },
   supporting: {
     label: "Supporting Partner",
     color: "#10b981",
-    badgeClass: "bg-emerald-500/15 text-emerald-400 border-emerald-500/40",
   },
 };
 
@@ -387,26 +353,14 @@ export function SponsorsManagementClient({
   });
 
   return (
-    <div className="space-y-8 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="space-y-6">
       {/* 1. HEADER SECTION */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-red-400">
-            <Handshake className="h-4 w-4" />
-            <span>Kemitraan & Ekosistem Bisnis</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold uppercase tracking-tight text-white mt-1">
-            Manajemen Sponsorship & Partner
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 font-sans mt-0.5">
-            Atur paket sponsorship, benefit eksklusif anggota, serta pantau prospek proposal kemitraan yang masuk.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Sponsor dan partner">Data sponsor, keuntungan untuk anggota, dan pengajuan kerja sama yang masuk.</PageTitle>
 
         <div className="flex items-center gap-3">
           <Button
             onClick={openAddModal}
-            className="rounded-xl bg-red-600 hover:bg-red-500 text-white font-display text-xs font-bold uppercase tracking-wider px-5 py-2.5 shadow-lg shadow-red-600/30 gap-2"
           >
             <Plus className="h-4 w-4" />
             <span>Tambah Sponsor</span>
@@ -417,10 +371,10 @@ export function SponsorsManagementClient({
       {/* FEEDBACK ALERT */}
       {feedbackMsg && (
         <div
-          className={`flex items-center gap-3 p-4 rounded-xl border text-sm font-sans ${
+          className={`flex items-center gap-3 p-4 rounded-md border text-sm font-sans ${
             feedbackMsg.type === "success"
-              ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-300"
-              : "bg-red-950/60 border-red-500/40 text-red-300"
+              ? "bg-emerald-950/60 border-white/15 text-emerald-300"
+              : "bg-red-950/60 border-white/15 text-red-300"
           }`}
         >
           {feedbackMsg.type === "success" ? (
@@ -434,64 +388,49 @@ export function SponsorsManagementClient({
 
       {/* 2. STATS OVERVIEW CARDS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121624] p-5 shadow-lg">
+        <div className="border-t border-white/10 py-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">Total Partner</span>
-            <div className="h-8 w-8 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
-              <Handshake className="h-4 w-4" />
-            </div>
+            <span className="text-sm tabular-nums text-neutral-400">Total Partner</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-display font-extrabold text-white mt-2">
-            {totalActive} <span className="text-xs text-slate-400 font-normal">Aktif</span>
+          <p className="text-2xl font-bold text-white mt-2">
+            {totalActive} <span className="text-sm text-neutral-400 font-normal">Aktif</span>
           </p>
-          <p className="text-[11px] text-slate-400 mt-1 font-sans">Dari total {sponsors.length} brand terdaftar</p>
+          <p className="text-xs text-neutral-400 mt-1 font-sans">Dari total {sponsors.length} brand terdaftar</p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121624] p-5 shadow-lg">
+        <div className="border-t border-white/10 py-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">Main Sponsor</span>
-            <div className="h-8 w-8 rounded-lg bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center text-yellow-400">
-              <Sparkles className="h-4 w-4" />
-            </div>
+            <span className="text-sm tabular-nums text-neutral-400">Main Sponsor</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-display font-extrabold text-yellow-400 mt-2">
-            {mainSponsorsCount} <span className="text-xs text-slate-400 font-normal">/ 6 Max</span>
+          <p className="text-2xl font-bold text-white mt-2">
+            {mainSponsorsCount} <span className="text-sm text-neutral-400 font-normal">dari 6 tempat</span>
           </p>
-          <p className="text-[11px] text-slate-400 mt-1 font-sans">Tampil di Beranda Layer 1</p>
+          <p className="text-xs text-neutral-400 mt-1 font-sans">Tampil di beranda</p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121624] p-5 shadow-lg">
+        <div className="border-t border-white/10 py-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">Official & Support</span>
-            <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <Shield className="h-4 w-4" />
-            </div>
+            <span className="text-sm tabular-nums text-neutral-400">Official & Support</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-display font-extrabold text-white mt-2">
-            {officialCount} <span className="text-xs text-slate-400 font-normal">Brand</span>
+          <p className="text-2xl font-bold text-white mt-2">
+            {officialCount} <span className="text-sm text-neutral-400 font-normal">Brand</span>
           </p>
-          <p className="text-[11px] text-slate-400 mt-1 font-sans">Dengan program benefit member</p>
+          <p className="text-xs text-neutral-400 mt-1 font-sans">Dengan program benefit member</p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121624] p-5 shadow-lg relative overflow-hidden">
-          {newInquiriesCount > 0 && (
-            <div className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-rose-500 animate-ping" />
-          )}
+        <div className="border-t border-white/10 py-3 relative overflow-hidden">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">Prospek Masuk</span>
-            <div className="h-8 w-8 rounded-lg bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400">
-              <Mail className="h-4 w-4" />
-            </div>
+            <span className="text-sm tabular-nums text-neutral-400">Prospek Masuk</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-display font-extrabold text-white mt-2">
+          <p className="text-2xl font-bold text-white mt-2">
             {inquiries.length}{" "}
             {newInquiriesCount > 0 && (
-              <span className="text-xs text-rose-400 font-semibold bg-rose-950/80 border border-rose-500/40 px-2 py-0.5 rounded-full ml-1">
-                {newInquiriesCount} Baru
+              <span className="ml-1 text-sm font-medium text-amber-300">
+                {newInquiriesCount} baru
               </span>
             )}
           </p>
-          <p className="text-[11px] text-slate-400 mt-1 font-sans">Permohonan sponsorship publik</p>
+          <p className="text-xs text-neutral-400 mt-1 font-sans">Permohonan sponsorship publik</p>
         </div>
       </div>
 
@@ -499,30 +438,30 @@ export function SponsorsManagementClient({
       <div className="flex border-b border-white/[0.08] gap-6">
         <button
           onClick={() => setActiveTab("sponsors")}
-          className={`pb-3 font-display text-sm font-bold uppercase tracking-wider transition-colors relative ${
-            activeTab === "sponsors" ? "text-red-400" : "text-slate-400 hover:text-white"
+          className={`relative min-h-11 pb-1 text-sm font-medium transition-colors ${
+            activeTab === "sponsors" ? "text-white" : "text-neutral-400 hover:text-white"
           }`}
         >
-          <span>Daftar Sponsor & Partner ({sponsors.length})</span>
+          <span>Daftar sponsor ({sponsors.length})</span>
           {activeTab === "sponsors" && (
-            <span className="absolute bottom-0 inset-x-0 h-0.5 bg-red-500 shadow-[0_0_8px_#dc2626]" />
+            <span className="absolute bottom-0 inset-x-0 h-0.5 bg-red-500" />
           )}
         </button>
 
         <button
           onClick={() => setActiveTab("inquiries")}
-          className={`pb-3 font-display text-sm font-bold uppercase tracking-wider transition-colors relative flex items-center gap-2 ${
-            activeTab === "inquiries" ? "text-red-400" : "text-slate-400 hover:text-white"
+          className={`relative min-h-11 pb-1 text-sm font-medium transition-colors flex items-center gap-2 ${
+            activeTab === "inquiries" ? "text-white" : "text-neutral-400 hover:text-white"
           }`}
         >
-          <span>Prospek & Pengajuan ({inquiries.length})</span>
+          <span>Pengajuan ({inquiries.length})</span>
           {newInquiriesCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">
+            <span className="tabular-nums font-semibold text-amber-300">
               {newInquiriesCount}
             </span>
           )}
           {activeTab === "inquiries" && (
-            <span className="absolute bottom-0 inset-x-0 h-0.5 bg-red-500 shadow-[0_0_8px_#dc2626]" />
+            <span className="absolute bottom-0 inset-x-0 h-0.5 bg-red-500" />
           )}
         </button>
       </div>
@@ -531,26 +470,26 @@ export function SponsorsManagementClient({
       {activeTab === "sponsors" && (
         <div className="space-y-6">
           {/* Filters Bar */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#121624] p-4 rounded-2xl border border-white/[0.08]">
-            <div className="flex flex-1 items-center gap-3 bg-[#0a0d14] px-3.5 py-2 rounded-xl border border-white/10 max-w-md">
-              <Search className="h-4 w-4 text-slate-400 shrink-0" />
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-3 border-t border-white/10">
+            <div className="flex flex-1 items-center gap-3 px-3.5 py-2 rounded-md border border-white/10 max-w-md">
+              <Search className="h-4 w-4 text-neutral-400 shrink-0" />
               <input
                 type="text"
                 placeholder="Cari brand, deskripsi, atau promo member..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none w-full font-sans"
+                className="bg-transparent text-sm text-white placeholder:text-neutral-500 focus:outline-none w-full font-sans"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               {/* Tier Filter */}
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono text-slate-400">Tier:</span>
+                <span className="text-sm tabular-nums text-neutral-400">Tier:</span>
                 <select
                   value={selectedTier}
                   onChange={(e) => setSelectedTier(e.target.value)}
-                  className="bg-[#0a0d14] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-red-500 font-sans"
+                  className="border border-white/10 rounded-md px-3 py-1.5 text-sm text-white focus:outline-none font-sans"
                 >
                   <option value="all">Semua Tier</option>
                   <option value="main">Main Sponsor</option>
@@ -562,11 +501,11 @@ export function SponsorsManagementClient({
 
               {/* Category Filter */}
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono text-slate-400">Kategori:</span>
+                <span className="text-sm tabular-nums text-neutral-400">Kategori:</span>
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="bg-[#0a0d14] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-red-500 font-sans"
+                  className="border border-white/10 rounded-md px-3 py-1.5 text-sm text-white focus:outline-none font-sans"
                 >
                   <option value="all">Semua Kategori</option>
                   <option value="oil_fluids">Oli & Pelumas</option>
@@ -582,10 +521,10 @@ export function SponsorsManagementClient({
 
           {/* Sponsors Cards Grid */}
           {filteredSponsors.length === 0 ? (
-            <div className="rounded-2xl border border-white/[0.08] bg-[#121624] p-12 text-center">
-              <Handshake className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-              <p className="text-base font-display font-bold text-white uppercase">Tidak ada sponsor ditemukan</p>
-              <p className="text-xs text-slate-400 mt-1">Coba ubah kata kunci pencarian atau filter tier Anda.</p>
+            <div className="py-12 text-center">
+              <Handshake className="h-12 w-12 text-neutral-400 mx-auto mb-3" />
+              <p className="text-base font-display font-bold text-white">Tidak ada sponsor ditemukan</p>
+              <p className="text-sm text-neutral-400 mt-1">Coba ubah kata kunci pencarian atau filter tier Anda.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -596,12 +535,12 @@ export function SponsorsManagementClient({
                 return (
                   <div
                     key={s.id}
-                    className="rounded-2xl border border-white/[0.08] bg-[#121624] p-5 shadow-xl flex flex-col justify-between hover:border-red-500/40 transition-all duration-300 group relative overflow-hidden"
+                    className="border-t border-white/10 py-3 flex flex-col justify-between transition-all duration-300 group relative overflow-hidden"
                   >
                     <div>
                       {/* Top Bar: Logo & Tier Badge */}
                       <div className="flex items-start justify-between gap-3 mb-4">
-                        <div className="h-14 w-14 rounded-xl border border-white/10 bg-[#0a0d14] p-2 flex items-center justify-center shrink-0 overflow-hidden shadow-inner group-hover:scale-105 transition-transform">
+                        <div className="h-14 w-14 rounded-md border border-white/10 p-2 flex items-center justify-center shrink-0 overflow-hidden group-hover:scale-105 transition-transform">
                           {s.logoUrl ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
@@ -617,70 +556,71 @@ export function SponsorsManagementClient({
 
                         <div className="flex flex-col items-end gap-1.5">
                           <span
-                            className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${tierInfo.badgeClass}`}
+                            className="text-sm font-medium text-neutral-300"
                           >
                             {tierInfo.label}
                           </span>
-                          <span className="text-[10px] font-mono text-slate-400">
+                          <span className="text-xs tabular-nums text-neutral-400">
                             Urutan: #{s.order}
                           </span>
                         </div>
                       </div>
 
                       {/* Brand Info */}
-                      <h3 className="font-display text-lg font-bold text-white uppercase group-hover:text-red-300 transition-colors">
+                      <h3 className="font-display text-lg font-bold text-white transition-colors">
                         {s.name}
                       </h3>
-                      <p className="text-[11px] font-mono text-red-400/90 mt-0.5">
+                      <p className="mt-0.5 text-sm text-neutral-400">
                         {CATEGORY_LABELS[s.category] || "Kemitraan"}
                       </p>
 
-                      <p className="text-xs text-slate-300 mt-2.5 line-clamp-2 font-sans leading-relaxed">
+                      <p className="text-sm text-neutral-300 mt-2.5 line-clamp-2 font-sans leading-relaxed">
                         {s.description}
                       </p>
 
                       {/* Member Perk Card (If Available) */}
                       {s.memberPerk && (
-                        <div className="mt-3.5 p-3 rounded-xl bg-red-950/40 border border-red-500/20 text-xs space-y-1">
-                          <div className="flex items-center gap-1.5 text-red-300 font-semibold font-sans">
-                            <Gift className="h-3.5 w-3.5 text-red-400 shrink-0" />
+                        <div className="mt-3 space-y-1 border-t border-white/10 pt-3 text-sm">
+                          <div className="flex items-center gap-1.5 font-semibold text-white">
+                            <Gift className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
                             <span>{s.memberPerk.title}</span>
                           </div>
-                          <p className="text-[11px] font-mono text-emerald-400 font-bold">
+                          <p className="text-sm text-neutral-300">
                             {s.memberPerk.discountText}
                           </p>
                           {s.memberPerk.promoCode && (
-                            <p className="text-[10px] font-mono text-slate-400">
-                              Kode: <span className="text-white bg-black/40 px-1.5 py-0.5 rounded">{s.memberPerk.promoCode}</span>
+                            <p className="text-xs tabular-nums text-neutral-400">
+                              Kode: <span className="text-white">{s.memberPerk.promoCode}</span>
                             </p>
                           )}
                         </div>
                       )}
 
                       {/* Contract & Telemetry Footer */}
-                      <div className="mt-4 pt-3 border-t border-white/[0.06] text-[11px] font-mono text-slate-400 space-y-1">
+                      <div className="mt-4 pt-3 border-t border-white/[0.06] text-xs tabular-nums text-neutral-400 space-y-1">
                         <div className="flex justify-between items-center">
                           <span>Status:</span>
                           <button
                             onClick={() => handleToggleStatus(s.id)}
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase cursor-pointer transition-colors ${
+                            title="Klik untuk mengaktifkan atau menonaktifkan"
+                            className={`-my-2 inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline-offset-4 hover:underline md:min-h-8 ${
                               s.status === "active" && !isExpired
-                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                                : "bg-slate-700/40 text-slate-400 border border-slate-600/30"
+                                ? "text-emerald-400"
+                                : "text-neutral-400"
                             }`}
                           >
-                            {isExpired ? "EXPIRED" : s.status === "active" ? "AKTIF" : "NON-AKTIF"}
+                            {isExpired ? "Kontrak habis" : s.status === "active" ? "Aktif" : "Nonaktif"}
                           </button>
                         </div>
                         {s.endDate && (
-                          <div className="flex justify-between items-center text-slate-400">
+                          <div className="flex justify-between items-center text-neutral-400">
                             <span>Masa Kontrak:</span>
                             <span className="text-white">{s.endDate}</span>
                           </div>
                         )}
-                        <div className="flex justify-between items-center text-slate-400">
+                        <div className="flex justify-between items-center text-neutral-400">
                           <span className="flex items-center gap-1">
-                            <MousePointerClick className="h-3 w-3 text-red-400" />
+                            <MousePointerClick className="h-3 w-3 text-neutral-500" />
                             Total Klik:
                           </span>
                           <span className="text-white font-bold">{s.clickCount || 0}</span>
@@ -695,13 +635,13 @@ export function SponsorsManagementClient({
                           href={s.websiteUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[11px] font-mono text-slate-400 hover:text-red-300 flex items-center gap-1"
+                          className="text-xs tabular-nums text-neutral-400 hover:text-white flex items-center gap-1"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                           <span>Website</span>
                         </a>
                       ) : (
-                        <span className="text-[11px] font-mono text-slate-600">No Web Link</span>
+                        <span className="text-xs tabular-nums text-neutral-400">Tanpa situs web</span>
                       )}
 
                       <div className="flex items-center gap-1.5">
@@ -709,16 +649,14 @@ export function SponsorsManagementClient({
                           size="sm"
                           variant="ghost"
                           onClick={() => openEditModal(s)}
-                          className="h-8 px-2.5 text-xs text-slate-300 hover:text-white hover:bg-white/10"
                         >
-                          <Edit2 className="h-3.5 w-3.5 mr-1" />
+                          <Edit2 className="h-3.5 w-3.5" />
                           <span>Edit</span>
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => handleDeleteSponsor(s.id, s.name)}
-                          className="h-8 px-2 text-xs text-red-400 hover:text-red-300 hover:bg-red-950/40"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -736,10 +674,10 @@ export function SponsorsManagementClient({
       {activeTab === "inquiries" && (
         <div className="space-y-4">
           {inquiries.length === 0 ? (
-            <div className="rounded-2xl border border-white/[0.08] bg-[#121624] p-12 text-center">
-              <Mail className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-              <p className="text-base font-display font-bold text-white uppercase">Belum ada pengajuan masuk</p>
-              <p className="text-xs text-slate-400 mt-1">
+            <div className="rounded-md border border-white/[0.08] p-12 text-center">
+              <Mail className="h-12 w-12 text-neutral-400 mx-auto mb-3" />
+              <p className="text-base font-display font-bold text-white">Belum ada pengajuan masuk</p>
+              <p className="text-sm text-neutral-400 mt-1">
                 Formulir pengajuan sponsorship di halaman direktori partner publik akan masuk ke sini.
               </p>
             </div>
@@ -751,19 +689,19 @@ export function SponsorsManagementClient({
                 return (
                   <div
                     key={inq.id}
-                    className="rounded-2xl border border-white/[0.08] bg-[#121624] p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-white/20 transition-all"
+                    className="border-t border-white/10 py-3 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-all"
                   >
                     <div className="space-y-2 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <h4 className="font-display text-base font-bold text-white uppercase">
+                        <h4 className="font-display text-base font-bold text-white">
                           {inq.companyName}
                         </h4>
                         <span
-                          className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${tierInfo.badgeClass}`}
+                          className="text-sm text-neutral-400"
                         >
                           Minat: {tierInfo.label}
                         </span>
-                        <span className="text-[10px] font-mono text-slate-400">
+                        <span className="text-xs tabular-nums text-neutral-400">
                           {new Date(inq.createdAt).toLocaleDateString("id-ID", {
                             timeZone: "Asia/Jakarta",
                             day: "numeric",
@@ -773,14 +711,14 @@ export function SponsorsManagementClient({
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 font-sans">
-                        <span className="flex items-center gap-1 text-slate-300">
+                      <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-400 font-sans">
+                        <span className="flex items-center gap-1 text-neutral-300">
                           <User className="h-3.5 w-3.5 text-red-400" />
                           {inq.contactPerson}
                         </span>
                         <a
                           href={`mailto:${inq.email}`}
-                          className="flex items-center gap-1 text-slate-300 hover:text-red-400 transition-colors"
+                          className="flex items-center gap-1 text-neutral-300 hover:text-red-400 transition-colors"
                         >
                           <Mail className="h-3.5 w-3.5 text-red-400" />
                           {inq.email}
@@ -796,25 +734,25 @@ export function SponsorsManagementClient({
                         </a>
                       </div>
 
-                      <p className="text-xs text-slate-300 bg-[#0a0d14] p-3 rounded-xl border border-white/5 font-sans leading-relaxed">
+                      <p className="text-sm text-neutral-300 py-3 border-t border-white/10 font-sans leading-relaxed">
                         &ldquo;{inq.message}&rdquo;
                       </p>
                     </div>
 
                     {/* Status Dropdown */}
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-xs font-mono text-slate-400">Status:</span>
+                      <span className="text-sm tabular-nums text-neutral-400">Status:</span>
                       <select
                         value={inq.status}
                         onChange={(e) => handleUpdateInquiryStatus(inq.id, e.target.value as any)}
-                        className={`text-xs font-sans font-semibold rounded-xl px-3 py-1.5 border focus:outline-none ${
+                        className={`text-sm font-sans font-semibold rounded-md px-3 py-1.5 border focus:outline-none ${
                           inq.status === "new"
-                            ? "bg-rose-950/60 border-rose-500/40 text-rose-300"
+                            ? "bg-red-950/60 border-white/15 text-red-300"
                             : inq.status === "contacted"
-                            ? "bg-amber-950/60 border-amber-500/40 text-amber-300"
+                            ? "bg-amber-950/60 border-white/15 text-amber-300"
                             : inq.status === "approved"
-                            ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-300"
-                            : "bg-slate-800 border-slate-700 text-slate-400"
+                            ? "bg-emerald-950/60 border-white/15 text-emerald-300"
+                            : "bg-neutral-800 border-neutral-700 text-neutral-400"
                         }`}
                       >
                         <option value="new">🔴 Belum Dihubungi</option>
@@ -833,36 +771,31 @@ export function SponsorsManagementClient({
 
       {/* 6. MODAL FORM: TAMBAH / EDIT SPONSOR */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
-          <div className="w-full max-w-2xl bg-[#121624] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl relative my-6 sm:my-8 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 ">
             <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
               <div>
-                <h3 className="font-display text-xl font-bold uppercase text-white">
+                <h3 className="font-display text-xl font-bold text-white">
                   {editingId ? "Edit Data Sponsor" : "Tambah Sponsor Baru"}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-sm text-neutral-400 mt-0.5">
                   Lengkapi data profil brand, paket sponsorship, serta benefit eksklusif anggota.
                 </p>
               </div>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
-              >
-                ✕
-              </button>
+              <CloseButton onClick={() => setIsModalOpen(false)} />
             </div>
 
             <form onSubmit={handleSaveSponsor} className="mt-6 space-y-6">
               {/* Profil Brand */}
               <div className="space-y-4">
-                <h4 className="text-xs font-mono font-bold text-red-400 uppercase tracking-widest flex items-center gap-1.5">
+                <h4 className="text-sm tabular-nums font-bold text-red-400 flex items-center gap-1.5">
                   <Building2 className="h-3.5 w-3.5" />
                   <span>1. Profil Utama Brand</span>
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">
                       Nama Brand / Perusahaan *
                     </label>
                     <input
@@ -871,12 +804,12 @@ export function SponsorsManagementClient({
                       placeholder="Contoh: Motul Lubricants"
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">
                       Slug URL (Opsional)
                     </label>
                     <input
@@ -884,18 +817,18 @@ export function SponsorsManagementClient({
                       placeholder="motul-lubricants"
                       value={formSlug}
                       onChange={(e) => setFormSlug(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Paket / Tier *</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Paket / Tier *</label>
                     <select
                       value={formTier}
                       onChange={(e) => setFormTier(e.target.value as SponsorTier)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-red-500"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white focus:outline-none"
                     >
                       <option value="main">Main Sponsor (Beranda Layer 1)</option>
                       <option value="official">Official Partner (Direktori Layer 3)</option>
@@ -905,11 +838,11 @@ export function SponsorsManagementClient({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Kategori Bisnis *</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Kategori Bisnis *</label>
                     <select
                       value={formCategory}
                       onChange={(e) => setFormCategory(e.target.value as BusinessCategory)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-red-500"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white focus:outline-none"
                     >
                       <option value="oil_fluids">Oli & Pelumas Mesin</option>
                       <option value="automotive_parts">Ban & Komponen Motor</option>
@@ -923,7 +856,7 @@ export function SponsorsManagementClient({
 
                 {/* Website Resmi / Sosmed */}
                 <div>
-                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                  <label className="block text-sm tabular-nums text-neutral-300 mb-1">
                     Website Resmi / Profil Sosmed
                   </label>
                   <input
@@ -931,34 +864,34 @@ export function SponsorsManagementClient({
                     placeholder="https://brand-sponsor.com"
                     value={formWebsiteUrl}
                     onChange={(e) => setFormWebsiteUrl(e.target.value)}
-                    className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                    className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                   />
                 </div>
 
                 {/* Logo Sponsor: Dual Mode (Upload File vs URL) */}
-                <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#0c0f18] p-4">
+                <div className="space-y-2.5 border-t border-white/10 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <label className="block text-xs font-mono font-bold text-slate-200">
+                      <label className="block text-sm tabular-nums font-bold text-white">
                         Logo Sponsor / Brand (Opsional)
                       </label>
-                      <p className="text-[11px] text-slate-400 font-sans mt-0.5">
+                      <p className="text-xs text-neutral-400 font-sans mt-0.5">
                         Pilih file gambar dari komputer atau masukkan link URL logo (bisa dikosongkan).
                       </p>
                     </div>
 
                     {/* Mode Selector Tabs */}
-                    <div className="flex items-center gap-1 bg-[#06080e] p-1 rounded-xl border border-white/10">
+                    <div className="flex items-center gap-1 p-1 rounded-md border border-white/10">
                       <button
                         type="button"
                         onClick={() => {
                           setLogoInputMode("upload");
                           setLogoUploadError(null);
                         }}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-sans font-medium transition-all ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-sans font-medium transition-all ${
                           logoInputMode === "upload"
-                            ? "bg-red-600 text-white shadow-sm"
-                            : "text-slate-400 hover:text-white"
+                            ? "bg-red-600 text-white"
+                            : "text-neutral-400 hover:text-white"
                         }`}
                       >
                         <UploadCloud className="h-3.5 w-3.5" />
@@ -970,10 +903,10 @@ export function SponsorsManagementClient({
                           setLogoInputMode("url");
                           setLogoUploadError(null);
                         }}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-sans font-medium transition-all ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-sans font-medium transition-all ${
                           logoInputMode === "url"
-                            ? "bg-red-600 text-white shadow-sm"
-                            : "text-slate-400 hover:text-white"
+                            ? "bg-red-600 text-white"
+                            : "text-neutral-400 hover:text-white"
                         }`}
                       >
                         <LinkIcon className="h-3.5 w-3.5" />
@@ -1009,29 +942,29 @@ export function SponsorsManagementClient({
                           if (file) handleLogoFileUpload(file);
                         }}
                         onClick={() => logoFileInputRef.current?.click()}
-                        className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${
+                        className={`border-2 border-dashed rounded-md p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${
                           isDraggingLogo
-                            ? "border-red-500 bg-red-950/40"
-                            : "border-white/15 bg-[#0a0d14] hover:border-red-500/50 hover:bg-white/[0.02]"
+                            ? "border-white/15 bg-red-950/40"
+                            : "border-white/15 hover:bg-white/[0.02]"
                         }`}
                       >
                         {isUploadingLogo ? (
                           <div className="flex flex-col items-center py-2">
                             <Loader2 className="h-7 w-7 text-red-400 animate-spin mb-1.5" />
-                            <span className="text-xs text-red-300 font-sans font-medium">
+                            <span className="text-sm text-red-300 font-sans font-medium">
                               Mengunggah logo ke server...
                             </span>
                           </div>
                         ) : (
                           <>
-                            <div className="h-10 w-10 rounded-xl bg-red-950/70 border border-red-500/30 text-red-400 flex items-center justify-center shadow-inner">
+                            <div className="h-10 w-10 rounded-md bg-red-950/70 border border-white/15 text-red-400 flex items-center justify-center">
                               <UploadCloud className="h-5 w-5" />
                             </div>
                             <div>
-                              <p className="text-xs font-sans text-slate-200 font-medium">
+                              <p className="text-sm font-sans text-white font-medium">
                                 Klik untuk memilih file gambar atau seret file ke sini
                               </p>
-                              <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                              <p className="text-xs text-neutral-400 tabular-nums mt-0.5">
                                 PNG, SVG, JPG, WebP (Maks 10MB) &bull; Format transparan disarankan
                               </p>
                             </div>
@@ -1048,11 +981,11 @@ export function SponsorsManagementClient({
                           placeholder="https://images.unsplash.com/... atau tautan gambar langsung"
                           value={formLogoUrl}
                           onChange={(e) => setFormLogoUrl(e.target.value)}
-                          className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 pl-9 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                          className="w-full border border-white/10 rounded-md px-3.5 py-2 pl-9 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                         />
-                        <LinkIcon className="h-3.5 w-3.5 text-slate-500 absolute left-3 top-2.5" />
+                        <LinkIcon className="h-3.5 w-3.5 text-neutral-400 absolute left-3 top-2.5" />
                       </div>
-                      <p className="text-[10px] text-slate-500 font-sans">
+                      <p className="text-xs text-neutral-400 font-sans">
                         Pastikan link URL mengarah langsung ke berkas gambar online yang aktif.
                       </p>
                     </div>
@@ -1060,7 +993,7 @@ export function SponsorsManagementClient({
 
                   {/* Logo Upload Error */}
                   {logoUploadError && (
-                    <div className="flex items-center gap-1.5 text-xs text-rose-400 bg-rose-950/40 border border-rose-500/30 rounded-lg px-3 py-2">
+                    <div className="flex items-center gap-1.5 text-sm text-red-400 bg-red-950/40 border border-white/15 rounded-lg px-3 py-2">
                       <AlertCircle className="h-4 w-4 shrink-0" />
                       <span>{logoUploadError}</span>
                     </div>
@@ -1068,10 +1001,10 @@ export function SponsorsManagementClient({
 
                   {/* Preview Container */}
                   {formLogoUrl && (
-                    <div className="p-3 rounded-xl bg-[#07090f] border border-white/10 flex items-center justify-between gap-4">
+                    <div className="py-3 border-t border-white/10 flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3 min-w-0">
                         {/* Logo Preview box with dark backdrop */}
-                        <div className="h-14 w-24 rounded-lg bg-black/80 border border-white/10 p-2 flex items-center justify-center shrink-0 overflow-hidden relative shadow-inner">
+                        <div className="h-14 w-24 rounded-lg bg-black/80 border border-white/10 p-2 flex items-center justify-center shrink-0 overflow-hidden relative">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={formLogoUrl}
@@ -1084,12 +1017,12 @@ export function SponsorsManagementClient({
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                            <p className="text-xs font-mono text-emerald-400 font-semibold">
+                            <span className="flex h-2 w-2 rounded-full bg-emerald-400" />
+                            <p className="text-sm tabular-nums text-emerald-400 font-semibold">
                               Logo Terpasang
                             </p>
                           </div>
-                          <p className="text-[11px] text-slate-400 truncate max-w-xs sm:max-w-md font-mono mt-0.5">
+                          <p className="text-xs text-neutral-400 truncate max-w-xs sm:max-w-md tabular-nums mt-0.5">
                             {formLogoUrl}
                           </p>
                         </div>
@@ -1100,7 +1033,7 @@ export function SponsorsManagementClient({
                           <button
                             type="button"
                             onClick={() => logoFileInputRef.current?.click()}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-sans text-red-300 hover:text-white bg-red-950/50 hover:bg-red-900/60 border border-red-500/30 transition-colors"
+                            className="px-2.5 py-1.5 rounded-lg text-sm font-sans text-red-300 hover:text-white bg-red-950/50 hover:bg-red-900/60 border border-white/15 transition-colors"
                           >
                             Ganti Berkas
                           </button>
@@ -1111,7 +1044,7 @@ export function SponsorsManagementClient({
                             if (logoFileInputRef.current) logoFileInputRef.current.value = "";
                             setFormLogoUrl("");
                           }}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-sans text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 border border-rose-500/20 transition-colors"
+                          className="px-2.5 py-1.5 rounded-lg text-sm font-sans text-red-400 hover:text-red-300 hover:bg-red-950/40 border border-white/15 transition-colors"
                           title="Hapus Logo"
                         >
                           Hapus
@@ -1122,29 +1055,29 @@ export function SponsorsManagementClient({
                 </div>
 
                 {/* Featured Image / Banner Cover (Opsional) */}
-                <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#0c0f18] p-4">
+                <div className="space-y-2.5 border-t border-white/10 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <label className="block text-xs font-mono font-bold text-slate-200">
+                      <label className="block text-sm tabular-nums font-bold text-white">
                         Featured Image / Banner Cover Sponsor (Opsional)
                       </label>
-                      <p className="text-[11px] text-slate-400 font-sans mt-0.5">
+                      <p className="text-xs text-neutral-400 font-sans mt-0.5">
                         Gambar banner kartu (disarankan 16:9 landscape resolusi tinggi) untuk kartu direktori & promo.
                       </p>
                     </div>
 
                     {/* Mode Selector Tabs */}
-                    <div className="flex items-center gap-1 bg-[#06080e] p-1 rounded-xl border border-white/10">
+                    <div className="flex items-center gap-1 p-1 rounded-md border border-white/10">
                       <button
                         type="button"
                         onClick={() => {
                           setBannerInputMode("upload");
                           setBannerUploadError(null);
                         }}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-sans font-medium transition-all ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-sans font-medium transition-all ${
                           bannerInputMode === "upload"
-                            ? "bg-red-600 text-white shadow-sm"
-                            : "text-slate-400 hover:text-white"
+                            ? "bg-red-600 text-white"
+                            : "text-neutral-400 hover:text-white"
                         }`}
                       >
                         <UploadCloud className="h-3.5 w-3.5" />
@@ -1156,10 +1089,10 @@ export function SponsorsManagementClient({
                           setBannerInputMode("url");
                           setBannerUploadError(null);
                         }}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-sans font-medium transition-all ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-sans font-medium transition-all ${
                           bannerInputMode === "url"
-                            ? "bg-red-600 text-white shadow-sm"
-                            : "text-slate-400 hover:text-white"
+                            ? "bg-red-600 text-white"
+                            : "text-neutral-400 hover:text-white"
                         }`}
                       >
                         <LinkIcon className="h-3.5 w-3.5" />
@@ -1195,29 +1128,29 @@ export function SponsorsManagementClient({
                           if (file) handleBannerFileUpload(file);
                         }}
                         onClick={() => bannerFileInputRef.current?.click()}
-                        className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${
+                        className={`border-2 border-dashed rounded-md p-4 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${
                           isDraggingBanner
-                            ? "border-red-500 bg-red-950/40"
-                            : "border-white/15 bg-[#0a0d14] hover:border-red-500/50 hover:bg-white/[0.02]"
+                            ? "border-white/15 bg-red-950/40"
+                            : "border-white/15 hover:bg-white/[0.02]"
                         }`}
                       >
                         {isUploadingBanner ? (
                           <div className="flex flex-col items-center py-2">
                             <Loader2 className="h-7 w-7 text-red-400 animate-spin mb-1.5" />
-                            <span className="text-xs text-red-300 font-sans font-medium">
+                            <span className="text-sm text-red-300 font-sans font-medium">
                               Mengunggah banner ke server...
                             </span>
                           </div>
                         ) : (
                           <>
-                            <div className="h-9 w-9 rounded-xl bg-red-950/70 border border-red-500/30 text-red-400 flex items-center justify-center shadow-inner">
+                            <div className="h-9 w-9 rounded-md bg-red-950/70 border border-white/15 text-red-400 flex items-center justify-center">
                               <ImageIcon className="h-5 w-5" />
                             </div>
                             <div>
-                              <p className="text-xs font-sans text-slate-200 font-medium">
+                              <p className="text-sm font-sans text-white font-medium">
                                 Klik untuk memilih banner atau seret file ke sini
                               </p>
-                              <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                              <p className="text-xs text-neutral-400 tabular-nums mt-0.5">
                                 JPG, WebP, PNG (Maks 10MB) &bull; Landscape 16:9
                               </p>
                             </div>
@@ -1234,15 +1167,15 @@ export function SponsorsManagementClient({
                           placeholder="https://images.unsplash.com/... atau URL foto banner"
                           value={formBannerUrl}
                           onChange={(e) => setFormBannerUrl(e.target.value)}
-                          className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 pl-9 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                          className="w-full border border-white/10 rounded-md px-3.5 py-2 pl-9 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                         />
-                        <LinkIcon className="h-3.5 w-3.5 text-slate-500 absolute left-3 top-2.5" />
+                        <LinkIcon className="h-3.5 w-3.5 text-neutral-400 absolute left-3 top-2.5" />
                       </div>
                     </div>
                   )}
 
                   {bannerUploadError && (
-                    <div className="flex items-center gap-1.5 text-xs text-rose-400 bg-rose-950/40 border border-rose-500/30 rounded-lg px-3 py-2">
+                    <div className="flex items-center gap-1.5 text-sm text-red-400 bg-red-950/40 border border-white/15 rounded-lg px-3 py-2">
                       <AlertCircle className="h-4 w-4 shrink-0" />
                       <span>{bannerUploadError}</span>
                     </div>
@@ -1250,9 +1183,9 @@ export function SponsorsManagementClient({
 
                   {/* Banner Preview */}
                   {formBannerUrl && (
-                    <div className="p-3 rounded-xl bg-[#07090f] border border-white/10 flex items-center justify-between gap-4">
+                    <div className="py-3 border-t border-white/10 flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-16 w-28 rounded-lg bg-black/80 border border-white/10 overflow-hidden relative shadow-inner shrink-0">
+                        <div className="h-16 w-28 rounded-lg bg-black/80 border border-white/10 overflow-hidden relative shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={formBannerUrl}
@@ -1264,10 +1197,10 @@ export function SponsorsManagementClient({
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-mono text-emerald-400 font-semibold flex items-center gap-1">
+                          <p className="text-sm tabular-nums text-emerald-400 font-semibold flex items-center gap-1">
                             <Check className="h-3.5 w-3.5" /> Banner Terhubung
                           </p>
-                          <p className="text-[11px] text-slate-400 truncate max-w-xs sm:max-w-md font-mono mt-0.5">
+                          <p className="text-xs text-neutral-400 truncate max-w-xs sm:max-w-md tabular-nums mt-0.5">
                             {formBannerUrl}
                           </p>
                         </div>
@@ -1278,7 +1211,7 @@ export function SponsorsManagementClient({
                           <button
                             type="button"
                             onClick={() => bannerFileInputRef.current?.click()}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-sans text-red-300 hover:text-white bg-red-950/50 hover:bg-red-900/60 border border-red-500/30 transition-colors"
+                            className="px-2.5 py-1.5 rounded-lg text-sm font-sans text-red-300 hover:text-white bg-red-950/50 hover:bg-red-900/60 border border-white/15 transition-colors"
                           >
                             Ganti Berkas
                           </button>
@@ -1289,7 +1222,7 @@ export function SponsorsManagementClient({
                             if (bannerFileInputRef.current) bannerFileInputRef.current.value = "";
                             setFormBannerUrl("");
                           }}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-sans text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 border border-rose-500/20 transition-colors"
+                          className="px-2.5 py-1.5 rounded-lg text-sm font-sans text-red-400 hover:text-red-300 hover:bg-red-950/40 border border-white/15 transition-colors"
                           title="Hapus Banner"
                         >
                           Hapus
@@ -1300,7 +1233,7 @@ export function SponsorsManagementClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                  <label className="block text-sm tabular-nums text-neutral-300 mb-1">
                     Deskripsi Kemitraan & Brand *
                   </label>
                   <textarea
@@ -1309,25 +1242,25 @@ export function SponsorsManagementClient({
                     placeholder="Jelaskan peran sponsor, teknologi produk, atau sejarah kemitraan..."
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
-                    className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                    className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Status & Kontrak */}
               <div className="space-y-4 pt-4 border-t border-white/[0.08]">
-                <h4 className="text-xs font-mono font-bold text-red-400 uppercase tracking-widest flex items-center gap-1.5">
+                <h4 className="text-sm tabular-nums font-bold text-red-400 flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5" />
                   <span>2. Masa Kontrak & Tampilan</span>
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Status Publik</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Status Publik</label>
                     <select
                       value={formStatus}
                       onChange={(e) => setFormStatus(e.target.value as any)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white focus:outline-none"
                     >
                       <option value="active">Aktif (Tampil)</option>
                       <option value="inactive">Non-Aktif (Draft)</option>
@@ -1336,92 +1269,92 @@ export function SponsorsManagementClient({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Tanggal Mulai</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Tanggal Mulai</label>
                     <input
                       type="date"
                       value={formStartDate}
                       onChange={(e) => setFormStartDate(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Tanggal Berakhir</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Tanggal Berakhir</label>
                     <input
                       type="date"
                       value={formEndDate}
                       onChange={(e) => setFormEndDate(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-slate-300 mb-1">Urutan Prioritas Tampil</label>
+                  <label className="block text-sm tabular-nums text-neutral-300 mb-1">Urutan Prioritas Tampil</label>
                   <input
                     type="number"
                     min={1}
                     value={formOrder}
                     onChange={(e) => setFormOrder(Number(e.target.value))}
-                    className="w-32 bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                    className="w-32 border border-white/10 rounded-md px-3.5 py-2 text-sm text-white focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Benefit Eksklusif Member */}
               <div className="space-y-4 pt-4 border-t border-white/[0.08]">
-                <h4 className="text-xs font-mono font-bold text-red-400 uppercase tracking-widest flex items-center gap-1.5">
+                <h4 className="text-sm tabular-nums font-bold text-red-400 flex items-center gap-1.5">
                   <Gift className="h-3.5 w-3.5" />
                   <span>3. Benefit & Voucher Anggota (KTA Digital)</span>
                 </h4>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-xs text-neutral-400">
                   Isi jika sponsor memberikan diskon / promo khusus bagi member Brotherhood MC terverifikasi.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Judul Benefit</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Judul Benefit</label>
                     <input
                       type="text"
                       placeholder="Contoh: Diskon Servis Berkala"
                       value={formPerkTitle}
                       onChange={(e) => setFormPerkTitle(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Besaran Diskon</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Besaran Diskon</label>
                     <input
                       type="text"
                       placeholder="Contoh: Potongan 15% atau Free Balancing"
                       value={formPerkDiscount}
                       onChange={(e) => setFormPerkDiscount(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Kode Promo (Opsional)</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Kode Promo (Opsional)</label>
                     <input
                       type="text"
                       placeholder="Contoh: MOTUL-BROTHERHOOD"
                       value={formPerkCode}
                       onChange={(e) => setFormPerkCode(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none font-mono"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none tabular-nums"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">Syarat & Ketentuan</label>
+                    <label className="block text-sm tabular-nums text-neutral-300 mb-1">Syarat & Ketentuan</label>
                     <input
                       type="text"
                       placeholder="Contoh: Tunjukkan KTA aktif di kasir"
                       value={formPerkTerms}
                       onChange={(e) => setFormPerkTerms(e.target.value)}
-                      className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                      className="w-full border border-white/10 rounded-md px-3.5 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1433,14 +1366,12 @@ export function SponsorsManagementClient({
                   type="button"
                   variant="outline"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-xl border-white/10 text-slate-300 hover:text-white"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="rounded-xl bg-red-600 hover:bg-red-500 text-white font-display text-xs font-bold uppercase tracking-wider px-6 py-2.5 shadow-lg shadow-red-600/30"
                 >
                   {isSubmitting ? "Menyimpan..." : editingId ? "Perbarui Sponsor" : "Simpan Sponsor"}
                 </Button>

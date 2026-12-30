@@ -2,33 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  PlusCircle,
-  Users,
-  QrCode,
-  Calendar,
-  MapPin,
-  Clock,
-  Coins,
-  Search,
-  Pencil,
-  Trash2,
-  X,
-  Upload,
-  Image as ImageIcon,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  RefreshCw,
-  Sparkles,
-  Navigation,
-  Shirt,
-  Shield,
-  Plus,
-} from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { PlusCircle, Users, QrCode, Calendar, MapPin, Clock, Search, Pencil, Trash2, X, Upload, Image as ImageIcon, CheckCircle2, AlertCircle, ExternalLink, RefreshCw, Navigation, Shirt, Shield, Plus } from "lucide-react";
+import { Badge, Button, Card, CardContent, PageTitle } from "@/components/admin/ui";
+import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
 import { Input } from "@/components/ui/input";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import type { EventItem, ItineraryItem } from "@/features/events/queries";
@@ -123,8 +99,17 @@ const INITIAL_FORM: FormState = {
   ],
 };
 
+const DATA_URL = "/api/admin/events";
+
+const EVENT_STATUS: Record<string, { label: string; tone: "success" | "secondary" | "destructive" | "warning" }> = {
+  published: { label: "Tayang", tone: "success" },
+  completed: { label: "Selesai", tone: "secondary" },
+  cancelled: { label: "Dibatalkan", tone: "destructive" },
+  draft: { label: "Draf", tone: "warning" },
+};
+
 export default function AdminEventsPage() {
-  const [events, setEvents] = React.useState<EventItem[]>([]);
+  const [events, setEvents] = React.useState<EventItem[]>(() => lastAdminData<EventItem[]>(DATA_URL) ?? []);
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
 
@@ -189,8 +174,7 @@ export default function AdminEventsPage() {
     else setLoading(true);
 
     try {
-      const res = await fetch("/api/admin/events");
-      const json = await res.json();
+      const json = await loadAdminData<EventItem[]>(DATA_URL);
       if (json.success && Array.isArray(json.data)) {
         setEvents(json.data);
       } else {
@@ -532,7 +516,7 @@ export default function AdminEventsPage() {
       };
 
       const method = isEditing ? "PUT" : "POST";
-      const res = await fetch("/api/admin/events", {
+      const res = await sendAdminChange("/api/admin/events", {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -565,7 +549,7 @@ export default function AdminEventsPage() {
     setDeleting(true);
 
     try {
-      const res = await fetch(`/api/admin/events?id=${deleteEventTarget.id}`, {
+      const res = await sendAdminChange(`/api/admin/events?id=${deleteEventTarget.id}`, {
         method: "DELETE",
       });
       const json = await res.json();
@@ -615,10 +599,10 @@ export default function AdminEventsPage() {
       {/* TOAST NOTIFICATION */}
       {toastMessage && (
         <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 ${
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-md border transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 ${
             toastMessage.type === "success"
-              ? "bg-emerald-950/90 text-emerald-200 border-emerald-500/40 backdrop-blur-md"
-              : "bg-red-950/90 text-red-200 border-red-500/40 backdrop-blur-md"
+              ? "bg-emerald-950/90 text-emerald-200 border-white/15"
+              : "bg-red-950/90 text-red-200 border-white/15"
           }`}
         >
           {toastMessage.type === "success" ? (
@@ -631,18 +615,8 @@ export default function AdminEventsPage() {
       )}
 
       {/* HEADER SECTION */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold" className="tracking-widest uppercase font-mono text-[10px]">
-            MANAJEMEN EVENT
-          </Badge>
-          <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1 tracking-tight">
-            Kegiatan & Presensi Touring
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5 max-w-2xl">
-            Publikasi agenda event baru, tambahkan foto featured image, kelola jadwal rundown ekspedisi, paket fasilitas peserta, pantau kuota, dan lakukan pemindaian presensi QR panitia.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Manajemen event">Terbitkan agenda, atur kuota dan rundown, lalu pantau pendaftaran dan presensi.</PageTitle>
 
         <div className="flex items-center gap-2.5 shrink-0">
           <Button
@@ -650,9 +624,8 @@ export default function AdminEventsPage() {
             variant="outline"
             onClick={() => fetchEvents(true)}
             disabled={refreshing}
-            className="text-xs border-white/10 hover:border-muted-gold/40 text-bone hover:text-muted-gold"
           >
-            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${refreshing ? "animate-spin text-muted-gold" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${refreshing ? "animate-spin text-white" : ""}`} />
             <span>Sinkron</span>
           </Button>
 
@@ -660,7 +633,6 @@ export default function AdminEventsPage() {
             size="sm"
             variant="default"
             onClick={handleOpenCreate}
-            className="text-xs font-bold gap-1.5 bg-muted-gold hover:bg-muted-gold-hover text-charcoal shadow-lg shadow-muted-gold/15"
           >
             <PlusCircle className="h-4 w-4" />
             <span>Buat Event Baru</span>
@@ -670,42 +642,41 @@ export default function AdminEventsPage() {
 
       {/* METRIC OVERVIEW CARDS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card className="border-white/10 bg-asphalt/70 backdrop-blur-sm">
+        <Card className="border-white/10">
           <CardContent className="p-4 sm:p-5">
-            <span className="text-[11px] font-mono text-bone-muted uppercase tracking-wider block">Total Event</span>
+            <span className="text-xs tabular-nums text-neutral-400 block">Total Event</span>
             <div className="flex items-baseline justify-between mt-1">
-              <span className="text-2xl sm:text-3xl font-serif font-bold text-bone">{totalEvents}</span>
-              <Calendar className="h-5 w-5 text-muted-gold/60" />
+              <span className="text-2xl sm:text-3xl font-display font-bold text-white">{totalEvents}</span>
+              <Calendar className="h-5 w-5 text-neutral-500" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-white/10 bg-asphalt/70 backdrop-blur-sm">
+        <Card className="border-white/10">
           <CardContent className="p-4 sm:p-5">
-            <span className="text-[11px] font-mono text-bone-muted uppercase tracking-wider block">Event Aktif</span>
+            <span className="text-xs tabular-nums text-neutral-400 block">Event Aktif</span>
             <div className="flex items-baseline justify-between mt-1">
-              <span className="text-2xl sm:text-3xl font-serif font-bold text-emerald-400">{activeEvents}</span>
-              <Sparkles className="h-5 w-5 text-emerald-400/60" />
+              <span className="text-2xl sm:text-3xl font-display font-bold text-white">{activeEvents}</span>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-white/10 bg-asphalt/70 backdrop-blur-sm">
+        <Card className="border-white/10">
           <CardContent className="p-4 sm:p-5">
-            <span className="text-[11px] font-mono text-bone-muted uppercase tracking-wider block">Akumulasi Kuota</span>
+            <span className="text-xs tabular-nums text-neutral-400 block">Akumulasi Kuota</span>
             <div className="flex items-baseline justify-between mt-1">
-              <span className="text-2xl sm:text-3xl font-serif font-bold text-bone">{totalCapacity} <span className="text-xs text-bone-muted font-sans font-normal">rider</span></span>
-              <Users className="h-5 w-5 text-muted-gold/60" />
+              <span className="text-2xl sm:text-3xl font-display font-bold text-white">{totalCapacity} <span className="text-sm text-neutral-400 font-sans font-normal">rider</span></span>
+              <Users className="h-5 w-5 text-neutral-500" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-white/10 bg-asphalt/70 backdrop-blur-sm">
+        <Card className="border-white/10">
           <CardContent className="p-4 sm:p-5">
-            <span className="text-[11px] font-mono text-bone-muted uppercase tracking-wider block">Peserta Terdaftar</span>
+            <span className="text-xs tabular-nums text-neutral-400 block">Peserta Terdaftar</span>
             <div className="flex items-baseline justify-between mt-1">
-              <span className="text-2xl sm:text-3xl font-serif font-bold text-metallic-gold">{totalRegistered}</span>
-              <span className="text-xs font-mono text-muted-gold">
+              <span className="text-2xl sm:text-3xl font-display font-bold text-white">{totalRegistered}</span>
+              <span className="text-sm tabular-nums text-white">
                 {totalCapacity > 0 ? `${Math.round((totalRegistered / totalCapacity) * 100)}%` : "0%"}
               </span>
             </div>
@@ -714,14 +685,14 @@ export default function AdminEventsPage() {
       </div>
 
       {/* FILTER & SEARCH BAR */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-charcoal/60 p-3.5 rounded-xl border border-white/10">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 py-3 border-t border-white/10">
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-bone-muted" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari event berdasarkan judul, lokasi, atau deskripsi..."
-            className="pl-9 bg-asphalt/80 border-white/10 text-xs text-bone placeholder:text-bone-muted/60 focus:border-muted-gold"
+            className="pl-9 border-white/10 text-sm text-white placeholder:text-bone-muted/60"
           />
         </div>
 
@@ -730,7 +701,7 @@ export default function AdminEventsPage() {
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             aria-label="Filter Kategori Event"
-            className="h-9 px-3 text-xs bg-asphalt/80 border border-white/10 rounded-md text-bone focus:outline-none focus:border-muted-gold"
+            className="h-9 px-3 text-sm border border-white/10 rounded-md text-white focus:outline-none"
           >
             <option value="ALL">Semua Kategori</option>
             {allAvailableCategories.map((cat) => (
@@ -744,7 +715,7 @@ export default function AdminEventsPage() {
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
             aria-label="Filter Status Event"
-            className="h-9 px-3 text-xs bg-asphalt/80 border border-white/10 rounded-md text-bone focus:outline-none focus:border-muted-gold"
+            className="h-9 px-3 text-sm border border-white/10 rounded-md text-white focus:outline-none"
           >
             <option value="ALL">Semua Status</option>
             <option value="published">Published</option>
@@ -762,7 +733,6 @@ export default function AdminEventsPage() {
                 setSelectedCategory("ALL");
                 setSelectedStatus("ALL");
               }}
-              className="text-xs text-bone-muted hover:text-white px-2.5"
             >
               Reset Filter
             </Button>
@@ -771,22 +741,22 @@ export default function AdminEventsPage() {
       </div>
 
       {/* EVENT LIST */}
-      {loading ? (
+      {loading && events.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center space-y-3">
-          <RefreshCw className="h-8 w-8 text-muted-gold animate-spin" />
-          <p className="text-sm text-bone-muted">Memuat data agenda touring...</p>
+          <RefreshCw className="h-8 w-8 text-neutral-500 animate-spin" />
+          <p className="text-sm text-neutral-400">Memuat data agenda touring...</p>
         </div>
       ) : filteredEvents.length === 0 ? (
-        <div className="border border-dashed border-white/15 rounded-2xl p-12 text-center space-y-3 bg-asphalt/30">
-          <Calendar className="h-10 w-10 text-bone-muted/40 mx-auto" />
-          <h3 className="text-base font-serif font-bold text-bone">Tidak Ada Event Ditemukan</h3>
-          <p className="text-xs text-bone-muted max-w-sm mx-auto">
+        <div className="border border-dashed border-white/15 rounded-md p-12 text-center space-y-3">
+          <Calendar className="h-10 w-10 text-neutral-400 mx-auto" />
+          <h3 className="text-base font-display font-bold text-white">Tidak Ada Event Ditemukan</h3>
+          <p className="text-sm text-neutral-400 max-w-sm mx-auto">
             Tidak ada event yang sesuai dengan pencarian atau filter yang dipilih. Silakan atur filter atau buat event baru.
           </p>
           <Button
             size="sm"
             onClick={handleOpenCreate}
-            className="text-xs font-bold bg-muted-gold hover:bg-muted-gold-hover text-charcoal mt-2"
+            className="mt-2"
           >
             <PlusCircle className="h-4 w-4 mr-1.5" />
             <span>Buat Event Pertama</span>
@@ -803,11 +773,11 @@ export default function AdminEventsPage() {
             return (
               <Card
                 key={event.id}
-                className="border-white/10 bg-asphalt/80 hover:border-muted-gold/40 transition-all duration-300 overflow-hidden shadow-xl group"
+                className="border-white/10 transition-all duration-300 overflow-hidden group"
               >
                 <div className="flex flex-col md:flex-row">
                   {/* FEATURED IMAGE BANNER / THUMBNAIL */}
-                  <div className="relative w-full md:w-72 lg:w-80 h-52 md:h-auto shrink-0 bg-charcoal overflow-hidden">
+                  <div className="relative w-full md:w-72 lg:w-80 h-52 md:h-auto shrink-0 overflow-hidden">
                     {event.cover_image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -817,57 +787,36 @@ export default function AdminEventsPage() {
                         loading="lazy"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-charcoal to-asphalt text-bone-muted/40">
+                      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-neutral-400">
                         <ImageIcon className="h-12 w-12 mb-2 stroke-[1.5]" />
-                        <span className="text-[11px] font-mono uppercase tracking-wider">Belum Ada Featured Image</span>
+                        <span className="text-xs tabular-nums">Belum ada foto</span>
                       </div>
                     )}
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none" />
-
-                    {/* OVERLAY BADGES */}
-                    <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                      <Badge
-                        variant={
-                          event.status === "published"
-                            ? "gold"
-                            : event.status === "completed"
-                            ? "outline"
-                            : event.status === "cancelled"
-                            ? "destructive"
-                            : "secondary"
-                        }
-                        className="text-[10px] font-mono tracking-wider font-bold shadow-md uppercase"
-                      >
-                        {event.status}
-                      </Badge>
-
-                      <Badge variant="outline" className="text-[10px] bg-black/60 backdrop-blur-sm border-white/20 text-bone">
-                        {event.category || "Touring Akbar"}
-                      </Badge>
                     </div>
-
-                    <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] font-mono text-white/90">
-                      <span className="flex items-center gap-1 drop-shadow-md">
-                        <Coins className="h-3.5 w-3.5 text-muted-gold" />
-                        {event.fee > 0 ? formatRupiah(event.fee) : "Gratis (Member)"}
-                      </span>
-                    </div>
-                  </div>
 
                   {/* EVENT DETAILS CONTENT */}
                   <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono text-muted-gold">
-                          Kapasitas: {event.registeredCount} / {event.capacity} Terisi ({fillPercentage}%)
-                        </span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <Badge variant={EVENT_STATUS[event.status]?.tone ?? "secondary"}>
+                            {EVENT_STATUS[event.status]?.label ?? event.status}
+                          </Badge>
+                          <span className="text-sm text-neutral-400">{event.category || "Touring Akbar"}</span>
+                          <span className="text-sm text-neutral-400">
+                            {event.fee > 0 ? formatRupiah(event.fee) : "Gratis"}
+                          </span>
+                          <span className={`text-sm tabular-nums ${fillPercentage >= 100 ? "text-amber-300" : "text-neutral-400"}`}>
+                            {event.registeredCount} dari {event.capacity} tempat terisi
+                          </span>
+                        </div>
 
                         <div className="flex items-center gap-1.5">
                           <Link
                             href={`/events/${event.slug}`}
                             target="_blank"
-                            className="text-xs text-bone-muted hover:text-muted-gold transition-colors inline-flex items-center gap-1"
+                            className="text-sm text-neutral-400 hover:text-white transition-colors inline-flex items-center gap-1"
                           >
                             <span>Lihat Publik</span>
                             <ExternalLink className="h-3 w-3" />
@@ -875,25 +824,25 @@ export default function AdminEventsPage() {
                         </div>
                       </div>
 
-                      <h3 className="text-xl sm:text-2xl font-serif font-bold text-bone leading-snug group-hover:text-muted-gold transition-colors">
+                      <h3 className="text-xl sm:text-2xl font-display font-bold text-white leading-snug group-hover:text-white transition-colors">
                         {event.title}
                       </h3>
 
-                      <p className="text-xs text-bone-muted line-clamp-2 leading-relaxed">
+                      <p className="text-sm text-neutral-400 line-clamp-2 leading-relaxed">
                         {event.description}
                       </p>
 
                       {/* INFO CHIPS */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-bone-muted pt-2 border-t border-white/5 font-mono">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-neutral-400 pt-2 border-t border-white/5 tabular-nums">
                         <div className="flex items-center gap-2">
-                          <Calendar className="h-3.5 w-3.5 text-muted-gold shrink-0" />
+                          <Calendar className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
                           <span className="truncate">
                             {formatDate(event.start_time)}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <MapPin className="h-3.5 w-3.5 text-muted-gold shrink-0" />
+                          <MapPin className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
                           <span className="truncate" title={event.location_address || event.location_name}>
                             {event.location_name}
                           </span>
@@ -901,21 +850,21 @@ export default function AdminEventsPage() {
                       </div>
 
                       {/* HIGHLIGHT: JADWAL & FASILITAS BADGES */}
-                      <div className="flex flex-wrap items-center gap-3 pt-2 text-[11px] text-bone-muted font-mono">
-                        <span className="flex items-center gap-1 text-muted-gold">
+                      <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-neutral-400 tabular-nums">
+                        <span className="flex items-center gap-1 text-white">
                           <Navigation className="h-3 w-3" />
                           {event.itinerary?.length || 0} Etape Jadwal
                         </span>
                         <span className="text-white/20">&bull;</span>
-                        <span className="flex items-center gap-1 text-emerald-400">
+                        <span className="flex items-center gap-1">
                           <Shirt className="h-3 w-3" />
                           {event.includes?.length || 0} Paket Fasilitas
                         </span>
                         <span className="text-white/20">&bull;</span>
                         <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3 text-muted-gold" />
+                          <Clock className="h-3 w-3 text-neutral-500" />
                           {event.has_registration_deadline === false ? (
-                            <span className="text-emerald-400 font-semibold">Tanpa Batas Registrasi</span>
+                            <span >Tanpa batas pendaftaran</span>
                           ) : (
                             <span>Batas: {formatDate(event.registration_deadline)}</span>
                           )}
@@ -924,15 +873,9 @@ export default function AdminEventsPage() {
 
                       {/* CAPACITY PROGRESS BAR */}
                       <div className="pt-2">
-                        <div className="w-full bg-charcoal rounded-full h-2 overflow-hidden border border-white/5">
+                        <div className="h-1 w-full overflow-hidden bg-white/10">
                           <div
-                            className={`h-2 rounded-full transition-all duration-500 ${
-                              fillPercentage >= 90
-                                ? "bg-amber-400"
-                                : fillPercentage >= 50
-                                ? "bg-muted-gold"
-                                : "bg-emerald-500"
-                            }`}
+                            className={fillPercentage >= 100 ? "h-1 bg-amber-300" : "h-1 bg-white"}
                             style={{ width: `${fillPercentage}%` }}
                           />
                         </div>
@@ -943,20 +886,19 @@ export default function AdminEventsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link href={`/admin/events/${event.id}/registrations`}>
-                          <Button variant="secondary" size="sm" className="text-xs gap-1.5 border border-white/10 hover:border-muted-gold/40">
-                            <Users className="h-3.5 w-3.5 text-muted-gold" />
+                          <Button variant="outline" size="sm">
+                            <Users className="h-3.5 w-3.5 text-neutral-500" />
                             <span>Daftar Peserta ({event.registeredCount})</span>
                           </Button>
                         </Link>
 
                         <Link href={`/admin/events/${event.id}/attendance`}>
                           <Button
-                            variant="default"
+                            variant="outline"
                             size="sm"
-                            className="text-xs font-bold gap-1.5 bg-muted-gold/90 hover:bg-muted-gold text-charcoal"
                           >
                             <QrCode className="h-3.5 w-3.5" />
-                            <span>Buka Scanner Presensi QR</span>
+                            <span>Presensi QR</span>
                           </Button>
                         </Link>
                       </div>
@@ -966,7 +908,6 @@ export default function AdminEventsPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleOpenEdit(event)}
-                          className="text-xs h-8 px-2.5 text-bone hover:text-muted-gold border-white/10 hover:border-muted-gold/40"
                           title="Edit Event, Jadwal & Fasilitas"
                         >
                           <Pencil className="h-3.5 w-3.5 mr-1" />
@@ -977,7 +918,6 @@ export default function AdminEventsPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => setDeleteEventTarget(event)}
-                          className="text-xs h-8 px-2.5 text-red-400 hover:text-red-300 hover:bg-red-950/40"
                           title="Hapus Event"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -996,18 +936,18 @@ export default function AdminEventsPage() {
       {/* MODAL: BUAT EVENT BARU / EDIT EVENT                      */}
       {/* ======================================================== */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-4xl my-8 bg-asphalt border border-muted-gold/40 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] ">
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-white/10 bg-gradient-to-r from-charcoal via-asphalt to-charcoal">
+            <div className="flex items-center justify-between p-6 border-b border-white/10">
               <div>
-                <Badge variant="gold" className="text-[10px] tracking-widest font-mono">
+                <Badge variant="default">
                   {isEditing ? "EDIT DATA EVENT" : "FORM EVENT BARU"}
                 </Badge>
-                <h2 className="text-2xl font-serif font-bold text-bone mt-1">
+                <h2 className="text-2xl font-display font-bold text-white mt-1">
                   {isEditing ? "Edit Informasi Event Touring" : "Publikasi Event Touring Baru"}
                 </h2>
-                <p className="text-xs text-bone-muted mt-0.5">
+                <p className="text-sm text-neutral-400 mt-0.5">
                   Lengkapi data kegiatan, foto featured image, rundown rute, fasilitas paket, dan safety gear wajib.
                 </p>
               </div>
@@ -1015,7 +955,7 @@ export default function AdminEventsPage() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-2 text-bone-muted hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                className="p-2 text-neutral-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1024,7 +964,7 @@ export default function AdminEventsPage() {
             {/* Modal Form */}
             <form onSubmit={handleSubmitForm} className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
               {formError && (
-                <div className="p-3.5 rounded-lg bg-red-950/60 border border-red-500/40 text-red-200 text-xs flex items-center gap-2">
+                <div className="p-3.5 rounded-lg bg-red-950/60 border border-white/15 text-red-200 text-sm flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
                   <span>{formError}</span>
                 </div>
@@ -1033,36 +973,35 @@ export default function AdminEventsPage() {
               {/* 1. FEATURED IMAGE */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono font-bold text-muted-gold uppercase tracking-wider flex items-center gap-1.5">
+                  <label className="text-sm tabular-nums font-bold text-white flex items-center gap-1.5">
                     <ImageIcon className="h-4 w-4" />
                     <span>Featured Image (Foto Utama Event)</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowUrlInput(!showUrlInput)}
-                    className="text-[11px] text-bone-muted hover:text-muted-gold underline font-mono"
+                    className="text-xs text-neutral-400 hover:text-white underline tabular-nums"
                   >
                     {showUrlInput ? "Gunakan Upload File" : "Atau Masukkan URL Gambar"}
                   </button>
                 </div>
 
                 {imagePreview ? (
-                  <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden border-2 border-muted-gold/50 bg-charcoal shadow-lg group">
+                  <div className="relative aspect-[16/9] w-full rounded-md overflow-hidden border-2 border-white/15 group">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={imagePreview}
                       alt="Preview Foto Event"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 backdrop-blur-xs">
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
                       <Button
                         type="button"
                         size="sm"
-                        variant="secondary"
+                        variant="outline"
                         onClick={() => fileInputRef.current?.click()}
-                        className="text-xs font-bold gap-1 bg-black/80 hover:bg-black text-white border border-white/20"
                       >
-                        <Upload className="h-3.5 w-3.5 text-muted-gold" />
+                        <Upload className="h-3.5 w-3.5 text-neutral-500" />
                         Ganti Foto
                       </Button>
                       <Button
@@ -1070,14 +1009,13 @@ export default function AdminEventsPage() {
                         size="sm"
                         variant="destructive"
                         onClick={handleRemoveImage}
-                        className="text-xs font-bold gap-1"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Hapus Foto
                       </Button>
                     </div>
 
-                    <div className="absolute bottom-3 left-3 bg-black/80 backdrop-blur-sm px-2.5 py-1 rounded text-[10px] font-mono text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+                    <div className="absolute bottom-3 left-3 bg-black/80 px-2.5 py-1 rounded text-xs tabular-nums text-emerald-400 border border-white/15 flex items-center gap-1.5">
                       <CheckCircle2 className="h-3 w-3" />
                       <span>Featured Image Siap Digunakan</span>
                     </div>
@@ -1087,27 +1025,27 @@ export default function AdminEventsPage() {
                     {!showUrlInput ? (
                       <div
                         onClick={() => fileInputRef.current?.click()}
-                        className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2 ${
+                        className={`border-2 border-dashed rounded-md p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2 ${
                           uploadingImage
-                            ? "border-muted-gold bg-muted-gold/5"
-                            : "border-white/20 hover:border-muted-gold hover:bg-white/[0.02]"
+                            ? "border-white/15"
+                            : "border-white/20 hover:bg-white/[0.02]"
                         }`}
                       >
                         {uploadingImage ? (
                           <>
-                            <RefreshCw className="h-8 w-8 text-muted-gold animate-spin" />
-                            <p className="text-xs font-medium text-bone">Mengunggah foto ke Cloudflare R2...</p>
-                            <span className="text-[10px] text-bone-muted">Harap tunggu beberapa detik</span>
+                            <RefreshCw className="h-8 w-8 text-neutral-500 animate-spin" />
+                            <p className="text-sm font-medium text-white">Mengunggah foto ke Cloudflare R2...</p>
+                            <span className="text-xs text-neutral-400">Harap tunggu beberapa detik</span>
                           </>
                         ) : (
                           <>
-                            <div className="w-12 h-12 rounded-full bg-muted-gold/10 flex items-center justify-center text-muted-gold mb-1">
+                            <div className="w-12 h-12 rounded-full flex items-center justify-center text-white mb-1">
                               <Upload className="h-6 w-6" />
                             </div>
-                            <p className="text-sm font-semibold text-bone">
+                            <p className="text-sm font-semibold text-white">
                               Klik untuk memilih 1 Foto Utama Event
                             </p>
-                            <p className="text-xs text-bone-muted max-w-sm">
+                            <p className="text-sm text-neutral-400 max-w-sm">
                               Format: JPG, PNG, WEBP, atau AVIF (Maks. 10MB). Foto akan tersimpan di Cloudflare R2 Storage.
                             </p>
                           </>
@@ -1124,9 +1062,9 @@ export default function AdminEventsPage() {
                             setFormData((prev) => ({ ...prev, coverImageUrl: val }));
                             setImagePreview(val || null);
                           }}
-                          className="bg-charcoal/70 border-white/10 text-xs text-bone focus:border-muted-gold"
+                          className="border-white/10 text-sm text-white"
                         />
-                        <span className="text-[10px] text-bone-muted block">
+                        <span className="text-xs text-neutral-400 block">
                           Masukkan URL gambar publik langsung (CDN / Unsplash / Storage).
                         </span>
                       </div>
@@ -1145,13 +1083,13 @@ export default function AdminEventsPage() {
 
               {/* 2. INFORMASI UTAMA */}
               <div className="space-y-4 pt-3 border-t border-white/10">
-                <span className="text-xs font-mono font-bold text-muted-gold uppercase tracking-wider block">
+                <span className="text-sm tabular-nums font-bold text-white block">
                   Informasi Utama Event
                 </span>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Judul Event <span className="text-red-400">*</span>
                     </label>
                     <Input
@@ -1166,12 +1104,12 @@ export default function AdminEventsPage() {
                         }));
                       }}
                       placeholder="Contoh: Touring Jalur Selatan Jawa: Pangandaran - Yogyakarta"
-                      className="bg-charcoal/70 border-white/10 text-xs text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm text-white"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Slug URL <span className="text-red-400">*</span>
                     </label>
                     <Input
@@ -1181,16 +1119,16 @@ export default function AdminEventsPage() {
                         setFormData((prev) => ({ ...prev, slug: slugify(e.target.value) }))
                       }
                       placeholder="touring-jalur-selatan-2026"
-                      className="bg-charcoal/70 border-white/10 text-xs font-mono text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm tabular-nums text-white"
                     />
-                    <span className="text-[10px] text-bone-muted">
+                    <span className="text-xs text-neutral-400">
                       Akan diakses melalui /events/{formData.slug || "slug-event"}
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-bone">
+                      <label className="text-sm font-medium text-white">
                         Kategori Kegiatan <span className="text-red-400">*</span>
                       </label>
                       <button
@@ -1207,7 +1145,7 @@ export default function AdminEventsPage() {
                             setFormData((prev) => ({ ...prev, category: fallbackCat }));
                           }
                         }}
-                        className="text-[11px] text-muted-gold hover:underline font-mono"
+                        className="text-xs text-white hover:underline tabular-nums"
                       >
                         {isCustomCategory ? "Pilih dari Kategori Tersedia" : "+ Kategori Kustom Baru"}
                       </button>
@@ -1226,14 +1164,14 @@ export default function AdminEventsPage() {
                             setFormData((prev) => ({ ...prev, category: val }));
                           }
                         }}
-                        className="w-full h-9 px-3 text-xs bg-charcoal/70 border border-white/10 rounded-md text-bone focus:outline-none focus:border-muted-gold"
+                        className="w-full h-9 px-3 text-sm border border-white/10 rounded-md text-white focus:outline-none"
                       >
                         {allAvailableCategories.map((cat) => (
                           <option key={cat} value={cat}>
                             {cat}
                           </option>
                         ))}
-                        <option value="__CUSTOM__" className="text-muted-gold font-bold">
+                        <option value="__CUSTOM__" className="text-white font-bold">
                           + Tambah Kategori Kustom...
                         </option>
                       </select>
@@ -1248,9 +1186,9 @@ export default function AdminEventsPage() {
                             setFormData((prev) => ({ ...prev, category: val }));
                           }}
                           placeholder="Ketik nama kategori kustom (contoh: Night Ride / Rolling Thunder)"
-                          className="bg-charcoal/70 border-muted-gold/60 text-xs text-bone focus:border-muted-gold"
+                          className="border-white/15 text-sm text-white"
                         />
-                        <span className="text-[10px] text-bone-muted block">
+                        <span className="text-xs text-neutral-400 block">
                           Kategori kustom akan otomatis tersimpan dan tersedia pada filter event.
                         </span>
                       </div>
@@ -1261,13 +1199,13 @@ export default function AdminEventsPage() {
 
               {/* 3. LOKASI & TITIK KUMPUL */}
               <div className="space-y-4 pt-3 border-t border-white/10">
-                <span className="text-xs font-mono font-bold text-muted-gold uppercase tracking-wider block">
+                <span className="text-sm tabular-nums font-bold text-white block">
                   Lokasi & Titik Kumpul
                 </span>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Nama Titik Kumpul / Lokasi <span className="text-red-400">*</span>
                     </label>
                     <Input
@@ -1275,12 +1213,12 @@ export default function AdminEventsPage() {
                       value={formData.locationName}
                       onChange={(e) => setFormData((prev) => ({ ...prev, locationName: e.target.value }))}
                       placeholder="Contoh: Basecamp Puncak, Bogor"
-                      className="bg-charcoal/70 border-white/10 text-xs text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm text-white"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Link Google Maps (Opsional)
                     </label>
                     <Input
@@ -1288,19 +1226,19 @@ export default function AdminEventsPage() {
                       value={formData.mapLink}
                       onChange={(e) => setFormData((prev) => ({ ...prev, mapLink: e.target.value }))}
                       placeholder="https://maps.google.com/?q=..."
-                      className="bg-charcoal/70 border-white/10 text-xs text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm text-white"
                     />
                   </div>
 
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Alamat Lengkap / Catatan Titik Kumpul
                     </label>
                     <Input
                       value={formData.locationAddress}
                       onChange={(e) => setFormData((prev) => ({ ...prev, locationAddress: e.target.value }))}
                       placeholder="Jl. Raya Puncak KM 77, Cisarua, Bogor (Kumpul 05.00 WIB)"
-                      className="bg-charcoal/70 border-white/10 text-xs text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm text-white"
                     />
                   </div>
                 </div>
@@ -1309,12 +1247,12 @@ export default function AdminEventsPage() {
               {/* 4. WAKTU & JADWAL */}
               <div className="space-y-4 pt-3 border-t border-white/10">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-xs font-mono font-bold text-muted-gold uppercase tracking-wider block">
+                  <span className="text-sm tabular-nums font-bold text-white block">
                     Waktu & Batas Pendaftaran
                   </span>
 
                   {/* Toggle Aktifkan Batas Registrasi */}
-                  <label className="flex items-center gap-2 cursor-pointer select-none bg-charcoal/80 px-2.5 py-1 rounded border border-white/10 hover:border-muted-gold/40 transition-colors">
+                  <label className="flex items-center gap-2 cursor-pointer select-none px-2.5 py-1 rounded border border-white/10 transition-colors">
                     <input
                       type="checkbox"
                       checked={hasRegistrationDeadline}
@@ -1333,10 +1271,10 @@ export default function AdminEventsPage() {
                           } catch {}
                         }
                       }}
-                      className="h-3.5 w-3.5 rounded bg-charcoal border-white/20 accent-red-600 cursor-pointer"
+                      className="h-3.5 w-3.5 rounded border-white/20 accent-red-600 cursor-pointer"
                     />
-                    <span className="text-[11px] font-medium text-bone flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-muted-gold" />
+                    <span className="text-xs font-medium text-white flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-neutral-500" />
                       <span>Aktifkan Batas Waktu Registrasi</span>
                     </span>
                   </label>
@@ -1344,7 +1282,7 @@ export default function AdminEventsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Waktu Mulai <span className="text-red-400">*</span>
                     </label>
                     <Input
@@ -1352,12 +1290,12 @@ export default function AdminEventsPage() {
                       required
                       value={formData.startTime}
                       onChange={(e) => setFormData((prev) => ({ ...prev, startTime: e.target.value }))}
-                      className="bg-charcoal/70 border-white/10 text-xs font-mono text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm tabular-nums text-white"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Waktu Selesai <span className="text-red-400">*</span>
                     </label>
                     <Input
@@ -1365,17 +1303,17 @@ export default function AdminEventsPage() {
                       required
                       value={formData.endTime}
                       onChange={(e) => setFormData((prev) => ({ ...prev, endTime: e.target.value }))}
-                      className="bg-charcoal/70 border-white/10 text-xs font-mono text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm tabular-nums text-white"
                     />
                   </div>
 
                   {hasRegistrationDeadline ? (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-bone">
+                        <label className="text-sm font-medium text-white">
                           Batas Registrasi <span className="text-red-400">*</span>
                         </label>
-                        <span className="text-[10px] text-red-400 font-mono font-semibold">Aktif</span>
+                        <span className="text-xs text-red-400 tabular-nums font-semibold">Aktif</span>
                       </div>
                       <Input
                         type="datetime-local"
@@ -1384,24 +1322,24 @@ export default function AdminEventsPage() {
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, registrationDeadline: e.target.value }))
                         }
-                        className="bg-charcoal/70 border-red-500/50 text-xs font-mono text-bone focus:border-red-500"
+                        className="border-white/15 text-sm tabular-nums text-white"
                       />
-                      <span className="text-[10px] text-bone-muted block">
+                      <span className="text-xs text-neutral-400 block">
                         Pendaftaran ditutup otomatis pada tanggal & jam ini.
                       </span>
                     </div>
                   ) : (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-bone">
+                        <label className="text-sm font-medium text-white">
                           Batas Registrasi
                         </label>
-                        <span className="text-[10px] text-emerald-400 font-mono font-bold">Nonaktif (Opsional)</span>
+                        <span className="text-xs text-emerald-400 tabular-nums font-bold">Nonaktif (Opsional)</span>
                       </div>
-                      <div className="h-9 px-3 rounded-md bg-white/[0.03] border border-dashed border-emerald-500/30 flex items-center text-[11px] text-emerald-400 font-mono">
+                      <div className="h-9 px-3 rounded-md bg-white/[0.03] border border-dashed border-white/15 flex items-center text-xs text-emerald-400 tabular-nums">
                         <span>Terbuka hingga hari-H</span>
                       </div>
-                      <span className="text-[10px] text-bone-muted block">
+                      <span className="text-xs text-neutral-400 block">
                         Centang opsi di atas bila ingin menetapkan batas waktu akhir pendaftaran.
                       </span>
                     </div>
@@ -1411,13 +1349,13 @@ export default function AdminEventsPage() {
 
               {/* 5. KAPASITAS, BIAYA & STATUS */}
               <div className="space-y-4 pt-3 border-t border-white/10">
-                <span className="text-xs font-mono font-bold text-muted-gold uppercase tracking-wider block">
+                <span className="text-sm tabular-nums font-bold text-white block">
                   Kapasitas, Biaya & Status Publikasi
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Kapasitas Kuota (Rider) <span className="text-red-400">*</span>
                     </label>
                     <Input
@@ -1429,12 +1367,12 @@ export default function AdminEventsPage() {
                       onChange={(e) =>
                         setFormData((prev) => ({ ...prev, capacity: parseInt(e.target.value) || 0 }))
                       }
-                      className="bg-charcoal/70 border-white/10 text-xs font-mono text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm tabular-nums text-white"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Biaya Pendaftaran (Rp)
                     </label>
                     <Input
@@ -1445,15 +1383,15 @@ export default function AdminEventsPage() {
                       onChange={(e) =>
                         setFormData((prev) => ({ ...prev, fee: parseInt(e.target.value) || 0 }))
                       }
-                      className="bg-charcoal/70 border-white/10 text-xs font-mono text-bone focus:border-muted-gold"
+                      className="border-white/10 text-sm tabular-nums text-white"
                     />
-                    <span className="text-[10px] text-bone-muted font-mono">
+                    <span className="text-xs text-neutral-400 tabular-nums">
                       {formData.fee > 0 ? formatRupiah(formData.fee) : "0 = Gratis (Khusus Member)"}
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-bone">
+                    <label className="text-sm font-medium text-white">
                       Status Publikasi <span className="text-red-400">*</span>
                     </label>
                     <select
@@ -1464,7 +1402,7 @@ export default function AdminEventsPage() {
                           status: e.target.value as FormState["status"],
                         }))
                       }
-                      className="w-full h-9 px-3 text-xs bg-charcoal/70 border border-white/10 rounded-md text-bone focus:outline-none focus:border-muted-gold"
+                      className="w-full h-9 px-3 text-sm border border-white/10 rounded-md text-white focus:outline-none"
                     >
                       <option value="published">Published (Tayang Publik)</option>
                       <option value="draft">Draft (Disimpan Internal)</option>
@@ -1477,7 +1415,7 @@ export default function AdminEventsPage() {
 
               {/* 6. DESKRIPSI EVENT */}
               <div className="space-y-1.5 pt-3 border-t border-white/10">
-                <label className="text-xs font-medium text-bone">
+                <label className="text-sm font-medium text-white">
                   Deskripsi Lengkap Event
                 </label>
                 <textarea
@@ -1485,7 +1423,7 @@ export default function AdminEventsPage() {
                   value={formData.description}
                   onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
                   placeholder="Deskripsikan agenda kegiatan, latar belakang, dan tujuan ekspedisi..."
-                  className="w-full p-3 rounded-md bg-charcoal/70 border border-white/10 text-xs text-bone focus:outline-none focus:border-muted-gold resize-y"
+                  className="w-full py-3 border-t border-white/10 text-sm text-white focus:outline-none resize-y"
                 />
               </div>
 
@@ -1493,11 +1431,11 @@ export default function AdminEventsPage() {
               <div className="space-y-4 pt-4 border-t border-white/10">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <label className="text-xs font-mono font-bold text-muted-gold uppercase tracking-wider flex items-center gap-1.5">
+                    <label className="text-sm tabular-nums font-bold text-white flex items-center gap-1.5">
                       <Navigation className="h-4 w-4" />
                       <span>Jadwal & Rundown Ekspedisi (Itinerary)</span>
                     </label>
-                    <p className="text-[11px] text-bone-muted">
+                    <p className="text-xs text-neutral-400">
                       Rincian jam, agenda, dan catatan penting per etape konvoi.
                     </p>
                   </div>
@@ -1509,7 +1447,6 @@ export default function AdminEventsPage() {
                       size="sm"
                       variant="outline"
                       onClick={applySunmoriTemplate}
-                      className="text-[10px] h-7 px-2 border-white/15 text-bone-muted hover:text-muted-gold"
                     >
                       Template Sunmori
                     </Button>
@@ -1518,7 +1455,6 @@ export default function AdminEventsPage() {
                       size="sm"
                       variant="outline"
                       onClick={applyTouringTemplate}
-                      className="text-[10px] h-7 px-2 border-white/15 text-bone-muted hover:text-muted-gold"
                     >
                       Template Touring 3 Hari
                     </Button>
@@ -1529,10 +1465,10 @@ export default function AdminEventsPage() {
                   {formData.itinerary.map((step, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-xl bg-charcoal/80 border border-white/10 space-y-2"
+                      className="py-3 border-t border-white/10 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono text-muted-gold font-bold">
+                        <span className="text-xs tabular-nums text-white font-bold">
                           Etape #{idx + 1}
                         </span>
                         <Button
@@ -1540,7 +1476,7 @@ export default function AdminEventsPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleRemoveItineraryRow(idx)}
-                          className="h-6 w-6 p-0 text-red-400 hover:text-red-300 hover:bg-red-950/40"
+                          className="w-6"
                           title="Hapus Etape"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -1549,38 +1485,38 @@ export default function AdminEventsPage() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
-                          <label className="text-[10px] text-bone-muted block mb-1">
+                          <label className="text-xs text-neutral-400 block mb-1">
                             Waktu / Jam
                           </label>
                           <Input
                             value={step.time}
                             onChange={(e) => handleItineraryChange(idx, "time", e.target.value)}
                             placeholder="Contoh: 05.30 WIB"
-                            className="h-8 text-xs bg-asphalt/80 border-white/10 font-mono text-bone"
+                            className="h-8 text-sm border-white/10 tabular-nums text-white"
                           />
                         </div>
 
                         <div className="sm:col-span-2">
-                          <label className="text-[10px] text-bone-muted block mb-1">
+                          <label className="text-xs text-neutral-400 block mb-1">
                             Judul Agenda / Titik Singgah
                           </label>
                           <Input
                             value={step.title}
                             onChange={(e) => handleItineraryChange(idx, "title", e.target.value)}
                             placeholder="Contoh: Start Basecamp & Briefing Safety"
-                            className="h-8 text-xs bg-asphalt/80 border-white/10 font-medium text-bone"
+                            className="h-8 text-sm border-white/10 font-medium text-white"
                           />
                         </div>
 
                         <div className="sm:col-span-3">
-                          <label className="text-[10px] text-bone-muted block mb-1">
+                          <label className="text-xs text-neutral-400 block mb-1">
                             Catatan / Keterangan Etape
                           </label>
                           <Input
                             value={step.note}
                             onChange={(e) => handleItineraryChange(idx, "note", e.target.value)}
                             placeholder="Contoh: Briefing rute, doa bersama, dan pembagian formasi konvoi..."
-                            className="h-8 text-xs bg-asphalt/80 border-white/10 text-bone-muted"
+                            className="h-8 text-sm border-white/10 text-neutral-400"
                           />
                         </div>
                       </div>
@@ -1592,7 +1528,7 @@ export default function AdminEventsPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleAddItineraryRow}
-                    className="w-full text-xs border-dashed border-white/20 hover:border-muted-gold text-bone-muted hover:text-muted-gold py-2"
+                    className="w-full"
                   >
                     <Plus className="h-3.5 w-3.5 mr-1" />
                     <span>Tambah Etape / Jadwal Rundown</span>
@@ -1603,24 +1539,24 @@ export default function AdminEventsPage() {
               {/* 8. FASILITAS & PAKET PESERTA */}
               <div className="space-y-3 pt-4 border-t border-white/10">
                 <div>
-                  <label className="text-xs font-mono font-bold text-muted-gold uppercase tracking-wider flex items-center gap-1.5">
+                  <label className="text-sm tabular-nums font-bold text-white flex items-center gap-1.5">
                     <Shirt className="h-4 w-4" />
                     <span>Fasilitas & Paket Peserta</span>
                   </label>
-                  <p className="text-[11px] text-bone-muted">
+                  <p className="text-xs text-neutral-400">
                     Fasilitas yang diperoleh member saat mengikuti kegiatan ini.
                   </p>
                 </div>
 
                 {/* CURRENT FACILITIES TAGS */}
-                <div className="flex flex-wrap gap-2 min-h-10 p-3 rounded-xl bg-charcoal/50 border border-white/10">
+                <div className="flex flex-wrap gap-2 min-h-10 py-3 border-t border-white/10">
                   {formData.includes.length === 0 ? (
-                    <span className="text-xs text-bone-muted/50 italic">Belum ada fasilitas ditambahkan.</span>
+                    <span className="text-sm text-neutral-400 italic">Belum ada fasilitas ditambahkan.</span>
                   ) : (
                     formData.includes.map((item, idx) => (
                       <span
                         key={idx}
-                        className="inline-flex items-center gap-1.5 text-xs bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 px-2.5 py-1 rounded-lg"
+                        className="inline-flex items-center gap-1.5 text-sm bg-emerald-950/60 border border-white/15 text-emerald-300 px-2.5 py-1 rounded-lg"
                       >
                         <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
                         <span>{item}</span>
@@ -1648,13 +1584,13 @@ export default function AdminEventsPage() {
                       }
                     }}
                     placeholder="Ketik fasilitas baru (contoh: Makan Siang Pesisir Pantai)..."
-                    className="h-8 text-xs bg-charcoal/70 border-white/10 text-bone focus:border-muted-gold"
+                    className="h-8 text-sm border-white/10 text-white"
                   />
                   <Button
                     type="button"
                     size="sm"
                     onClick={() => handleAddFacility(newFacilityInput)}
-                    className="h-8 text-xs font-bold bg-muted-gold text-charcoal hover:bg-muted-gold-hover shrink-0"
+                    className="shrink-0"
                   >
                     <Plus className="h-3 w-3 mr-1" />
                     <span>Tambah</span>
@@ -1663,7 +1599,7 @@ export default function AdminEventsPage() {
 
                 {/* QUICK PRESET CHIPS */}
                 <div className="space-y-1">
-                  <span className="text-[10px] font-mono text-bone-muted block">Klik untuk menambahkan fasilitas populer:</span>
+                  <span className="text-xs tabular-nums text-neutral-400 block">Klik untuk menambahkan fasilitas populer:</span>
                   <div className="flex flex-wrap gap-1.5">
                     {COMMON_FACILITIES.map((fac) => (
                       <button
@@ -1671,7 +1607,7 @@ export default function AdminEventsPage() {
                         type="button"
                         onClick={() => handleAddFacility(fac)}
                         disabled={formData.includes.includes(fac)}
-                        className="text-[10px] px-2 py-0.5 rounded border border-white/10 bg-asphalt hover:border-muted-gold/50 text-bone-muted hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                        className="text-xs px-2 py-0.5 rounded border border-white/10 text-neutral-400 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
                       >
                         + {fac}
                       </button>
@@ -1683,26 +1619,26 @@ export default function AdminEventsPage() {
               {/* 9. STANDAR PERLENGKAPAN WAJIB (SAFETY GEAR) */}
               <div className="space-y-3 pt-4 border-t border-white/10">
                 <div>
-                  <label className="text-xs font-mono font-bold text-muted-gold uppercase tracking-wider flex items-center gap-1.5">
+                  <label className="text-sm tabular-nums font-bold text-white flex items-center gap-1.5">
                     <Shield className="h-4 w-4" />
                     <span>Standar Perlengkapan Wajib (Safety Gear)</span>
                   </label>
-                  <p className="text-[11px] text-bone-muted">
+                  <p className="text-xs text-neutral-400">
                     Peralatan riding keselamatan yang wajib dikenakan rider selama touring.
                   </p>
                 </div>
 
                 {/* CURRENT GEARS TAGS */}
-                <div className="flex flex-wrap gap-2 min-h-10 p-3 rounded-xl bg-charcoal/50 border border-white/10">
+                <div className="flex flex-wrap gap-2 min-h-10 py-3 border-t border-white/10">
                   {formData.mandatoryGears.length === 0 ? (
-                    <span className="text-xs text-bone-muted/50 italic">Belum ada standar perlengkapan.</span>
+                    <span className="text-sm text-neutral-400 italic">Belum ada standar perlengkapan.</span>
                   ) : (
                     formData.mandatoryGears.map((item, idx) => (
                       <span
                         key={idx}
-                        className="inline-flex items-center gap-1.5 text-xs bg-muted-gold/10 border border-muted-gold/30 text-metallic-gold px-2.5 py-1 rounded-lg"
+                        className="inline-flex items-center gap-1.5 text-sm border border-white/15 text-metallic-gold px-2.5 py-1 rounded-lg"
                       >
-                        <CheckCircle2 className="h-3 w-3 text-muted-gold shrink-0" />
+                        <CheckCircle2 className="h-3 w-3 text-neutral-500 shrink-0" />
                         <span>{item}</span>
                         <button
                           type="button"
@@ -1728,13 +1664,13 @@ export default function AdminEventsPage() {
                       }
                     }}
                     placeholder="Ketik perlengkapan wajib baru..."
-                    className="h-8 text-xs bg-charcoal/70 border-white/10 text-bone focus:border-muted-gold"
+                    className="h-8 text-sm border-white/10 text-white"
                   />
                   <Button
                     type="button"
                     size="sm"
                     onClick={() => handleAddGear(newGearInput)}
-                    className="h-8 text-xs font-bold bg-muted-gold text-charcoal hover:bg-muted-gold-hover shrink-0"
+                    className="shrink-0"
                   >
                     <Plus className="h-3 w-3 mr-1" />
                     <span>Tambah</span>
@@ -1743,7 +1679,7 @@ export default function AdminEventsPage() {
 
                 {/* QUICK GEAR PRESETS */}
                 <div className="space-y-1">
-                  <span className="text-[10px] font-mono text-bone-muted block">Klik untuk menambahkan standar gear:</span>
+                  <span className="text-xs tabular-nums text-neutral-400 block">Klik untuk menambahkan standar gear:</span>
                   <div className="flex flex-wrap gap-1.5">
                     {COMMON_GEARS.map((gear) => (
                       <button
@@ -1751,7 +1687,7 @@ export default function AdminEventsPage() {
                         type="button"
                         onClick={() => handleAddGear(gear)}
                         disabled={formData.mandatoryGears.includes(gear)}
-                        className="text-[10px] px-2 py-0.5 rounded border border-white/10 bg-asphalt hover:border-muted-gold/50 text-bone-muted hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                        className="text-xs px-2 py-0.5 rounded border border-white/10 text-neutral-400 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
                       >
                         + {gear}
                       </button>
@@ -1767,7 +1703,6 @@ export default function AdminEventsPage() {
                   variant="outline"
                   onClick={() => setIsModalOpen(false)}
                   disabled={submitting}
-                  className="text-xs border-white/10 hover:bg-white/5 text-bone"
                 >
                   Batal
                 </Button>
@@ -1775,7 +1710,6 @@ export default function AdminEventsPage() {
                 <Button
                   type="submit"
                   disabled={submitting || uploadingImage}
-                  className="text-xs font-bold bg-muted-gold hover:bg-muted-gold-hover text-charcoal shadow-lg px-5 py-2.5"
                 >
                   {submitting ? (
                     <>
@@ -1796,15 +1730,15 @@ export default function AdminEventsPage() {
       {/* DIALOG: KONFIRMASI HAPUS EVENT                           */}
       {/* ======================================================== */}
       {deleteEventTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-md bg-asphalt border border-red-500/40 rounded-2xl p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="w-12 h-12 rounded-full bg-red-950/60 border border-red-500/30 flex items-center justify-center text-red-400">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
+            <div className="w-12 h-12 rounded-full bg-red-950/60 border border-white/15 flex items-center justify-center text-red-400">
               <Trash2 className="h-6 w-6" />
             </div>
 
             <div>
-              <h3 className="text-lg font-serif font-bold text-bone">Hapus Event Touring?</h3>
-              <p className="text-xs text-bone-muted mt-1 leading-relaxed">
+              <h3 className="text-lg font-display font-bold text-white">Hapus Event Touring?</h3>
+              <p className="text-sm text-neutral-400 mt-1 leading-relaxed">
                 Apakah Anda yakin ingin menghapus event{" "}
                 <strong className="text-white font-medium">&ldquo;{deleteEventTarget.title}&rdquo;</strong>?
                 Data pendaftaran dan presensi terkait juga akan dihapus dari sistem.
@@ -1817,7 +1751,6 @@ export default function AdminEventsPage() {
                 size="sm"
                 onClick={() => setDeleteEventTarget(null)}
                 disabled={deleting}
-                className="text-xs border-white/10 text-bone hover:bg-white/5"
               >
                 Batal
               </Button>
@@ -1826,7 +1759,6 @@ export default function AdminEventsPage() {
                 size="sm"
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
-                className="text-xs font-bold gap-1.5 bg-red-600 hover:bg-red-700 text-white"
               >
                 {deleting ? (
                   <>

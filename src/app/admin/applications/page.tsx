@@ -2,29 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  UserCheck,
-  Search,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Eye,
-  Filter,
-  Phone,
-  Mail,
-  MapPin,
-  Bike,
-  Shield,
-  RefreshCw,
-  Loader2,
-  MessageCircle,
-  Settings,
-  History,
-} from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Search, CheckCircle2, XCircle, Clock, Eye, Filter, Phone, Mail, MapPin, Bike, Shield, RefreshCw, MessageCircle, History } from "lucide-react";
+import { Badge, Button, Card, CardContent, CloseButton, PageTitle, buttonClass } from "@/components/admin/ui";
+import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
+import { ListPlaceholder } from "@/components/member/page-parts";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { LoadError } from "@/components/ui/notice";
 import { MembershipApplication, ApplicationStatus } from "@/types/database";
 import { approvalMessage } from "@/features/members/approval-message";
@@ -37,8 +19,10 @@ interface NewAccount {
   password: string;
 }
 
+const DATA_URL = "/api/admin/applications?scope=pending";
+
 export default function AdminApplicationsPage() {
-  const [applications, setApplications] = React.useState<MembershipApplication[]>([]);
+  const [applications, setApplications] = React.useState<MembershipApplication[]>(() => lastAdminData<MembershipApplication[]>(DATA_URL) ?? []);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [selectedApp, setSelectedApp] = React.useState<MembershipApplication | null>(null);
@@ -51,8 +35,7 @@ export default function AdminApplicationsPage() {
   const fetchApplications = React.useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch("/api/admin/applications?scope=pending");
-      const json = await res.json();
+      const json = await loadAdminData<MembershipApplication[]>(DATA_URL);
       if (json.success && Array.isArray(json.data)) {
         setApplications(json.data);
         setLoadFailed(false);
@@ -88,7 +71,7 @@ export default function AdminApplicationsPage() {
   const handleApprove = async (appId: string) => {
     setActionProcessing(true);
     try {
-      const res = await fetch("/api/admin/applications", {
+      const res = await sendAdminChange("/api/admin/applications", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: appId, status: "approved" }),
@@ -127,7 +110,7 @@ export default function AdminApplicationsPage() {
 
     setActionProcessing(true);
     try {
-      const res = await fetch("/api/admin/applications", {
+      const res = await sendAdminChange("/api/admin/applications", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: appId, status: "rejected", rejection_reason: reason }),
@@ -156,7 +139,7 @@ export default function AdminApplicationsPage() {
 
     setActionProcessing(true);
     try {
-      const res = await fetch("/api/admin/applications", {
+      const res = await sendAdminChange("/api/admin/applications", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: appId, status: "revision_requested", rejection_reason: note }),
@@ -196,23 +179,14 @@ export default function AdminApplicationsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">MANAJEMEN REKRUTMEN</Badge>
-          <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-            Antrean Review Calon Anggota
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Tinjau berkas pendaftaran calon anggota, verifikasi data motor, dan setujui penerbitan KTA.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Review pendaftaran">Periksa berkas dan data motor calon anggota, lalu setujui untuk menerbitkan KTA.</PageTitle>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link href="/admin/applications/history">
             <Button
               variant="outline"
               size="sm"
-              className="text-xs flex items-center gap-1.5 border-muted-gold/40 bg-muted-gold/10 hover:bg-muted-gold/20 text-muted-gold"
             >
               <History className="h-3.5 w-3.5" />
               <span>Lihat Riwayat Review</span>
@@ -223,7 +197,6 @@ export default function AdminApplicationsPage() {
             <Button
               variant="outline"
               size="sm"
-              className="text-xs flex items-center gap-1.5 border-emerald-500/40 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-900/40"
             >
               <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
               <span>Setting No. WA Admin</span>
@@ -235,16 +208,15 @@ export default function AdminApplicationsPage() {
             size="sm"
             onClick={fetchApplications}
             disabled={isLoading}
-            className="text-xs flex items-center gap-2 border-white/10 bg-asphalt hover:border-muted-gold/40 text-bone"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-muted-gold ${isLoading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-neutral-500 ${isLoading ? "animate-spin" : ""}`} />
             <span>Segarkan Antrean</span>
           </Button>
         </div>
       </div>
 
       {newAccount && (
-        <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-950/30 p-4 text-sm text-amber-100">
+        <div className="space-y-3 border-l-2 border-amber-500! bg-white/[0.04] p-4 text-sm text-amber-100">
           <p>
             Akun untuk <strong>{newAccount.fullName}</strong> ({newAccount.memberNumber}) sudah dibuat. Kirim data
             masuk ini ke anggota sekarang, karena kata sandinya hanya ditampilkan sekali.
@@ -255,8 +227,7 @@ export default function AdminApplicationsPage() {
             Kata sandi sementara: {newAccount.password}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm">
-              <a
+            <a
                 href={formatWhatsAppUrl(
                   newAccount.phone,
                   newAccount.fullName,
@@ -264,10 +235,10 @@ export default function AdminApplicationsPage() {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
+                className={buttonClass("default", "sm")}
               >
                 Kirim lewat WhatsApp
               </a>
-            </Button>
             <Button size="sm" variant="outline" onClick={() => setNewAccount(null)}>
               Sudah dicatat, tutup
             </Button>
@@ -276,38 +247,33 @@ export default function AdminApplicationsPage() {
       )}
 
       {actionFeedback && (
-        <div className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-950/60 p-4 text-xs text-emerald-300 shadow-md">
+        <div className="flex items-center justify-between border-l-2 border-emerald-500! bg-white/[0.04] p-4 text-sm text-emerald-300">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
             <span>{actionFeedback}</span>
           </div>
-          <button
-            onClick={() => setActionFeedback(null)}
-            className="text-emerald-400 hover:text-emerald-200 font-bold ml-4"
-          >
-            ✕
-          </button>
+          <CloseButton onClick={() => setActionFeedback(null)} />
         </div>
       )}
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-bone-muted" />
+          <Search className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
           <Input
             placeholder="Cari nama pemohon, kota, tipe motor, no telp, atau email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 text-xs"
+            className="pl-9 text-sm"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="h-4 w-4 text-muted-gold shrink-0" />
+          <Filter className="h-4 w-4 text-neutral-500 shrink-0" />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 rounded-md border border-white/10 bg-asphalt px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold w-full sm:w-auto"
+            className="h-10 rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none w-full sm:w-auto"
           >
             <option value="all">Semua Menunggu</option>
             <option value="pending">Menunggu Review</option>
@@ -317,20 +283,17 @@ export default function AdminApplicationsPage() {
       </div>
 
       {/* Applications Table / Cards */}
-      {isLoading ? (
-        <div className="flex flex-col items-center justify-center p-16 space-y-3">
-          <Loader2 className="h-8 w-8 text-muted-gold animate-spin" />
-          <p className="text-xs text-bone-muted">Memuat antrean pendaftaran dari database...</p>
-        </div>
+      {isLoading && applications.length === 0 ? (
+        <ListPlaceholder label="Memuat antrean pendaftaran dari database..." rows={4} />
       ) : loadFailed ? (
         <LoadError what="antrean pendaftaran" onRetry={fetchApplications} />
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {filteredApps.length === 0 ? (
-            <Card className="border-white/10 bg-asphalt/40 p-12 text-center">
+            <Card className="border-white/10 p-12 text-center">
               <CheckCircle2 className="h-12 w-12 text-emerald-400 mx-auto mb-3 opacity-80" />
-              <h3 className="text-base font-bold text-bone">Antrean Review Pendaftaran Bersih!</h3>
-              <p className="text-xs text-bone-muted mt-1 max-w-md mx-auto">
+              <h3 className="text-base font-bold text-white">Antrean Review Pendaftaran Bersih!</h3>
+              <p className="text-sm text-neutral-400 mt-1 max-w-md mx-auto">
                 Semua pendaftaran calon anggota baru telah selesai ditinjau. Berkas yang sudah disetujui atau ditolak otomatis tersimpan rapi di menu <strong>Riwayat Pendaftaran</strong>.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
@@ -338,7 +301,6 @@ export default function AdminApplicationsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="text-xs border-muted-gold/50 text-muted-gold hover:bg-muted-gold/10"
                   >
                     <History className="h-3.5 w-3.5 mr-1.5" />
                     Buka Riwayat Pendaftaran
@@ -348,7 +310,6 @@ export default function AdminApplicationsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="text-xs border-white/10 text-bone hover:border-white/30"
                   >
                     Lihat Database Anggota
                   </Button>
@@ -359,46 +320,46 @@ export default function AdminApplicationsPage() {
             filteredApps.map((app) => (
               <Card
                 key={app.id}
-                className="border-white/10 bg-asphalt/60 hover:border-muted-gold/40 transition-colors"
+                className="border-white/10 transition-colors"
               >
                 <CardContent className="p-6">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     {/* Left Column: Applicant Overview */}
                     <div className="space-y-3 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <h3 className="text-lg font-serif font-bold text-bone">
+                        <h3 className="text-lg font-display font-bold text-white">
                           {app.full_name}
                         </h3>
                         {app.username && (
-                          <span className="text-xs font-mono text-muted-gold bg-muted-gold/10 px-2 py-0.5 rounded border border-muted-gold/30">
+                          <span className="text-sm tabular-nums text-white px-2 py-0.5 rounded border border-white/15">
                             @{app.username}
                           </span>
                         )}
                         {app.status === "pending" && (
-                          <Badge variant="gold" className="text-[10px]">
-                            MENUNGGU REVIEW
+                          <Badge variant="warning">
+                            Menunggu review
                           </Badge>
                         )}
                         {app.status === "approved" && (
-                          <Badge variant="success" className="text-[10px]">
-                            DISETUJUI
+                          <Badge variant="success">
+                            Disetujui
                           </Badge>
                         )}
                         {app.status === "rejected" && (
-                          <Badge variant="destructive" className="text-[10px]">
-                            DITOLAK
+                          <Badge variant="destructive">
+                            Ditolak
                           </Badge>
                         )}
                         {app.status === "revision_requested" && (
-                          <Badge variant="secondary" className="text-[10px]">
-                            PERLU REVISI
+                          <Badge variant="secondary">
+                            Perlu revisi
                           </Badge>
                         )}
-                        <span className="text-[11px] font-mono text-bone-muted">
+                        <span className="text-xs tabular-nums text-neutral-400">
                           ID: {app.id.slice(0, 8).toUpperCase()}...
                         </span>
                         {app.created_at && (
-                          <span className="text-[11px] text-bone-muted/80">
+                          <span className="text-xs text-neutral-400">
                             • {new Date(app.created_at).toLocaleDateString("id-ID", {
                               timeZone: "Asia/Jakarta",
                               day: "numeric",
@@ -411,33 +372,33 @@ export default function AdminApplicationsPage() {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-1.5 gap-x-4 text-xs text-bone-muted">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-1.5 gap-x-4 text-sm text-neutral-400">
                         <div className="flex items-center gap-1.5">
-                          <MapPin className="h-3.5 w-3.5 text-muted-gold shrink-0" />
-                          <span>Kota: <strong className="text-bone">{app.city}</strong></span>
+                          <MapPin className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
+                          <span>Kota: <strong className="text-white">{app.city}</strong></span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <Bike className="h-3.5 w-3.5 text-muted-gold shrink-0" />
-                          <span>Motor: <strong className="text-bone">{app.motorcycle_model} ({app.motorcycle_year})</strong></span>
+                          <Bike className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
+                          <span>Motor: <strong className="text-white">{app.motorcycle_model} ({app.motorcycle_year})</strong></span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <Shield className="h-3.5 w-3.5 text-muted-gold shrink-0" />
-                          <span>Plat: <strong className="text-bone">{app.motorcycle_plate}</strong></span>
+                          <Shield className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
+                          <span>Plat: <strong className="text-white">{app.motorcycle_plate}</strong></span>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-bone-muted pt-1">
+                      <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-400 pt-1">
                         <span className="flex items-center gap-1.5">
-                          <Mail className="h-3.5 w-3.5 text-muted-gold shrink-0" /> {app.email}
+                          <Mail className="h-3.5 w-3.5 text-neutral-500 shrink-0" /> {app.email}
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <Phone className="h-3.5 w-3.5 text-muted-gold shrink-0" /> {app.phone_number}
+                          <Phone className="h-3.5 w-3.5 text-neutral-500 shrink-0" /> {app.phone_number}
                         </span>
                         <a
                           href={formatWhatsAppUrl(app.phone_number, app.full_name)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors"
+                          className="inline-flex items-center gap-1.5 text-sm text-emerald-400 underline-offset-4 hover:underline"
                         >
                           <MessageCircle className="h-3 w-3" />
                           <span>Chat WhatsApp</span>
@@ -445,8 +406,8 @@ export default function AdminApplicationsPage() {
                       </div>
 
                       {app.reason_to_join && (
-                        <div className="rounded-md bg-charcoal/70 p-3 text-xs text-bone-muted border border-white/5">
-                          <p className="font-semibold text-bone mb-0.5">Motivasi & Alasan Bergabung:</p>
+                        <div className="py-3 text-sm text-neutral-400 border-t border-white/10">
+                          <p className="font-semibold text-white mb-0.5">Motivasi & Alasan Bergabung:</p>
                           <p className="italic">&ldquo;{app.reason_to_join}&rdquo;</p>
                         </div>
                       )}
@@ -457,7 +418,7 @@ export default function AdminApplicationsPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-xs w-full justify-center gap-1.5"
+                        className="w-full justify-center"
                         onClick={() => setSelectedApp(app)}
                       >
                         <Eye className="h-3.5 w-3.5" />
@@ -469,7 +430,7 @@ export default function AdminApplicationsPage() {
                           <Button
                             variant="default"
                             size="sm"
-                            className="text-xs font-bold w-full justify-center gap-1.5"
+                            className="w-full justify-center"
                             disabled={actionProcessing}
                             onClick={() => handleApprove(app.id)}
                           >
@@ -478,9 +439,9 @@ export default function AdminApplicationsPage() {
                           </Button>
 
                           <Button
-                            variant="secondary"
+                            variant="outline"
                             size="sm"
-                            className="text-xs w-full justify-center gap-1.5"
+                            className="w-full justify-center"
                             disabled={actionProcessing}
                             onClick={() => handleRequestRevision(app.id)}
                           >
@@ -491,7 +452,7 @@ export default function AdminApplicationsPage() {
                           <Button
                             variant="destructive"
                             size="sm"
-                            className="text-xs w-full justify-center gap-1.5"
+                            className="w-full justify-center"
                             disabled={actionProcessing}
                             onClick={() => handleReject(app.id)}
                           >
@@ -511,59 +472,54 @@ export default function AdminApplicationsPage() {
 
       {/* DETAIL MODAL */}
       {selectedApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <Card className="w-full max-w-2xl border-muted-gold/40 bg-asphalt p-6 space-y-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-6">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
-                <Badge variant="gold">BERKAS PENDAFTARAN</Badge>
-                <h3 className="text-xl font-serif font-black uppercase text-bone mt-1">
+                <Badge variant="default">Berkas pendaftaran</Badge>
+                <h3 className="text-xl font-display font-bold uppercase text-white mt-1">
                   {selectedApp.full_name}
                 </h3>
-                <p className="text-[11px] font-mono text-muted-gold mt-0.5">
+                <p className="text-xs tabular-nums text-white mt-0.5">
                   ID: {selectedApp.id}
                 </p>
               </div>
-              <button
-                onClick={() => setSelectedApp(null)}
-                className="text-bone-muted hover:text-bone text-lg"
-              >
-                ✕
-              </button>
+              <CloseButton onClick={() => setSelectedApp(null)} />
             </div>
 
-            <div className="space-y-4 text-xs">
+            <div className="space-y-4 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
-                  <span className="text-bone-muted uppercase text-[10px]">Username Akun (Login ID)</span>
-                  <p className="font-semibold text-muted-gold font-mono">
+                <div className="py-3 border-t border-white/10 space-y-1">
+                  <span className="text-neutral-400 text-xs">Username Akun (Login ID)</span>
+                  <p className="font-semibold text-white tabular-nums">
                     {selectedApp.username ? `@${selectedApp.username}` : "-"}
                   </p>
                 </div>
-                <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
-                  <span className="text-bone-muted uppercase text-[10px]">Alamat Email</span>
-                  <p className="font-semibold text-bone">{selectedApp.email}</p>
+                <div className="py-3 border-t border-white/10 space-y-1">
+                  <span className="text-neutral-400 text-xs">Alamat Email</span>
+                  <p className="font-semibold text-white">{selectedApp.email}</p>
                 </div>
-                <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
-                  <span className="text-bone-muted uppercase text-[10px]">Nomor WhatsApp</span>
+                <div className="py-3 border-t border-white/10 space-y-1">
+                  <span className="text-neutral-400 text-xs">Nomor WhatsApp</span>
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold text-bone">{selectedApp.phone_number}</p>
+                    <p className="font-semibold text-white">{selectedApp.phone_number}</p>
                     <a
                       href={formatWhatsAppUrl(selectedApp.phone_number, selectedApp.full_name)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300"
+                      className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300"
                     >
                       <MessageCircle className="h-3 w-3" /> Chat
                     </a>
                   </div>
                 </div>
-                <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
-                  <span className="text-bone-muted uppercase text-[10px]">Kota Domisili</span>
-                  <p className="font-semibold text-bone">{selectedApp.city}</p>
+                <div className="py-3 border-t border-white/10 space-y-1">
+                  <span className="text-neutral-400 text-xs">Kota Domisili</span>
+                  <p className="font-semibold text-white">{selectedApp.city}</p>
                 </div>
-                <div className="p-3 bg-charcoal rounded-md border border-white/5 space-y-1">
-                  <span className="text-bone-muted uppercase text-[10px]">Tanggal Mendaftar</span>
-                  <p className="font-mono text-bone">
+                <div className="py-3 border-t border-white/10 space-y-1">
+                  <span className="text-neutral-400 text-xs">Tanggal Mendaftar</span>
+                  <p className="tabular-nums text-white">
                     {selectedApp.created_at
                       ? new Date(selectedApp.created_at).toLocaleString("id-ID")
                       : "-"}
@@ -571,36 +527,36 @@ export default function AdminApplicationsPage() {
                 </div>
               </div>
 
-              <div className="p-4 bg-charcoal rounded-md border border-white/5 space-y-2">
-                <p className="font-semibold text-muted-gold uppercase text-[10px] tracking-wider">
+              <div className="py-3 border-t border-white/10 space-y-2">
+                <p className="font-semibold text-white text-xs">
                   Kontak Darurat Medis
                 </p>
-                <p className="text-bone">
+                <p className="text-white">
                   Nama: <strong>{selectedApp.emergency_contact_name}</strong> &bull; Telepon: <strong>{selectedApp.emergency_contact_phone}</strong>
                 </p>
               </div>
 
-              <div className="p-4 bg-charcoal rounded-md border border-white/5 space-y-2">
-                <p className="font-semibold text-muted-gold uppercase text-[10px] tracking-wider">
+              <div className="py-3 border-t border-white/10 space-y-2">
+                <p className="font-semibold text-white text-xs">
                   Spesifikasi Kendaraan
                 </p>
-                <p className="text-bone">
+                <p className="text-white">
                   Tipe: <strong>{selectedApp.motorcycle_model}</strong> ({selectedApp.motorcycle_year}) &bull; Plat: <strong>{selectedApp.motorcycle_plate}</strong>
                 </p>
               </div>
 
-              <div className="p-4 bg-charcoal rounded-md border border-white/5 space-y-2">
-                <p className="font-semibold text-muted-gold uppercase text-[10px] tracking-wider">
+              <div className="py-3 border-t border-white/10 space-y-2">
+                <p className="font-semibold text-white text-xs">
                   Alasan Bergabung
                 </p>
-                <p className="text-bone-muted leading-relaxed italic">
+                <p className="text-neutral-400 leading-relaxed italic">
                   &ldquo;{selectedApp.reason_to_join}&rdquo;
                 </p>
               </div>
 
               {selectedApp.rejection_reason && (
-                <div className="p-4 bg-red-950/40 rounded-md border border-red-500/30 space-y-1">
-                  <p className="font-semibold text-red-400 uppercase text-[10px] tracking-wider">
+                <div className="p-4 bg-red-950/40 rounded-md border border-white/15 space-y-1">
+                  <p className="font-semibold text-red-400 text-xs">
                     Catatan Penolakan / Revisi
                   </p>
                   <p className="text-red-200">{selectedApp.rejection_reason}</p>
@@ -623,7 +579,7 @@ export default function AdminApplicationsPage() {
                     Tolak
                   </Button>
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     disabled={actionProcessing}
                     onClick={() => handleRequestRevision(selectedApp.id)}
@@ -633,7 +589,6 @@ export default function AdminApplicationsPage() {
                   <Button
                     variant="default"
                     size="sm"
-                    className="font-bold"
                     disabled={actionProcessing}
                     onClick={() => handleApprove(selectedApp.id)}
                   >

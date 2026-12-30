@@ -12,15 +12,11 @@ export async function GET() {
   try {
     const supabase = createAdminClient();
 
-    // 1. Fetch & sync finance accounts with portal settings
-    const accounts = await syncFinanceAccountsWithSettings(supabase);
+    const [accounts, { data: transactions, error: txErr }] = await Promise.all([
+      syncFinanceAccountsWithSettings(supabase),
+      supabase.from("finance_transactions").select("*").order("transaction_date", { ascending: false }),
+    ]);
     const accountMap = new Map(accounts.map((a) => [a.id, a]));
-
-    // 2. Fetch transactions
-    const { data: transactions, error: txErr } = await supabase
-      .from("finance_transactions")
-      .select("*")
-      .order("transaction_date", { ascending: false });
 
     if (txErr) {
       console.error("GET /api/admin/finance/transactions error:", txErr);

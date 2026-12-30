@@ -16,9 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Html5Qrcode } from "html5-qrcode";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, CloseButton, PageTitle } from "@/components/admin/ui";
 import { NotConnectedNotice } from "@/components/ui/notice";
 import { IS_MOCK_MODE } from "@/lib/mock-mode";
 import { Input } from "@/components/ui/input";
@@ -233,25 +231,19 @@ export default function EventAttendanceScannerPage() {
         <div>
           <Link
             href="/admin/events"
-            className="inline-flex items-center gap-1.5 text-xs text-bone-muted hover:text-muted-gold mb-1"
+            className="inline-flex items-center gap-1.5 text-sm text-neutral-400 hover:text-white mb-1"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Kembali ke Manajemen Event</span>
           </Link>
-          <div className="flex items-center gap-2">
-            <Badge variant="gold">OPERATOR PRESENSI</Badge>
-            <span className="text-xs font-mono text-muted-gold">Event ID: {eventId}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-black uppercase text-bone mt-1">
-            Scanner Presensi QR di Lokasi Start
-          </h1>
+          <PageTitle title="Presensi peserta">Pindai kode QR tiket di titik kumpul, atau catat manual.</PageTitle>
         </div>
 
         {/* Attendance Counter Badge */}
         {totalCount > 0 && (
-        <div className="rounded-xl border border-muted-gold/40 bg-asphalt px-4 py-2 text-right">
-          <p className="text-[10px] uppercase tracking-wider text-bone-muted">Kehadiran Peserta</p>
-          <p className="text-xl font-mono font-bold text-emerald-400">
+        <div className="rounded-md border border-white/15 px-4 py-2 text-right">
+          <p className="text-xs text-neutral-400">Kehadiran Peserta</p>
+          <p className="text-xl tabular-nums font-bold text-emerald-400">
             {attendedCount} / {totalCount} Hadir
           </p>
         </div>
@@ -259,15 +251,15 @@ export default function EventAttendanceScannerPage() {
       </div>
 
       {/* Mode Switcher Tabs */}
-      <div className="flex rounded-lg border border-white/10 bg-asphalt p-1">
+      <div className="flex rounded-lg border border-white/10 p-1">
         <button
           onClick={() => {
             setActiveTab("camera");
           }}
-          className={`flex-1 py-2 text-xs font-bold rounded-md flex items-center justify-center gap-2 transition-colors ${
+          className={`flex-1 py-2 text-sm font-bold rounded-md flex items-center justify-center gap-2 transition-colors ${
             activeTab === "camera"
-              ? "bg-muted-gold text-charcoal shadow-sm"
-              : "text-bone-muted hover:text-bone"
+              ? "bg-white/10"
+              : "text-neutral-400 hover:text-white"
           }`}
         >
           <Camera className="h-4 w-4" />
@@ -279,10 +271,10 @@ export default function EventAttendanceScannerPage() {
             stopScanner();
             setActiveTab("manual");
           }}
-          className={`flex-1 py-2 text-xs font-bold rounded-md flex items-center justify-center gap-2 transition-colors ${
+          className={`flex-1 py-2 text-sm font-bold rounded-md flex items-center justify-center gap-2 transition-colors ${
             activeTab === "manual"
-              ? "bg-muted-gold text-charcoal shadow-sm"
-              : "text-bone-muted hover:text-bone"
+              ? "bg-white/10"
+              : "text-neutral-400 hover:text-white"
           }`}
         >
           <Users className="h-4 w-4" />
@@ -293,10 +285,10 @@ export default function EventAttendanceScannerPage() {
       {/* SCANNER NOTIFICATION POPUP */}
       {lastResult && (
         <div
-          className={`p-4 rounded-xl border flex items-start gap-3 transition-all ${
+          className={`p-4 rounded-md border flex items-start gap-3 transition-all ${
             lastResult.success
-              ? "bg-emerald-950/80 border-emerald-500/50 text-emerald-100"
-              : "bg-red-950/80 border-red-500/50 text-red-100"
+              ? "bg-emerald-950/80 border-white/15 text-emerald-100"
+              : "bg-red-950/80 border-white/15 text-red-100"
           }`}
         >
           {lastResult.success ? (
@@ -308,42 +300,36 @@ export default function EventAttendanceScannerPage() {
             <p className="font-bold text-sm">
               {lastResult.success ? "Check-In Berhasil!" : "Gagal Melakukan Check-In"}
             </p>
-            <p className="text-xs opacity-90">{lastResult.message}</p>
+            <p className="text-sm opacity-90">{lastResult.message}</p>
             {lastResult.data && (
-              <div className="pt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono font-semibold text-emerald-300">
+              <div className="pt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums font-semibold text-emerald-300">
                 <span>Rider: {lastResult.data.memberName}</span>
                 <span>No. KTA: {lastResult.data.memberNumber}</span>
                 <span>Waktu: {lastResult.data.checkedInAt}</span>
               </div>
             )}
           </div>
-          <button
-            onClick={() => setLastResult(null)}
-            className="text-xs opacity-70 hover:opacity-100 font-bold"
-          >
-            ✕
-          </button>
+          <CloseButton onClick={() => setLastResult(null)} />
         </div>
       )}
 
       {/* TAB 1: CAMERA SCANNER */}
       {activeTab === "camera" && (
         <div className="space-y-6">
-          <Card className="border-muted-gold/40 bg-asphalt/80 p-6 flex flex-col items-center text-center space-y-4">
+          <Card className="border-white/15 p-6 flex flex-col items-center text-center space-y-4">
             {/* Viewport for html5-qrcode */}
-            <div className="w-full max-w-sm aspect-square bg-charcoal rounded-xl border-2 border-dashed border-muted-gold/50 flex flex-col items-center justify-center relative overflow-hidden shadow-inner">
+            <div className="w-full max-w-sm aspect-square rounded-md border-2 border-dashed border-white/15 flex flex-col items-center justify-center relative overflow-hidden">
               <div id="reader" className="w-full h-full" />
 
               {!scannerStarted && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 bg-charcoal/90 space-y-3 z-10">
-                  <QrCode className="h-16 w-16 text-muted-gold/60 animate-pulse" />
-                  <p className="text-xs text-bone-muted max-w-xs">
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 space-y-3 z-10">
+                  <QrCode className="h-16 w-16 text-neutral-500" />
+                  <p className="text-sm text-neutral-400 max-w-xs">
                     Posisikan kamera ponsel ke kode QR tiket peserta untuk mencatat kehadiran.
                   </p>
                   <Button
                     onClick={startScanner}
                     size="sm"
-                    className="font-bold text-xs gap-2"
                   >
                     <Camera className="h-4 w-4" />
                     <span>Aktifkan Kamera Scanner</span>
@@ -353,7 +339,7 @@ export default function EventAttendanceScannerPage() {
             </div>
 
             {scannerError && (
-              <div className="flex items-center gap-2 text-xs text-red-300 bg-red-950/60 border border-red-500/30 p-3 rounded-lg max-w-sm">
+              <div className="flex items-center gap-2 text-sm text-red-300 bg-red-950/60 border border-white/15 p-3 rounded-lg max-w-sm">
                 <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
                 <span>{scannerError}</span>
               </div>
@@ -365,7 +351,6 @@ export default function EventAttendanceScannerPage() {
                   variant="destructive"
                   size="sm"
                   onClick={stopScanner}
-                  className="text-xs gap-1.5"
                 >
                   <CameraOff className="h-4 w-4" />
                   <span>Matikan Kamera</span>
@@ -376,14 +361,13 @@ export default function EventAttendanceScannerPage() {
             {/* Quick Test Triggers (For testing on Laptop / Desktop without camera) */}
             {IS_MOCK_MODE && (
             <div className="border-t border-white/5 pt-4 w-full max-w-sm">
-              <p className="text-[10px] font-mono uppercase text-muted-gold mb-2 flex items-center justify-center gap-1.5">
+              <p className="text-xs tabular-nums text-white mb-2 flex items-center justify-center gap-1.5">
                 <Sparkles className="h-3 w-3" /> Quick Simulate Check-In
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-xs text-emerald-400 border-emerald-500/30"
                   onClick={() => handleTestScan("valid")}
                 >
                   Simulasi Scan Valid
@@ -391,7 +375,6 @@ export default function EventAttendanceScannerPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-xs text-red-400 border-red-500/30"
                   onClick={() => handleTestScan("invalid")}
                 >
                   Simulasi Token Palsu
@@ -405,23 +388,23 @@ export default function EventAttendanceScannerPage() {
 
       {/* TAB 2: MANUAL LOOKUP FALLBACK */}
       {activeTab === "manual" && (
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader>
             <CardTitle className="text-base flex items-center justify-between">
               <span>Daftar Peserta Terdaftar ({filteredManual.length})</span>
-              <span className="text-xs text-bone-muted font-normal">
+              <span className="text-sm text-neutral-400 font-normal">
                 Fallback jika kamera peserta retak atau perangkat bermasalah
               </span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-bone-muted" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
               <Input
                 placeholder="Cari nama peserta, nomor KTA, atau nomor plat motor..."
                 value={searchManual}
                 onChange={(e) => setSearchManual(e.target.value)}
-                className="pl-9 text-xs"
+                className="pl-9 text-sm"
               />
             </div>
 
@@ -440,19 +423,19 @@ export default function EventAttendanceScannerPage() {
                 >
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-bone text-sm">{p.fullName}</span>
-                      <span className="font-mono text-xs text-muted-gold font-bold">
+                      <span className="font-bold text-white text-sm">{p.fullName}</span>
+                      <span className="tabular-nums text-sm text-white font-bold">
                         {p.memberNumber}
                       </span>
                     </div>
-                    <p className="text-xs text-bone-muted">
-                      {p.motorcycle} &bull; Plat: <strong className="text-bone">{p.plate}</strong>
+                    <p className="text-sm text-neutral-400">
+                      {p.motorcycle} &bull; Plat: <strong className="text-white">{p.plate}</strong>
                     </p>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
                     {p.status === "attended" ? (
-                      <Badge variant="success" className="text-[10px] gap-1">
+                      <Badge variant="success">
                         <CheckCircle2 className="h-3 w-3" />
                         <span>HADIR ({p.attendedAt || "Tercatat"})</span>
                       </Badge>
@@ -460,7 +443,6 @@ export default function EventAttendanceScannerPage() {
                       <Button
                         size="sm"
                         variant="default"
-                        className="text-xs font-bold gap-1.5"
                         onClick={() => handleManualCheckin(p)}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />

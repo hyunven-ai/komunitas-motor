@@ -2,31 +2,12 @@
 
 import * as React from "react";
 import { downloadCsv, todayForFilename } from "@/lib/download-csv";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Wallet,
-  ArrowUpRight,
-  ArrowDownRight,
-  PlusCircle,
-  Download,
-  Filter,
-  CheckCircle2,
-  Building2,
-  CreditCard,
-  Loader2,
-  RefreshCw,
-  Coins,
-  Pencil,
-  Trash2,
-  History,
-  AlertTriangle,
-  XCircle,
-} from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Wallet, ArrowUpRight, ArrowDownRight, PlusCircle, Download, Filter, CheckCircle2, Loader2, RefreshCw, Pencil, Trash2, AlertTriangle, XCircle } from "lucide-react";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, CloseButton, PageTitle } from "@/components/admin/ui";
+import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
+import { FinanceTabs } from "@/components/admin/finance-tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -73,15 +54,26 @@ interface SummaryData {
   accountBalances: AccountBalance[];
 }
 
+interface TransactionsData {
+  transactions: TransactionEntry[];
+  accounts: FinanceAccount[];
+  summary: SummaryData;
+}
+
+const NO_SUMMARY: SummaryData = { totalIncome: 0, totalExpense: 0, netBalance: 0, accountBalances: [] };
+
+const DATA_URL = "/api/admin/finance/transactions";
+
 export default function AdminTransactionsPage() {
-  const [transactions, setTransactions] = React.useState<TransactionEntry[]>([]);
-  const [accounts, setAccounts] = React.useState<FinanceAccount[]>([]);
-  const [summary, setSummary] = React.useState<SummaryData>({
-    totalIncome: 0,
-    totalExpense: 0,
-    netBalance: 0,
-    accountBalances: [],
-  });
+  const [transactions, setTransactions] = React.useState<TransactionEntry[]>(
+    () => lastAdminData<TransactionsData>(DATA_URL)?.transactions ?? []
+  );
+  const [accounts, setAccounts] = React.useState<FinanceAccount[]>(
+    () => lastAdminData<TransactionsData>(DATA_URL)?.accounts ?? []
+  );
+  const [summary, setSummary] = React.useState<SummaryData>(
+    () => lastAdminData<TransactionsData>(DATA_URL)?.summary ?? NO_SUMMARY
+  );
   const [isLoading, setIsLoading] = React.useState(true);
   const [typeFilter, setTypeFilter] = React.useState<"all" | "income" | "expense">("all");
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -103,6 +95,7 @@ export default function AdminTransactionsPage() {
     handleSubmit: handleSubmitAdd,
     reset: resetAdd,
     setValue: setValueAdd,
+    getValues: getValuesAdd,
     formState: { errors: errorsAdd },
   } = useForm<ManualTransactionInput>({
     resolver: zodResolver(manualTransactionSchema),
@@ -130,8 +123,7 @@ export default function AdminTransactionsPage() {
   const loadTransactionsData = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/admin/finance/transactions");
-      const json = await res.json();
+      const json = await loadAdminData<TransactionsData>(DATA_URL);
 
       if (json.success && json.data) {
         setTransactions(json.data.transactions || []);
@@ -139,7 +131,8 @@ export default function AdminTransactionsPage() {
         if (json.data.summary) {
           setSummary(json.data.summary);
         }
-        if (json.data.accounts && json.data.accounts.length > 0) {
+        // Keep the account that was already chosen in an open form
+        if (json.data.accounts?.length && !getValuesAdd("accountId")) {
           setValueAdd("accountId", json.data.accounts[0].id);
         }
       } else {
@@ -151,7 +144,7 @@ export default function AdminTransactionsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [setValueAdd]);
+  }, [setValueAdd, getValuesAdd]);
 
   React.useEffect(() => {
     loadTransactionsData();
@@ -176,7 +169,7 @@ export default function AdminTransactionsPage() {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/admin/finance/transactions", {
+      const res = await sendAdminChange("/api/admin/finance/transactions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -229,7 +222,7 @@ export default function AdminTransactionsPage() {
     setErrorMessage(null);
 
     try {
-      const res = await fetch("/api/admin/finance/transactions", {
+      const res = await sendAdminChange("/api/admin/finance/transactions", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -266,7 +259,7 @@ export default function AdminTransactionsPage() {
     setErrorMessage(null);
 
     try {
-      const res = await fetch(
+      const res = await sendAdminChange(
         `/api/admin/finance/transactions?id=${deletingTransaction.id}`,
         { method: "DELETE" }
       );
@@ -320,16 +313,8 @@ export default function AdminTransactionsPage() {
   return (
     <div className="space-y-6">
       {/* Top Banner & Sub-Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">BUKU KAS & TRANSAKSI</Badge>
-          <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-            Buku Kas Umum Komunitas
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Pencatatan real-time seluruh arus kas masuk dan kas keluar organisasi secara transparan dan akuntabel.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Buku kas">Semua uang masuk dan keluar komunitas.</PageTitle>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -337,7 +322,6 @@ export default function AdminTransactionsPage() {
             size="sm"
             onClick={loadTransactionsData}
             disabled={isLoading}
-            className="text-xs gap-1.5 text-bone-muted hover:text-bone"
             title="Refresh Data"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
@@ -348,16 +332,14 @@ export default function AdminTransactionsPage() {
             variant="outline"
             size="sm"
             onClick={handleExportCSV}
-            className="text-xs gap-1.5 border-white/15 hover:border-muted-gold"
           >
-            <Download className="h-3.5 w-3.5 text-muted-gold" />
+            <Download className="h-3.5 w-3.5 text-neutral-500" />
             <span>Ekspor CSV</span>
           </Button>
           <Button
             variant="default"
             size="sm"
             onClick={() => setShowAddModal(true)}
-            className="text-xs font-bold gap-1.5"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             <span>Catat Transaksi Manual</span>
@@ -366,49 +348,23 @@ export default function AdminTransactionsPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex gap-2 border-b border-white/10 pb-3 overflow-x-auto">
-        <Link
-          href="/admin/finance"
-          className="px-3.5 py-1.5 rounded-md text-xs font-medium text-bone-muted hover:text-bone hover:bg-white/5 whitespace-nowrap"
-        >
-          Verifikasi Pembayaran
-        </Link>
-        <Link
-          href="/admin/finance/transactions"
-          className="px-3.5 py-1.5 rounded-md text-xs font-bold bg-muted-gold text-charcoal shadow whitespace-nowrap"
-        >
-          Buku Kas (Ledger)
-        </Link>
-        <Link
-          href="/admin/finance/reports"
-          className="px-3.5 py-1.5 rounded-md text-xs font-medium text-bone-muted hover:text-bone hover:bg-white/5 whitespace-nowrap"
-        >
-          Laporan Keuangan Event
-        </Link>
-        <Link
-          href="/admin/finance/logs"
-          className="px-3.5 py-1.5 rounded-md text-xs font-medium text-bone-muted hover:text-bone hover:bg-white/5 whitespace-nowrap flex items-center gap-1.5"
-        >
-          <History className="h-3.5 w-3.5 text-muted-gold" />
-          <span>Log Riwayat Aktivitas</span>
-        </Link>
-      </div>
+      <FinanceTabs />
 
       {/* Success / Error Toast */}
       {successMessage && (
-        <div className="flex items-center gap-2 p-4 rounded-lg bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 text-xs shadow-lg animate-in fade-in">
+        <div className="flex items-center gap-2 p-4 rounded-lg bg-emerald-950/80 border border-white/15 text-emerald-200 text-sm animate-in fade-in">
           <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div role="alert" className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-xl flex items-center justify-between p-4 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 text-xs shadow-lg animate-in fade-in">
+        <div role="alert" className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-xl flex items-center justify-between p-4 rounded-lg bg-red-950/80 border border-white/15 text-red-200 text-sm animate-in fade-in">
           <div className="flex items-center gap-2">
             <XCircle className="h-4 w-4 text-red-400 shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button onClick={() => setErrorMessage(null)} className="underline text-xs">
+          <button onClick={() => setErrorMessage(null)} className="underline text-sm">
             Tutup
           </button>
         </div>
@@ -417,54 +373,54 @@ export default function AdminTransactionsPage() {
       {/* Balance Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Total Kas Masuk */}
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-mono uppercase text-bone-muted flex items-center justify-between">
+            <CardTitle className="text-sm tabular-nums text-neutral-400 flex items-center justify-between">
               <span>Total Kas Masuk</span>
               <ArrowDownRight className="h-4 w-4 text-emerald-400" />
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-mono font-bold text-emerald-400">
+            <div className="text-2xl tabular-nums font-bold text-emerald-400">
               {formatRupiah(summary.totalIncome)}
             </div>
-            <p className="text-[11px] text-bone-muted mt-1">
+            <p className="text-xs text-neutral-400 mt-1">
               Dari iuran pendaftaran event & sponsor
             </p>
           </CardContent>
         </Card>
 
         {/* Total Kas Keluar */}
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-mono uppercase text-bone-muted flex items-center justify-between">
+            <CardTitle className="text-sm tabular-nums text-neutral-400 flex items-center justify-between">
               <span>Total Kas Keluar</span>
               <ArrowUpRight className="h-4 w-4 text-red-400" />
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-mono font-bold text-red-400">
+            <div className="text-2xl tabular-nums font-bold text-red-400">
               {formatRupiah(summary.totalExpense)}
             </div>
-            <p className="text-[11px] text-bone-muted mt-1">
+            <p className="text-xs text-neutral-400 mt-1">
               Logistik, akomodasi, & operasional
             </p>
           </CardContent>
         </Card>
 
         {/* Saldo Bersih Kas Komunitas */}
-        <Card className="border-muted-gold/30 bg-asphalt/80">
+        <Card className="border-white/15">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-mono uppercase text-muted-gold flex items-center justify-between">
+            <CardTitle className="text-sm tabular-nums text-white flex items-center justify-between">
               <span>Saldo Kas Komunitas</span>
-              <Wallet className="h-4 w-4 text-muted-gold" />
+              <Wallet className="h-4 w-4 text-neutral-500" />
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-mono font-bold text-bone">
+            <div className="text-2xl tabular-nums font-bold text-white">
               {formatRupiah(summary.netBalance)}
             </div>
-            <p className="text-[11px] text-bone-muted mt-1">
+            <p className="text-xs text-neutral-400 mt-1">
               Total saldo likuid saat ini
             </p>
           </CardContent>
@@ -477,11 +433,11 @@ export default function AdminTransactionsPage() {
           {summary.accountBalances.map((acc) => (
             <div
               key={acc.id}
-              className="p-3 rounded-lg bg-charcoal border border-white/5 flex items-center justify-between"
+              className="py-3 border-t border-white/10 flex items-center justify-between"
             >
               <div className="space-y-0.5">
-                <span className="text-xs font-bold text-bone block">{acc.name}</span>
-                <span className="text-[10px] font-mono text-bone-muted">
+                <span className="text-sm font-bold text-white block">{acc.name}</span>
+                <span className="text-xs tabular-nums text-neutral-400">
                   {acc.accountNumber
                     ? `${acc.accountNumber}${acc.accountHolder ? ` • a.n. ${acc.accountHolder}` : ""}`
                     : "Kas Tunai Fisik (HQ)"}
@@ -489,13 +445,13 @@ export default function AdminTransactionsPage() {
               </div>
               <div className="text-right">
                 <span
-                  className={`text-xs font-mono font-bold block ${
-                    acc.balance >= 0 ? "text-muted-gold" : "text-red-400"
+                  className={`text-sm tabular-nums font-bold block ${
+                    acc.balance >= 0 ? "text-white" : "text-red-400"
                   }`}
                 >
                   {formatRupiah(acc.balance)}
                 </span>
-                <span className="text-[10px] text-bone-muted">Saldo Akun</span>
+                <span className="text-xs text-neutral-400">Saldo Akun</span>
               </div>
             </div>
           ))}
@@ -509,38 +465,38 @@ export default function AdminTransactionsPage() {
             placeholder="Cari deskripsi, kategori, rekening, nomor nota..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="text-xs sm:w-80 bg-asphalt border-white/10"
+            className="text-sm sm:w-80 border-white/10"
           />
         </div>
 
         <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-          <Filter className="h-3.5 w-3.5 text-bone-muted mr-1 shrink-0" />
+          <Filter className="h-3.5 w-3.5 text-neutral-400 mr-1 shrink-0" />
           <button
             onClick={() => setTypeFilter("all")}
-            className={`px-3 py-1.5 rounded text-xs font-medium transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded text-sm font-medium transition-all whitespace-nowrap ${
               typeFilter === "all"
-                ? "bg-muted-gold text-charcoal font-bold"
-                : "bg-asphalt text-bone-muted hover:text-bone border border-white/5"
+                ? "bg-white/10 font-bold"
+                : "text-neutral-400 hover:text-white border border-white/5"
             }`}
           >
             Semua ({transactions.length})
           </button>
           <button
             onClick={() => setTypeFilter("income")}
-            className={`px-3 py-1.5 rounded text-xs font-medium transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded text-sm font-medium transition-all whitespace-nowrap ${
               typeFilter === "income"
                 ? "bg-emerald-600 text-white font-bold"
-                : "bg-asphalt text-bone-muted hover:text-bone border border-white/5"
+                : "text-neutral-400 hover:text-white border border-white/5"
             }`}
           >
             Kas Masuk
           </button>
           <button
             onClick={() => setTypeFilter("expense")}
-            className={`px-3 py-1.5 rounded text-xs font-medium transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded text-sm font-medium transition-all whitespace-nowrap ${
               typeFilter === "expense"
                 ? "bg-red-600 text-white font-bold"
-                : "bg-asphalt text-bone-muted hover:text-bone border border-white/5"
+                : "text-neutral-400 hover:text-white border border-white/5"
             }`}
           >
             Kas Keluar
@@ -549,20 +505,20 @@ export default function AdminTransactionsPage() {
       </div>
 
       {/* Transactions Table Card */}
-      <Card className="border-white/10 bg-asphalt/60 backdrop-blur-sm overflow-hidden">
+      <Card className="border-white/10 overflow-hidden">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <CardTitle className="text-lg flex items-center gap-2">
             <span>Rincian Mutasi Buku Kas</span>
-            {isLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-gold" />}
+            {isLoading && <Loader2 className="h-4 w-4 animate-spin text-neutral-500" />}
           </CardTitle>
-          <span className="text-xs text-bone-muted">
+          <span className="text-sm text-neutral-400">
             {filtered.length} Transaksi Tercatat
           </span>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-charcoal/80 border-b border-white/10 text-bone-muted font-mono uppercase text-[11px]">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-white/10 text-neutral-400 tabular-nums text-xs">
                 <tr>
                   <th className="py-3 px-4">Waktu</th>
                   <th className="py-3 px-4">Tipe</th>
@@ -573,54 +529,54 @@ export default function AdminTransactionsPage() {
                   <th className="py-3 px-4 text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-bone">
+              <tbody className="divide-y divide-white/5 text-white">
                 {isLoading && transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-bone-muted">
+                    <td colSpan={7} className="py-12 text-center text-neutral-400">
                       <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin text-muted-gold" />
+                        <Loader2 className="h-4 w-4 animate-spin text-neutral-500" />
                         <span>Memuat buku kas...</span>
                       </div>
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-bone-muted">
+                    <td colSpan={7} className="py-12 text-center text-neutral-400">
                       Tidak ada transaksi kas yang sesuai dengan pencarian filter.
                     </td>
                   </tr>
                 ) : (
                   filtered.map((t) => (
                     <tr key={t.id} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-3 px-4 font-mono text-bone-muted whitespace-nowrap">
+                      <td className="py-3 px-4 tabular-nums text-neutral-400 whitespace-nowrap">
                         {t.date}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         {t.type === "income" ? (
-                          <Badge variant="success" className="text-[10px] gap-1 font-mono">
+                          <Badge variant="success">
                             <ArrowDownRight className="h-3 w-3" />
-                            <span>MASUK</span>
+                            <span>Masuk</span>
                           </Badge>
                         ) : (
-                          <Badge variant="destructive" className="text-[10px] gap-1 font-mono">
+                          <Badge variant="destructive">
                             <ArrowUpRight className="h-3 w-3" />
-                            <span>KELUAR</span>
+                            <span>Keluar</span>
                           </Badge>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-bone font-medium whitespace-nowrap">
+                      <td className="py-3 px-4 text-white font-medium whitespace-nowrap">
                         {t.accountName}
                       </td>
                       <td className="py-3 px-4 max-w-md">
-                        <div className="font-semibold text-bone">{t.category}</div>
-                        <div className="text-bone-muted text-[11px] line-clamp-2">
+                        <div className="font-semibold text-white">{t.category}</div>
+                        <div className="text-neutral-400 text-xs line-clamp-2">
                           {t.description}
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-muted-gold whitespace-nowrap">
+                      <td className="py-3 px-4 tabular-nums text-xs text-white whitespace-nowrap">
                         {t.referenceNumber || "-"}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold whitespace-nowrap">
+                      <td className="py-3 px-4 text-right tabular-nums font-bold whitespace-nowrap">
                         <span
                           className={t.type === "income" ? "text-emerald-400" : "text-red-400"}
                         >
@@ -633,7 +589,7 @@ export default function AdminTransactionsPage() {
                             size="sm"
                             variant="ghost"
                             onClick={() => handleStartEdit(t)}
-                            className="h-7 w-7 p-0 text-muted-gold hover:text-bone hover:bg-white/10"
+                            className="w-7"
                             title="Edit Transaksi"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -642,7 +598,7 @@ export default function AdminTransactionsPage() {
                             size="sm"
                             variant="ghost"
                             onClick={() => setDeletingTransaction(t)}
-                            className="h-7 w-7 p-0 text-red-400 hover:text-red-200 hover:bg-red-950/40"
+                            className="w-7"
                             title="Hapus Transaksi"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -660,31 +616,26 @@ export default function AdminTransactionsPage() {
 
       {/* MODAL: ADD MANUAL TRANSACTION */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-lg rounded-xl border border-muted-gold/40 bg-asphalt p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <Badge variant="gold">ENTRI BUKU KAS</Badge>
-                <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+                <Badge variant="default">Entri buku kas</Badge>
+                <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                   Catat Transaksi Manual
                 </h3>
               </div>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="text-bone-muted hover:text-bone text-base p-1"
-              >
-                ✕
-              </button>
+              <CloseButton onClick={() => setShowAddModal(false)} />
             </div>
 
             <form onSubmit={handleSubmitAdd(onSubmitTransaction)} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 {/* Tipe Transaksi */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Jenis Arus Kas *</Label>
+                  <Label className="text-sm">Jenis Arus Kas *</Label>
                   <select
                     {...registerAdd("type")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     <option value="expense">Kas Keluar (Pengeluaran)</option>
                     <option value="income">Kas Masuk (Penerimaan)</option>
@@ -693,10 +644,10 @@ export default function AdminTransactionsPage() {
 
                 {/* Rekening Kas */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Rekening Kas *</Label>
+                  <Label className="text-sm">Rekening Kas *</Label>
                   <select
                     {...registerAdd("accountId")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     {accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
@@ -705,7 +656,7 @@ export default function AdminTransactionsPage() {
                     ))}
                   </select>
                   {errorsAdd.accountId && (
-                    <p className="text-[10px] text-red-400">{errorsAdd.accountId.message}</p>
+                    <p className="text-xs text-red-400">{errorsAdd.accountId.message}</p>
                   )}
                 </div>
               </div>
@@ -713,53 +664,53 @@ export default function AdminTransactionsPage() {
               <div className="grid grid-cols-2 gap-3">
                 {/* Kategori */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Kategori Transaksi *</Label>
+                  <Label className="text-sm">Kategori Transaksi *</Label>
                   <Input
                     {...registerAdd("category")}
                     placeholder="Contoh: Logistik, Konsumsi, Bensin"
-                    className="text-xs bg-charcoal border-white/10"
+                    className="text-sm border-white/10"
                   />
                   {errorsAdd.category && (
-                    <p className="text-[10px] text-red-400">{errorsAdd.category.message}</p>
+                    <p className="text-xs text-red-400">{errorsAdd.category.message}</p>
                   )}
                 </div>
 
                 {/* Nominal */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Nominal (Rupiah) *</Label>
+                  <Label className="text-sm">Nominal (Rupiah) *</Label>
                   <Input
                     type="number"
                     {...registerAdd("amount", { valueAsNumber: true })}
                     placeholder="150000"
-                    className="text-xs bg-charcoal border-white/10 font-mono"
+                    className="text-sm border-white/10 tabular-nums"
                   />
                   {errorsAdd.amount && (
-                    <p className="text-[10px] text-red-400">{errorsAdd.amount.message}</p>
+                    <p className="text-xs text-red-400">{errorsAdd.amount.message}</p>
                   )}
                 </div>
               </div>
 
               {/* No. Referensi / Nota */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Nomor Referensi / Nota / Invoice (Opsional)</Label>
+                <Label className="text-sm">Nomor Referensi / Nota / Invoice (Opsional)</Label>
                 <Input
                   {...registerAdd("referenceNumber")}
                   placeholder="Contoh: NOTA-0812, PO-KAOS-2026, SPON-CASTROL"
-                  className="text-xs bg-charcoal border-white/10 font-mono"
+                  className="text-sm border-white/10 tabular-nums"
                 />
               </div>
 
               {/* Deskripsi */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Deskripsi & Rincian Pengeluaran/Penerimaan *</Label>
+                <Label className="text-sm">Deskripsi & Rincian Pengeluaran/Penerimaan *</Label>
                 <Textarea
                   rows={3}
                   {...registerAdd("description")}
                   placeholder="Jelaskan peruntukan dana secara lengkap dan dapat dipertanggungjawabkan..."
-                  className="text-xs bg-charcoal border-white/10"
+                  className="text-sm border-white/10"
                 />
                 {errorsAdd.description && (
-                  <p className="text-[10px] text-red-400">{errorsAdd.description.message}</p>
+                  <p className="text-xs text-red-400">{errorsAdd.description.message}</p>
                 )}
               </div>
 
@@ -770,7 +721,6 @@ export default function AdminTransactionsPage() {
                   size="sm"
                   disabled={isSubmitting}
                   onClick={() => setShowAddModal(false)}
-                  className="text-xs"
                 >
                   Batal
                 </Button>
@@ -779,7 +729,6 @@ export default function AdminTransactionsPage() {
                   variant="default"
                   size="sm"
                   disabled={isSubmitting}
-                  className="text-xs font-bold gap-1.5"
                 >
                   {isSubmitting ? (
                     <>
@@ -801,31 +750,26 @@ export default function AdminTransactionsPage() {
 
       {/* MODAL: EDIT TRANSACTION */}
       {editingTransaction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-lg rounded-xl border border-muted-gold/40 bg-asphalt p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <Badge variant="gold">PERUBAHAN TRANSAKSI</Badge>
-                <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+                <Badge variant="default">Perubahan transaksi</Badge>
+                <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                   Edit Transaksi Kas
                 </h3>
               </div>
-              <button
-                onClick={() => setEditingTransaction(null)}
-                className="text-bone-muted hover:text-bone text-base p-1"
-              >
-                ✕
-              </button>
+              <CloseButton onClick={() => setEditingTransaction(null)} />
             </div>
 
             <form onSubmit={handleSubmitEdit(onSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 {/* Tipe Transaksi */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Jenis Arus Kas *</Label>
+                  <Label className="text-sm">Jenis Arus Kas *</Label>
                   <select
                     {...registerEdit("type")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     <option value="expense">Kas Keluar (Pengeluaran)</option>
                     <option value="income">Kas Masuk (Penerimaan)</option>
@@ -834,10 +778,10 @@ export default function AdminTransactionsPage() {
 
                 {/* Rekening Kas */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Rekening Kas *</Label>
+                  <Label className="text-sm">Rekening Kas *</Label>
                   <select
                     {...registerEdit("accountId")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     {accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
@@ -846,7 +790,7 @@ export default function AdminTransactionsPage() {
                     ))}
                   </select>
                   {errorsEdit.accountId && (
-                    <p className="text-[10px] text-red-400">{errorsEdit.accountId.message}</p>
+                    <p className="text-xs text-red-400">{errorsEdit.accountId.message}</p>
                   )}
                 </div>
               </div>
@@ -854,53 +798,53 @@ export default function AdminTransactionsPage() {
               <div className="grid grid-cols-2 gap-3">
                 {/* Kategori */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Kategori Transaksi *</Label>
+                  <Label className="text-sm">Kategori Transaksi *</Label>
                   <Input
                     {...registerEdit("category")}
                     placeholder="Contoh: Logistik, Konsumsi, Bensin"
-                    className="text-xs bg-charcoal border-white/10"
+                    className="text-sm border-white/10"
                   />
                   {errorsEdit.category && (
-                    <p className="text-[10px] text-red-400">{errorsEdit.category.message}</p>
+                    <p className="text-xs text-red-400">{errorsEdit.category.message}</p>
                   )}
                 </div>
 
                 {/* Nominal */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Nominal (Rupiah) *</Label>
+                  <Label className="text-sm">Nominal (Rupiah) *</Label>
                   <Input
                     type="number"
                     {...registerEdit("amount", { valueAsNumber: true })}
                     placeholder="150000"
-                    className="text-xs bg-charcoal border-white/10 font-mono"
+                    className="text-sm border-white/10 tabular-nums"
                   />
                   {errorsEdit.amount && (
-                    <p className="text-[10px] text-red-400">{errorsEdit.amount.message}</p>
+                    <p className="text-xs text-red-400">{errorsEdit.amount.message}</p>
                   )}
                 </div>
               </div>
 
               {/* No. Referensi / Nota */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Nomor Referensi / Nota / Invoice (Opsional)</Label>
+                <Label className="text-sm">Nomor Referensi / Nota / Invoice (Opsional)</Label>
                 <Input
                   {...registerEdit("referenceNumber")}
                   placeholder="Contoh: NOTA-0812, PO-KAOS-2026, SPON-CASTROL"
-                  className="text-xs bg-charcoal border-white/10 font-mono"
+                  className="text-sm border-white/10 tabular-nums"
                 />
               </div>
 
               {/* Deskripsi */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Deskripsi & Rincian Transaksi *</Label>
+                <Label className="text-sm">Deskripsi & Rincian Transaksi *</Label>
                 <Textarea
                   rows={3}
                   {...registerEdit("description")}
                   placeholder="Jelaskan peruntukan dana..."
-                  className="text-xs bg-charcoal border-white/10"
+                  className="text-sm border-white/10"
                 />
                 {errorsEdit.description && (
-                  <p className="text-[10px] text-red-400">{errorsEdit.description.message}</p>
+                  <p className="text-xs text-red-400">{errorsEdit.description.message}</p>
                 )}
               </div>
 
@@ -911,7 +855,6 @@ export default function AdminTransactionsPage() {
                   size="sm"
                   disabled={isSubmitting}
                   onClick={() => setEditingTransaction(null)}
-                  className="text-xs"
                 >
                   Batal
                 </Button>
@@ -920,7 +863,6 @@ export default function AdminTransactionsPage() {
                   variant="default"
                   size="sm"
                   disabled={isSubmitting}
-                  className="text-xs font-bold gap-1.5"
                 >
                   {isSubmitting ? (
                     <>
@@ -942,39 +884,39 @@ export default function AdminTransactionsPage() {
 
       {/* MODAL: DELETE CONFIRMATION */}
       {deletingTransaction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-md rounded-xl border border-red-500/40 bg-asphalt p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="border-b border-white/10 pb-3">
-              <Badge variant="destructive" className="flex items-center gap-1 w-fit">
+              <Badge variant="destructive" className="w-fit">
                 <AlertTriangle className="h-3 w-3" />
                 <span>KONFIRMASI PENGHAPUSAN</span>
               </Badge>
-              <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+              <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                 Hapus Transaksi Kas?
               </h3>
-              <p className="text-xs text-bone-muted mt-0.5">
+              <p className="text-sm text-neutral-400 mt-0.5">
                 Tindakan ini akan menghapus catatan transaksi dari buku kas dan menyesuaikan saldo akun kas secara otomatis. Riwayat penghapusan akan dicatat pada audit log.
               </p>
             </div>
 
-            <div className="p-3 bg-charcoal rounded-lg border border-white/5 space-y-1.5 text-xs">
+            <div className="py-3 border-t border-white/10 space-y-1.5 text-sm">
               <div className="flex justify-between">
-                <span className="text-bone-muted">Kategori:</span>
-                <span className="font-bold text-bone">{deletingTransaction.category}</span>
+                <span className="text-neutral-400">Kategori:</span>
+                <span className="font-bold text-white">{deletingTransaction.category}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-bone-muted">Nominal:</span>
-                <span className="font-mono font-bold text-red-400">
+                <span className="text-neutral-400">Nominal:</span>
+                <span className="tabular-nums font-bold text-red-400">
                   {formatRupiah(deletingTransaction.amount)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-bone-muted">Rekening:</span>
-                <span className="font-medium text-bone">{deletingTransaction.accountName}</span>
+                <span className="text-neutral-400">Rekening:</span>
+                <span className="font-medium text-white">{deletingTransaction.accountName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-bone-muted">Deskripsi:</span>
-                <span className="text-bone truncate max-w-[200px]">
+                <span className="text-neutral-400">Deskripsi:</span>
+                <span className="text-white truncate max-w-[200px]">
                   {deletingTransaction.description}
                 </span>
               </div>
@@ -986,7 +928,6 @@ export default function AdminTransactionsPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={() => setDeletingTransaction(null)}
-                className="text-xs"
               >
                 Batal
               </Button>
@@ -995,7 +936,6 @@ export default function AdminTransactionsPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="text-xs font-bold gap-1.5"
               >
                 {isDeleting ? (
                   <>

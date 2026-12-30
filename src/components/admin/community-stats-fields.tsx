@@ -37,7 +37,7 @@ export function CommunityStatsFields({
           id={`${id}-show`}
           checked={value.showCommunityStats !== false}
           onChange={(e) => onChange({ showCommunityStats: e.target.checked })}
-          className="h-4 w-4 rounded border-white/20 bg-charcoal text-red-600 focus:ring-red-500"
+          className="h-4 w-4 rounded border-white/20 text-red-600 focus:ring-red-500"
         />
         Tampilkan di beranda
       </label>
@@ -54,13 +54,13 @@ export function CommunityStatsFields({
               onChange={(e) => onChange({ [key]: e.target.value })}
               placeholder={`Contoh: ${example}`}
               maxLength={12}
-              className="text-sm bg-charcoal border-white/10"
+              className="text-sm border-white/10"
             />
           </div>
         ))}
       </div>
 
-      <p className="text-xs text-bone-muted">
+      <p className="text-sm text-neutral-400">
         Angka yang dikosongkan tidak ditampilkan. Tahun berdiri juga dipakai di footer dan teks perkenalan beranda.
       </p>
     </div>

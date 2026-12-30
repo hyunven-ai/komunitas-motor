@@ -4,11 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Shield, KeyRound, Mail, AlertCircle, Loader2, ArrowRight, Lock, ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { authErrorMessage } from "@/lib/auth/messages";
 import { safeRedirectPath } from "@/lib/auth/redirect";
@@ -79,132 +77,69 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#0b0d14] px-4 py-12 text-[#f1f5f9] relative overflow-hidden selection:bg-red-600 selection:text-white">
-      {/* Background cosmic radial glow */}
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-red-600/10 via-neutral-500/5 to-transparent blur-[120px] rounded-full pointer-events-none" />
+    <div className="admin-portal-theme flex min-h-screen flex-col items-center justify-center bg-[#080b10] px-4 py-12 text-white">
+      <main className="w-full max-w-sm">
+        <Link href="/" className="inline-block" aria-label="Kembali ke situs publik">
+          <Image src="/logo.png" alt="Borneo Brotherhood" width={260} height={58} priority className="h-12 w-auto object-contain" />
+        </Link>
 
-      {/* Top Logo */}
-      <Link href="/" className="mb-6 flex flex-col items-center gap-2 group relative z-10 text-center">
-        <Image
-          src="/logo.png"
-          alt="Borneo Brotherhood"
-          width={260}
-          height={58}
-          priority
-          className="h-14 sm:h-16 w-auto object-contain transition-transform group-hover:scale-105 drop-shadow-[0_2px_14px_rgba(239,68,68,0.35)]"
-        />
-        <span className="text-[10px] tracking-widest text-red-400 font-mono uppercase font-semibold flex items-center justify-center gap-1.5">
-          Executive Control Desk <span className="text-[9px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30 font-mono">HQ</span>
-        </span>
-      </Link>
+        <h1 className="mt-10 font-display text-4xl font-bold uppercase leading-tight tracking-tight">Panel pengurus</h1>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-400">Khusus pengurus komunitas. Masuk dengan akun pengurus.</p>
 
-      <main className="w-full max-w-md relative z-10">
-        <Card className="border-white/[0.08] bg-[#131724] shadow-2xl backdrop-blur-md text-[#f1f5f9]">
-          <CardHeader className="space-y-1.5 text-center pb-4">
-            <div className="mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-red-950/60 border border-red-500/30 text-red-400">
-              <Lock className="h-5 w-5" />
-            </div>
-            <CardTitle className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-              Login Pengurus & Admin
-            </CardTitle>
-            <CardDescription className="text-xs text-slate-400">
-              Akses terbatas khusus Dewan Pengurus, Tim Sekretariat & Bendahara Komunitas.
-            </CardDescription>
-          </CardHeader>
+        {errorMessage && (
+          <p role="alert" className="mt-6 border-l-2 border-red-500! pl-3 text-sm leading-relaxed text-red-300">
+            {errorMessage}
+          </p>
+        )}
 
-          <CardContent className="space-y-4">
-            {errorMessage && (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-950/40 p-3 text-xs text-rose-300">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
-                <span className="leading-relaxed">{errorMessage}</span>
-              </div>
-            )}
+        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="admin-email" className="text-sm font-medium normal-case tracking-normal text-neutral-300">
+              Email
+            </Label>
+            <Input
+              id="admin-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-12 text-base"
+              required
+            />
+          </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="admin-email" className="text-xs font-medium text-slate-300">
-                  Email Administrator HQ
-                </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                  <Input
-                    id="admin-email"
-                    type="email"
-                    placeholder="admin@brotherhood.id"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-9 h-10 text-xs bg-[#171b29] border-white/10 text-white placeholder-slate-500 focus:border-red-500/50"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="admin-password" className="text-xs font-medium text-slate-300">
-                    Kata Sandi Keamanan
-                  </Label>
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs text-red-400 hover:text-red-300 transition-colors"
-                  >
-                    Bantuan sandi?
-                  </Link>
-                </div>
-                <div className="relative">
-                  <KeyRound className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                  <Input
-                    id="admin-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pl-9 h-10 text-xs bg-[#171b29] border-white/10 text-white placeholder-slate-500 focus:border-red-500/50"
-                    required
-                  />
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full h-10 font-semibold text-xs bg-red-600 hover:bg-red-700 text-white shadow-[0_0_15px_rgba(220,38,38,0.35)] mt-2 transition-all"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    <span>Mengautentikasi Sesi HQ...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Masuk ke Panel Pengurus</span>
-                    <ArrowRight className="h-4 w-4 ml-1.5" />
-                  </>
-                )}
-              </Button>
-            </form>
-          </CardContent>
-
-          <CardFooter className="flex flex-col gap-3 pt-0 text-center">
-            <div className="w-full pt-3 border-t border-white/[0.06]">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
-              >
-                <ArrowLeft className="h-3.5 w-3.5 text-red-500" />
-                <span>Bukan pengurus? Masuk sebagai Anggota Komunitas</span>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="admin-password" className="text-sm font-medium normal-case tracking-normal text-neutral-300">
+                Kata sandi
+              </Label>
+              <Link href="/forgot-password" className="text-sm text-neutral-400 underline-offset-4 hover:text-white hover:underline">
+                Lupa kata sandi?
               </Link>
             </div>
-          </CardFooter>
-        </Card>
-      </main>
+            <Input
+              id="admin-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="h-12 text-base"
+              required
+            />
+          </div>
 
-      {/* Footer Back Link */}
-      <p className="mt-6 text-center text-xs text-slate-400 relative z-10">
-        <Link href="/" className="text-slate-400 hover:text-white transition-colors">
-          &larr; Kembali ke Website Publik
-        </Link>
-      </p>
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Memeriksa akun..." : "Masuk"}
+          </Button>
+        </form>
+
+        <div className="mt-8 border-t border-white/10 pt-5 text-sm text-neutral-400">
+          Bukan pengurus?{" "}
+          <Link href="/login" className="text-white underline underline-offset-4">
+            Masuk sebagai anggota
+          </Link>
+        </div>
+      </main>
     </div>
   );
 }

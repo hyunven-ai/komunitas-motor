@@ -9,14 +9,22 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const canManageAccounts = (await staffWith("manage_accounts")) !== null;
     const supabase = createAdminClient();
 
-    // 1. Fetch all members
-    const { data: members, error: memErr } = await supabase
-      .from("members")
-      .select("*")
-      .order("created_at", { ascending: false });
+    // 1. Everything that does not depend on the member list itself
+    const [staff, { data: members, error: memErr }, authUsers] = await Promise.all([
+      staffWith("manage_accounts"),
+      supabase.from("members").select("*").order("created_at", { ascending: false }),
+      // Emails and usernames live in auth.users. The list still works without them.
+      supabase.auth.admin.listUsers({ perPage: 1000 }).then(
+        ({ data }) => data?.users ?? [],
+        (e) => {
+          console.warn("Could not list auth users for email/username map:", e);
+          return [];
+        }
+      ),
+    ]);
+    const canManageAccounts = staff !== null;
 
     if (memErr) {
       console.error("GET /api/admin/members error:", memErr);
@@ -29,50 +37,28 @@ export async function GET() {
     if (!members || members.length === 0) {
       return NextResponse.json({
         success: true,
-        data: [],
-        canManageAccounts,
+        data: { members: [], canManageAccounts },
       });
     }
 
-    // 2. Fetch profiles for user_ids
+    // 2. Profiles, and applications to backfill emails and usernames
     const userIds = members.map((m) => m.user_id).filter(Boolean);
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("*")
-      .in("id", userIds);
+    const [{ data: profiles }, { data: apps }] = await Promise.all([
+      supabase.from("profiles").select("*").in("id", userIds),
+      supabase
+        .from("membership_applications")
+        .select("user_id, email, username, full_name, phone_number, city, reason_to_join")
+        .in("user_id", userIds),
+    ]);
 
     const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
-
-    // 3. Also fetch applications to backfill emails and usernames if needed
-    const { data: apps } = await supabase
-      .from("membership_applications")
-      .select("user_id, email, username, full_name, phone_number, city, reason_to_join")
-      .in("user_id", userIds);
-
     const appMap = new Map((apps || []).map((a) => [a.user_id, a]));
-
-    // 4. Fetch auth users to get email and username directly from auth.users
     const authEmailMap = new Map<string, string>();
     const authUsernameMap = new Map<string, string>();
-    try {
-      const { data: authUsers } = await supabase.auth.admin.listUsers({
-        perPage: 1000,
-      });
-      if (authUsers?.users) {
-        for (const u of authUsers.users) {
-          if (u.id) {
-            if (u.email) {
-              authEmailMap.set(u.id, u.email);
-            }
-            const uName = (u.user_metadata?.username as string) || null;
-            if (uName) {
-              authUsernameMap.set(u.id, uName);
-            }
-          }
-        }
-      }
-    } catch (e) {
-      console.warn("Could not list auth users for email/username map:", e);
+    for (const u of authUsers) {
+      if (u.email) authEmailMap.set(u.id, u.email);
+      const username = u.user_metadata?.username as string | undefined;
+      if (username) authUsernameMap.set(u.id, username);
     }
 
     const combined: Member[] = members.map((m) => {
@@ -113,8 +99,7 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
-      data: combined,
-      canManageAccounts,
+      data: { members: combined, canManageAccounts },
     });
   } catch (err: unknown) {
     console.error("GET /api/admin/members catch:", err);

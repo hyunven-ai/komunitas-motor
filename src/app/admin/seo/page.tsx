@@ -2,35 +2,12 @@
 
 import * as React from "react";
 import { LoadError } from "@/components/ui/notice";
-import Link from "next/link";
-import {
-  Globe,
-  Search,
-  Sparkles,
-  Bot,
-  Layers,
-  MapPin,
-  Image as ImageIcon,
-  Save,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  RefreshCw,
-  Copy,
-  Check,
-  TrendingUp,
-  Cpu,
-  ShieldCheck,
-  FileText,
-  Activity,
-  Compass,
-} from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Globe, Sparkles, Bot, Image as ImageIcon, Save, CheckCircle2, AlertCircle, ExternalLink, RefreshCw, TrendingUp, Cpu } from "lucide-react";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, PageTitle } from "@/components/admin/ui";
+import { sendAdminChange } from "@/lib/admin-data";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { SerpPreview } from "@/components/seo/serp-preview";
 import { SystemSettings, DEFAULT_SYSTEM_SETTINGS } from "@/features/settings/types";
 import { AIProvider } from "@/app/api/admin/seo/generate/route";
@@ -109,7 +86,7 @@ export default function AdminSeoPage() {
     };
 
     try {
-      const res = await fetch("/api/admin/settings", {
+      const res = await sendAdminChange("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -190,25 +167,13 @@ export default function AdminSeoPage() {
   return (
     <div className="space-y-8 max-w-6xl mx-auto pb-16">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-muted-gold uppercase tracking-widest">
-            <Globe className="h-4 w-4" />
-            <span>Search Engine Optimization Suite</span>
-          </div>
-          <h1 className="text-3xl font-display font-bold uppercase tracking-tight text-bone mt-1">
-            SEO & Brand Authority Center
-          </h1>
-          <p className="text-xs sm:text-sm text-bone-muted max-w-2xl font-sans mt-0.5">
-            Pusat kendali optimasi mesin pencari Google, pengelolaan Logo & Favicon, OpenGraph multi-bahasa (ID & EN), dan generator konten AI lintas model.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="SEO dan pencarian">Atur tampilan situs di Google dan saat tautannya dibagikan.</PageTitle>
 
         <div className="flex items-center gap-3">
           <Button
             onClick={handleSaveSettings}
             disabled={isSaving || isLoading || loadFailed}
-            className="text-xs font-display font-bold uppercase tracking-wider bg-muted-gold hover:bg-muted-gold-hover text-charcoal shadow-lg flex items-center gap-2"
           >
             {isSaving ? (
               <RefreshCw className="h-4 w-4 animate-spin" />
@@ -222,10 +187,10 @@ export default function AdminSeoPage() {
 
       {feedback && (
         <div
-          className={`flex items-center gap-2.5 p-4 rounded-xl border text-xs font-mono animate-in fade-in ${
+          className={`flex items-center gap-2.5 p-4 rounded-md border text-sm tabular-nums animate-in fade-in ${
             feedback.type === "success"
-              ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300"
-              : "bg-red-950/40 border-red-500/40 text-red-300"
+              ? "bg-emerald-950/40 border-white/15 text-emerald-300"
+              : "bg-red-950/40 border-white/15 text-red-300"
           }`}
         >
           {feedback.type === "success" ? (
@@ -238,78 +203,66 @@ export default function AdminSeoPage() {
       )}
 
       {/* Tab Navigation */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="flex gap-2 overflow-x-auto border-b border-white/10">
         <button
           type="button"
           onClick={() => setActiveTab("branding")}
-          className={`p-3.5 rounded-xl border text-left transition-all text-xs font-mono flex items-center gap-2.5 ${
+          className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${
             activeTab === "branding"
-              ? "border-muted-gold bg-muted-gold/15 text-bone font-bold shadow-lg"
-              : "border-white/10 bg-charcoal/60 text-bone-muted hover:text-bone hover:border-white/20"
+              ? "border-red-600! text-white"
+              : "border-transparent! text-neutral-400 hover:text-white"
           }`}
         >
-          <ImageIcon className="h-4 w-4 text-muted-gold" />
-          <div>
-            <div className="font-bold">1. Logo, Favicon & Meta OG</div>
-            <div className="text-[10px] text-bone-muted truncate">Ganti Logo & Locale ID/EN</div>
-          </div>
+          <ImageIcon className="h-4 w-4 text-neutral-500" />
+          <span className="font-medium">Logo, Favicon & Meta OG</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("ai")}
-          className={`p-3.5 rounded-xl border text-left transition-all text-xs font-mono flex items-center gap-2.5 ${
+          className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${
             activeTab === "ai"
-              ? "border-muted-gold bg-muted-gold/15 text-bone font-bold shadow-lg"
-              : "border-white/10 bg-charcoal/60 text-bone-muted hover:text-bone hover:border-white/20"
+              ? "border-red-600! text-white"
+              : "border-transparent! text-neutral-400 hover:text-white"
           }`}
         >
-          <Bot className="h-4 w-4 text-purple-400" />
-          <div>
-            <div className="font-bold">2. AI SEO Generator</div>
-            <div className="text-[10px] text-bone-muted truncate">OpenAI, Claude, Grok, Gemini</div>
-          </div>
+          <Bot className="h-4 w-4 text-neutral-500" />
+          <span className="font-medium">AI SEO Generator</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("keywords")}
-          className={`p-3.5 rounded-xl border text-left transition-all text-xs font-mono flex items-center gap-2.5 ${
+          className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${
             activeTab === "keywords"
-              ? "border-muted-gold bg-muted-gold/15 text-bone font-bold shadow-lg"
-              : "border-white/10 bg-charcoal/60 text-bone-muted hover:text-bone hover:border-white/20"
+              ? "border-red-600! text-white"
+              : "border-transparent! text-neutral-400 hover:text-white"
           }`}
         >
           <TrendingUp className="h-4 w-4 text-emerald-400" />
-          <div>
-            <div className="font-bold">3. Keyword & SERP Tracker</div>
-            <div className="text-[10px] text-bone-muted truncate">Simulator Google & AI Overviews</div>
-          </div>
+          <span className="font-medium">Keyword & SERP Tracker</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("technical")}
-          className={`p-3.5 rounded-xl border text-left transition-all text-xs font-mono flex items-center gap-2.5 ${
+          className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${
             activeTab === "technical"
-              ? "border-muted-gold bg-muted-gold/15 text-bone font-bold shadow-lg"
-              : "border-white/10 bg-charcoal/60 text-bone-muted hover:text-bone hover:border-white/20"
+              ? "border-red-600! text-white"
+              : "border-transparent! text-neutral-400 hover:text-white"
           }`}
         >
-          <Cpu className="h-4 w-4 text-blue-400" />
-          <div>
-            <div className="font-bold">4. Technical & Webmaster</div>
-            <div className="text-[10px] text-bone-muted truncate">GSC, GA4, Sitemap & Feed</div>
-          </div>
+          <Cpu className="h-4 w-4 text-neutral-500" />
+          <span className="font-medium">Technical & Webmaster</span>
         </button>
       </div>
 
       {/* TAB 1: BRANDING & LOGO / FAVICON DIRECT MANAGER */}
       {activeTab === "branding" && (
         <div className="space-y-6">
-          <Card className="border-white/10 bg-asphalt/80">
+          <Card className="border-white/10">
             <CardHeader>
-              <div className="flex items-center gap-2 text-muted-gold">
+              <div className="flex items-center gap-2 text-white">
                 <ImageIcon className="h-5 w-5" />
                 <CardTitle className="text-lg">Penggantian Logo & Favicon Langsung</CardTitle>
               </div>
@@ -320,12 +273,12 @@ export default function AdminSeoPage() {
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* 1. LOGO MANAGER */}
-                <div className="space-y-3 p-4 rounded-xl bg-charcoal border border-white/5">
+                <div className="space-y-3 py-3 border-t border-white/10">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="logoUrl" className="text-xs font-bold text-bone">
+                    <Label htmlFor="logoUrl" className="text-sm font-bold text-white">
                       Logo Resmi Komunitas (Header & Meta OG)
                     </Label>
-                    <span className="text-[10px] font-mono text-muted-gold">Disarankan: PNG/SVG transparan</span>
+                    <span className="text-xs tabular-nums text-white">Disarankan: PNG/SVG transparan</span>
                   </div>
 
                   <Input
@@ -333,7 +286,7 @@ export default function AdminSeoPage() {
                     value={settings.logoUrl || ""}
                     onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
                     placeholder="/icon.png atau https://.../logo.png"
-                    className="text-xs font-mono"
+                    className="text-sm tabular-nums"
                   />
 
                   {/* Logo Live Preview */}
@@ -349,20 +302,20 @@ export default function AdminSeoPage() {
                         }}
                       />
                     </div>
-                    <div className="text-xs text-bone-muted space-y-1">
-                      <p className="font-semibold text-bone">Pratinjau Logo Aktif</p>
-                      <p className="text-[11px]">Tampil di navbar publik dan metadata JSON-LD Organization.</p>
+                    <div className="text-sm text-neutral-400 space-y-1">
+                      <p className="font-semibold text-white">Pratinjau Logo Aktif</p>
+                      <p className="text-xs">Tampil di navbar publik dan metadata JSON-LD Organization.</p>
                     </div>
                   </div>
                 </div>
 
                 {/* 2. FAVICON MANAGER */}
-                <div className="space-y-3 p-4 rounded-xl bg-charcoal border border-white/5">
+                <div className="space-y-3 py-3 border-t border-white/10">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="faviconUrl" className="text-xs font-bold text-bone">
+                    <Label htmlFor="faviconUrl" className="text-sm font-bold text-white">
                       Favicon Peramban (Browser Tab & SERP Icon)
                     </Label>
-                    <span className="text-[10px] font-mono text-muted-gold">Format: .ico atau .png 32x32</span>
+                    <span className="text-xs tabular-nums text-white">Format: .ico atau .png 32x32</span>
                   </div>
 
                   <Input
@@ -370,12 +323,12 @@ export default function AdminSeoPage() {
                     value={settings.faviconUrl || ""}
                     onChange={(e) => setSettings({ ...settings, faviconUrl: e.target.value })}
                     placeholder="/favicon.ico atau https://.../favicon.png"
-                    className="text-xs font-mono"
+                    className="text-sm tabular-nums"
                   />
 
                   {/* Favicon Browser Simulation Preview */}
                   <div className="flex items-center gap-4 pt-2 border-t border-white/5">
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#202124] border border-white/10 text-xs font-mono text-bone">
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#202124] border border-white/10 text-sm tabular-nums text-white">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={settings.faviconUrl || "/favicon.ico"}
@@ -385,13 +338,13 @@ export default function AdminSeoPage() {
                           (e.currentTarget as HTMLImageElement).src = "/icon.png";
                         }}
                       />
-                      <span className="truncate max-w-[140px] text-[11px] text-slate-300">
+                      <span className="truncate max-w-[140px] text-xs text-neutral-300">
                         Tab Browser Preview
                       </span>
                     </div>
-                    <div className="text-xs text-bone-muted space-y-1">
-                      <p className="font-semibold text-bone">Pratinjau Tab & Google Icon</p>
-                      <p className="text-[11px]">Ikon yang muncul di sebelah hasil pencarian Google.</p>
+                    <div className="text-sm text-neutral-400 space-y-1">
+                      <p className="font-semibold text-white">Pratinjau Tab & Google Icon</p>
+                      <p className="text-xs">Ikon yang muncul di sebelah hasil pencarian Google.</p>
                     </div>
                   </div>
                 </div>
@@ -400,21 +353,21 @@ export default function AdminSeoPage() {
           </Card>
 
           {/* MULTI-LOCALE OPEN GRAPH (ID & EN) */}
-          <Card className="border-white/10 bg-asphalt/80">
+          <Card className="border-white/10">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-muted-gold">
+                <div className="flex items-center gap-2 text-white">
                   <Globe className="h-5 w-5" />
                   <CardTitle className="text-lg">Meta OpenGraph Multi-Lokasi (ID & EN)</CardTitle>
                 </div>
-                <div className="flex items-center gap-1.5 p-1 rounded-lg bg-charcoal border border-white/10 text-xs font-mono">
+                <div className="flex items-center gap-1.5 p-1 rounded-lg border border-white/10 text-sm tabular-nums">
                   <button
                     type="button"
                     onClick={() => setPreviewLocale("id")}
                     className={`px-3 py-1 rounded transition-colors ${
                       previewLocale === "id"
-                        ? "bg-muted-gold text-charcoal font-bold"
-                        : "text-bone-muted hover:text-bone"
+                        ? "bg-white/10 font-bold"
+                        : "text-neutral-400 hover:text-white"
                     }`}
                   >
                     🇮🇩 ID (Bahasa Indonesia)
@@ -424,8 +377,8 @@ export default function AdminSeoPage() {
                     onClick={() => setPreviewLocale("en")}
                     className={`px-3 py-1 rounded transition-colors ${
                       previewLocale === "en"
-                        ? "bg-muted-gold text-charcoal font-bold"
-                        : "text-bone-muted hover:text-bone"
+                        ? "bg-white/10 font-bold"
+                        : "text-neutral-400 hover:text-white"
                     }`}
                   >
                     🌐 EN (English - Global)
@@ -440,23 +393,23 @@ export default function AdminSeoPage() {
               {previewLocale === "id" ? (
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <Label htmlFor="titleId">Judul Meta Beranda (ID) — Target: 50-60 Karakter</Label>
-                      <span className="font-mono text-muted-gold">{customTitleId.length} / 60</span>
+                      <span className="tabular-nums text-white">{customTitleId.length} / 60</span>
                     </div>
                     <Input
                       id="titleId"
                       value={customTitleId}
                       onChange={(e) => setCustomTitleId(e.target.value)}
                       placeholder="Borneo Brotherhood — Motorcycle Touring & Brotherhood Portal"
-                      className="text-xs"
+                      className="text-sm"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <Label htmlFor="descId">Deskripsi Meta OpenGraph (ID) — Target: 130-155 Karakter</Label>
-                      <span className="font-mono text-muted-gold">{customDescId.length} / 155</span>
+                      <span className="tabular-nums text-white">{customDescId.length} / 155</span>
                     </div>
                     <Textarea
                       id="descId"
@@ -464,30 +417,30 @@ export default function AdminSeoPage() {
                       value={customDescId}
                       onChange={(e) => setCustomDescId(e.target.value)}
                       placeholder="Portal resmi manajemen komunitas motor touring Borneo Brotherhood..."
-                      className="text-xs leading-relaxed"
+                      className="text-sm leading-relaxed"
                     />
                   </div>
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <Label htmlFor="titleEn">Homepage Meta Title (EN) — Target: 50-60 Characters</Label>
-                      <span className="font-mono text-muted-gold">{customTitleEn.length} / 60</span>
+                      <span className="tabular-nums text-white">{customTitleEn.length} / 60</span>
                     </div>
                     <Input
                       id="titleEn"
                       value={customTitleEn}
                       onChange={(e) => setCustomTitleEn(e.target.value)}
                       placeholder="Borneo Brotherhood — Premier Motorcycle Touring & Community Portal"
-                      className="text-xs"
+                      className="text-sm"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <Label htmlFor="descEn">OpenGraph Description (EN) — Target: 130-155 Characters</Label>
-                      <span className="font-mono text-muted-gold">{customDescEn.length} / 155</span>
+                      <span className="tabular-nums text-white">{customDescEn.length} / 155</span>
                     </div>
                     <Textarea
                       id="descEn"
@@ -495,7 +448,7 @@ export default function AdminSeoPage() {
                       value={customDescEn}
                       onChange={(e) => setCustomDescEn(e.target.value)}
                       placeholder="Official Borneo Brotherhood motorcycle touring community portal..."
-                      className="text-xs leading-relaxed"
+                      className="text-sm leading-relaxed"
                     />
                   </div>
                 </div>
@@ -518,21 +471,21 @@ export default function AdminSeoPage() {
       {/* TAB 2: MULTI-PROVIDER AI SEO GENERATOR */}
       {activeTab === "ai" && (
         <div className="space-y-6">
-          <Card className="border-white/10 bg-asphalt/80">
+          <Card className="border-white/10">
             <CardHeader>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-2 text-purple-400">
+                <div className="flex items-center gap-2 text-neutral-300">
                   <Bot className="h-5 w-5" />
                   <CardTitle className="text-lg">Multi-Model AI SEO Content Studio</CardTitle>
                 </div>
 
                 {/* AI Provider Selector */}
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-bone-muted">Pilih Engine AI:</span>
+                  <span className="text-sm tabular-nums text-neutral-400">Pilih Engine AI:</span>
                   <select
                     value={aiProvider}
                     onChange={(e) => setAiProvider(e.target.value as AIProvider)}
-                    className="h-9 px-3 rounded-lg bg-charcoal border border-purple-500/40 text-xs font-mono text-purple-300 font-bold focus:outline-none"
+                    className="h-9 px-3 rounded-lg border border-neutral-500/40 text-sm tabular-nums text-neutral-300 font-bold focus:outline-none"
                   >
                     <option value="gemini">Google Gemini 2.0</option>
                     <option value="openai">OpenAI GPT-4o</option>
@@ -548,7 +501,7 @@ export default function AdminSeoPage() {
             <CardContent className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2 space-y-1.5">
-                  <Label htmlFor="aiTopic" className="text-xs font-mono">
+                  <Label htmlFor="aiTopic" className="text-sm tabular-nums">
                     Topik / Judul Kegiatan Touring
                   </Label>
                   <Input
@@ -556,12 +509,12 @@ export default function AdminSeoPage() {
                     value={aiTopic}
                     onChange={(e) => setAiTopic(e.target.value)}
                     placeholder="Contoh: Ekspedisi Touring Lintas Borneo Menembus Hujan & Jalur Aspal"
-                    className="text-xs"
+                    className="text-sm"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="aiFocusKeyword" className="text-xs font-mono">
+                  <Label htmlFor="aiFocusKeyword" className="text-sm tabular-nums">
                     Kata Kunci Utama (Focus Keyword)
                   </Label>
                   <Input
@@ -569,7 +522,7 @@ export default function AdminSeoPage() {
                     value={aiFocusKeyword}
                     onChange={(e) => setAiFocusKeyword(e.target.value)}
                     placeholder="Contoh: Touring Borneo"
-                    className="text-xs font-mono"
+                    className="text-sm tabular-nums"
                   />
                 </div>
               </div>
@@ -579,10 +532,10 @@ export default function AdminSeoPage() {
                 <button
                   type="button"
                   onClick={() => setAiAction("meta")}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg border text-sm tabular-nums transition-colors ${
                     aiAction === "meta"
-                      ? "bg-purple-600 text-white border-purple-500 font-bold"
-                      : "bg-charcoal border-white/10 text-bone-muted hover:text-bone"
+                      ? "bg-neutral-600 text-white border-neutral-500 font-bold"
+                      : "border-white/10 text-neutral-400 hover:text-white"
                   }`}
                 >
                   1. Meta Title & Description (ID & EN)
@@ -590,10 +543,10 @@ export default function AdminSeoPage() {
                 <button
                   type="button"
                   onClick={() => setAiAction("keywords")}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg border text-sm tabular-nums transition-colors ${
                     aiAction === "keywords"
-                      ? "bg-purple-600 text-white border-purple-500 font-bold"
-                      : "bg-charcoal border-white/10 text-bone-muted hover:text-bone"
+                      ? "bg-neutral-600 text-white border-neutral-500 font-bold"
+                      : "border-white/10 text-neutral-400 hover:text-white"
                   }`}
                 >
                   2. Riset Kata Kunci & Search Intent
@@ -601,10 +554,10 @@ export default function AdminSeoPage() {
                 <button
                   type="button"
                   onClick={() => setAiAction("article")}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg border text-sm tabular-nums transition-colors ${
                     aiAction === "article"
-                      ? "bg-purple-600 text-white border-purple-500 font-bold"
-                      : "bg-charcoal border-white/10 text-bone-muted hover:text-bone"
+                      ? "bg-neutral-600 text-white border-neutral-500 font-bold"
+                      : "border-white/10 text-neutral-400 hover:text-white"
                   }`}
                 >
                   3. Draf Artikel Lengkap + FAQ
@@ -613,7 +566,7 @@ export default function AdminSeoPage() {
                 <Button
                   onClick={handleRunAiGenerate}
                   disabled={isGeneratingAi}
-                  className="ml-auto text-xs font-display uppercase tracking-wider bg-purple-600 hover:bg-purple-700 text-white shadow-lg flex items-center gap-2"
+                  className="ml-auto"
                 >
                   {isGeneratingAi ? (
                     <RefreshCw className="h-4 w-4 animate-spin" />
@@ -626,53 +579,53 @@ export default function AdminSeoPage() {
 
               {/* AI Generated Output Display */}
               {aiResult && (
-                <div className="rounded-xl border border-purple-500/30 bg-purple-950/20 p-5 space-y-4 animate-in fade-in">
-                  <div className="flex items-center justify-between border-b border-purple-500/20 pb-3">
-                    <span className="text-xs font-mono font-bold text-purple-300 uppercase tracking-wider flex items-center gap-1.5">
+                <div className="rounded-md border border-neutral-500/30 bg-neutral-950/20 p-5 space-y-4 animate-in fade-in">
+                  <div className="flex items-center justify-between border-b border-neutral-500/20 pb-3">
+                    <span className="text-sm tabular-nums font-bold text-neutral-300 flex items-center gap-1.5">
                       <Sparkles className="h-4 w-4" />
                       Hasil Generasi AI ({aiProvider.toUpperCase()} Engine):
                     </span>
-                    <Badge variant="gold" className="text-[10px]">
+                    <Badge variant="default">
                       SEO Optimized
                     </Badge>
                   </div>
 
                   {aiAction === "meta" && (
-                    <div className="space-y-4 text-xs font-sans">
+                    <div className="space-y-4 text-sm font-sans">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="p-3 bg-charcoal rounded-lg border border-white/5 space-y-1">
-                          <span className="text-muted-gold font-mono uppercase text-[10px]">Judul Meta (ID):</span>
-                          <p className="font-semibold text-bone">{String(aiResult.titleId || "")}</p>
-                          <p className="text-bone-muted pt-1 text-[11px]">{String(aiResult.descriptionId || "")}</p>
+                        <div className="py-3 border-t border-white/10 space-y-1">
+                          <span className="text-white tabular-nums text-xs">Judul Meta (ID):</span>
+                          <p className="font-semibold text-white">{String(aiResult.titleId || "")}</p>
+                          <p className="text-neutral-400 pt-1 text-xs">{String(aiResult.descriptionId || "")}</p>
                         </div>
-                        <div className="p-3 bg-charcoal rounded-lg border border-white/5 space-y-1">
-                          <span className="text-muted-gold font-mono uppercase text-[10px]">Meta Title (EN):</span>
-                          <p className="font-semibold text-bone">{String(aiResult.titleEn || "")}</p>
-                          <p className="text-bone-muted pt-1 text-[11px]">{String(aiResult.descriptionEn || "")}</p>
+                        <div className="py-3 border-t border-white/10 space-y-1">
+                          <span className="text-white tabular-nums text-xs">Meta Title (EN):</span>
+                          <p className="font-semibold text-white">{String(aiResult.titleEn || "")}</p>
+                          <p className="text-neutral-400 pt-1 text-xs">{String(aiResult.descriptionEn || "")}</p>
                         </div>
                       </div>
-                      <p className="text-[11px] font-mono text-emerald-400">
+                      <p className="text-xs tabular-nums text-emerald-400">
                         ✓ Judul dan deskripsi otomatis disalin ke simulator SERP pada Tab 1.
                       </p>
                     </div>
                   )}
 
                   {aiAction === "keywords" && (
-                    <div className="space-y-3 text-xs font-mono">
+                    <div className="space-y-3 text-sm tabular-nums">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2 p-3 bg-charcoal rounded-lg">
-                          <span className="text-muted-gold uppercase text-[10px] block">Kata Kunci Turunan (Indonesia):</span>
-                          <ul className="space-y-1 list-disc list-inside text-bone-muted">
+                        <div className="space-y-2 p-3 rounded-lg">
+                          <span className="text-white text-xs block">Kata Kunci Turunan (Indonesia):</span>
+                          <ul className="space-y-1 list-disc list-inside text-neutral-400">
                             {(aiResult.relatedKeywordsId as string[] || []).map((k, i) => (
-                              <li key={i} className="text-bone">{k}</li>
+                              <li key={i} className="text-white">{k}</li>
                             ))}
                           </ul>
                         </div>
-                        <div className="space-y-2 p-3 bg-charcoal rounded-lg">
-                          <span className="text-muted-gold uppercase text-[10px] block">Keywords Variant (English):</span>
-                          <ul className="space-y-1 list-disc list-inside text-bone-muted">
+                        <div className="space-y-2 p-3 rounded-lg">
+                          <span className="text-white text-xs block">Keywords Variant (English):</span>
+                          <ul className="space-y-1 list-disc list-inside text-neutral-400">
                             {(aiResult.relatedKeywordsEn as string[] || []).map((k, i) => (
-                              <li key={i} className="text-bone">{k}</li>
+                              <li key={i} className="text-white">{k}</li>
                             ))}
                           </ul>
                         </div>
@@ -681,10 +634,10 @@ export default function AdminSeoPage() {
                   )}
 
                   {aiAction === "article" && (
-                    <div className="space-y-3 text-xs font-sans">
-                      <div className="p-4 bg-charcoal rounded-lg border border-white/5 space-y-2 max-h-80 overflow-y-auto">
-                        <span className="text-muted-gold font-mono uppercase text-[10px] block">Pratinjau Draf Artikel E-E-A-T:</span>
-                        <pre className="text-bone font-sans whitespace-pre-wrap leading-relaxed text-xs">
+                    <div className="space-y-3 text-sm font-sans">
+                      <div className="py-3 border-t border-white/10 space-y-2 max-h-80 overflow-y-auto">
+                        <span className="text-white tabular-nums text-xs block">Pratinjau Draf Artikel E-E-A-T:</span>
+                        <pre className="text-white font-sans whitespace-pre-wrap leading-relaxed text-sm">
                           {String(aiResult.contentId || "")}
                         </pre>
                       </div>
@@ -700,7 +653,7 @@ export default function AdminSeoPage() {
       {/* TAB 3: KEYWORD TRACKER & SERP SIMULATION */}
       {activeTab === "keywords" && (
         <div className="space-y-6">
-          <Card className="border-white/10 bg-asphalt/80">
+          <Card className="border-white/10">
             <CardHeader>
               <div className="flex items-center gap-2 text-emerald-400">
                 <TrendingUp className="h-5 w-5" />
@@ -711,9 +664,9 @@ export default function AdminSeoPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="overflow-x-auto rounded-xl border border-white/10">
-                <table className="w-full text-xs text-left font-mono">
-                  <thead className="bg-charcoal text-muted-gold border-b border-white/10">
+              <div className="overflow-x-auto rounded-md border border-white/10">
+                <table className="w-full text-sm text-left tabular-nums">
+                  <thead className="text-white border-b border-white/10">
                     <tr>
                       <th className="p-3">Target Keyword</th>
                       <th className="p-3">Search Intent</th>
@@ -722,41 +675,41 @@ export default function AdminSeoPage() {
                       <th className="p-3">Target Halaman</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5 bg-asphalt/50">
+                  <tbody className="divide-y divide-white/5">
                     <tr>
-                      <td className="p-3 font-bold text-bone">borneo bikers</td>
-                      <td className="p-3 text-bone-muted">Navigational / Brand</td>
+                      <td className="p-3 font-bold text-white">borneo bikers</td>
+                      <td className="p-3 text-neutral-400">Navigational / Brand</td>
                       <td className="p-3 text-emerald-400 font-bold">Ranking #1</td>
-                      <td className="p-3 text-purple-300">✓ Aktif (Brand Entity)</td>
-                      <td className="p-3 text-bone-muted">/ (Beranda)</td>
+                      <td className="p-3 text-neutral-300">✓ Aktif (Brand Entity)</td>
+                      <td className="p-3 text-neutral-400">/ (Beranda)</td>
                     </tr>
                     <tr>
-                      <td className="p-3 font-bold text-bone">komunitas motor borneo</td>
-                      <td className="p-3 text-bone-muted">Informational</td>
+                      <td className="p-3 font-bold text-white">komunitas motor borneo</td>
+                      <td className="p-3 text-neutral-400">Informational</td>
                       <td className="p-3 text-emerald-400 font-bold">Top 3</td>
-                      <td className="p-3 text-purple-300">✓ Aktif</td>
-                      <td className="p-3 text-bone-muted">/about</td>
+                      <td className="p-3 text-neutral-300">✓ Aktif</td>
+                      <td className="p-3 text-neutral-400">/about</td>
                     </tr>
                     <tr>
-                      <td className="p-3 font-bold text-bone">jadwal touring kalimantan 2026</td>
-                      <td className="p-3 text-bone-muted">Commercial / Event</td>
-                      <td className="p-3 text-amber-400 font-bold">Top 5</td>
-                      <td className="p-3 text-purple-300">✓ Event Schema</td>
-                      <td className="p-3 text-bone-muted">/events</td>
+                      <td className="p-3 font-bold text-white">jadwal touring kalimantan 2026</td>
+                      <td className="p-3 text-neutral-400">Commercial / Event</td>
+                      <td className="p-3 text-amber-300 font-bold">Top 5</td>
+                      <td className="p-3 text-neutral-300">✓ Event Schema</td>
+                      <td className="p-3 text-neutral-400">/events</td>
                     </tr>
                     <tr>
-                      <td className="p-3 font-bold text-bone">pendaftaran member bikers borneo</td>
-                      <td className="p-3 text-bone-muted">Transactional</td>
+                      <td className="p-3 font-bold text-white">pendaftaran member bikers borneo</td>
+                      <td className="p-3 text-neutral-400">Transactional</td>
                       <td className="p-3 text-emerald-400 font-bold">Top 1</td>
-                      <td className="p-3 text-purple-300">✓ Form Rich Snippet</td>
-                      <td className="p-3 text-bone-muted">/join</td>
+                      <td className="p-3 text-neutral-300">✓ Form Rich Snippet</td>
+                      <td className="p-3 text-neutral-400">/join</td>
                     </tr>
                     <tr>
-                      <td className="p-3 font-bold text-bone">kta digital klub motor</td>
-                      <td className="p-3 text-bone-muted">Informational</td>
+                      <td className="p-3 font-bold text-white">kta digital klub motor</td>
+                      <td className="p-3 text-neutral-400">Informational</td>
                       <td className="p-3 text-emerald-400 font-bold">Top 3</td>
-                      <td className="p-3 text-purple-300">✓ Tech Feature</td>
-                      <td className="p-3 text-bone-muted">/member/card</td>
+                      <td className="p-3 text-neutral-300">✓ Tech Feature</td>
+                      <td className="p-3 text-neutral-400">/member/card</td>
                     </tr>
                   </tbody>
                 </table>
@@ -769,9 +722,9 @@ export default function AdminSeoPage() {
       {/* TAB 4: TECHNICAL SEO & WEBMASTER (GSC, GA4, SITEMAP) */}
       {activeTab === "technical" && (
         <div className="space-y-6">
-          <Card className="border-white/10 bg-asphalt/80">
+          <Card className="border-white/10">
             <CardHeader>
-              <div className="flex items-center gap-2 text-blue-400">
+              <div className="flex items-center gap-2 text-neutral-300">
                 <Cpu className="h-5 w-5" />
                 <CardTitle className="text-lg">Google Search Console & Analytics Integration</CardTitle>
               </div>
@@ -782,16 +735,16 @@ export default function AdminSeoPage() {
             <CardContent className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* GSC Verification Field */}
-                <div className="space-y-2 p-4 rounded-xl bg-charcoal border border-white/5">
+                <div className="space-y-2 py-3 border-t border-white/10">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="gsc" className="text-xs font-bold text-bone">
+                    <Label htmlFor="gsc" className="text-sm font-bold text-white">
                       Google Site Verification Token (GSC)
                     </Label>
                     <a
                       href="https://search.google.com/search-console"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[10px] font-mono text-blue-400 hover:underline flex items-center gap-1"
+                      className="text-xs tabular-nums text-neutral-300 hover:underline flex items-center gap-1"
                     >
                       <span>Buka GSC</span>
                       <ExternalLink className="h-3 w-3" />
@@ -804,63 +757,63 @@ export default function AdminSeoPage() {
                       setSettings({ ...settings, googleVerificationToken: e.target.value })
                     }
                     placeholder="Contoh: vL_9a8BcD123XYZ..."
-                    className="text-xs font-mono"
+                    className="text-sm tabular-nums"
                   />
-                  <p className="text-[11px] text-bone-muted">
+                  <p className="text-xs text-neutral-400">
                     Token verifikasi HTML tag dari Google Search Console. Sistem akan otomatis memasang tag <code>&lt;meta name=&quot;google-site-verification&quot;&gt;</code>.
                   </p>
                 </div>
 
                 {/* GA4 Measurement ID */}
-                <div className="space-y-2 p-4 rounded-xl bg-charcoal border border-white/5">
+                <div className="space-y-2 py-3 border-t border-white/10">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="ga4" className="text-xs font-bold text-bone">
+                    <Label htmlFor="ga4" className="text-sm font-bold text-white">
                       Google Analytics 4 (GA4 Measurement ID)
                     </Label>
-                    <span className="text-[10px] font-mono text-emerald-400">Format: G-XXXXXXXXXX</span>
+                    <span className="text-xs tabular-nums text-emerald-400">Format: G-XXXXXXXXXX</span>
                   </div>
                   <Input
                     id="ga4"
                     value={settings.gaMeasurementId || ""}
                     onChange={(e) => setSettings({ ...settings, gaMeasurementId: e.target.value })}
                     placeholder="G-ABC123XYZ"
-                    className="text-xs font-mono"
+                    className="text-sm tabular-nums"
                   />
-                  <p className="text-[11px] text-bone-muted">
+                  <p className="text-xs text-neutral-400">
                     ID pelacakan pengunjung resmi. Melacak konversi pendaftaran anggota baru dan tombol WhatsApp Admin.
                   </p>
                 </div>
               </div>
 
               {/* Technical Direct Inspection Links */}
-              <div className="p-4 rounded-xl bg-charcoal border border-white/5 space-y-3">
-                <span className="text-xs font-mono uppercase text-muted-gold font-bold block">
+              <div className="py-3 border-t border-white/10 space-y-3">
+                <span className="text-sm tabular-nums text-white font-bold block">
                   File Teknis SEO yang Dihasilkan Otomatis:
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <a
                     href="/sitemap.xml"
                     target="_blank"
-                    className="p-3 rounded-lg bg-asphalt border border-white/10 hover:border-muted-gold text-xs font-mono text-bone flex items-center justify-between transition-colors"
+                    className="py-3 border-t border-white/10 text-sm tabular-nums text-white flex items-center justify-between transition-colors"
                   >
                     <span>/sitemap.xml</span>
-                    <ExternalLink className="h-3.5 w-3.5 text-muted-gold" />
+                    <ExternalLink className="h-3.5 w-3.5 text-neutral-500" />
                   </a>
                   <a
                     href="/robots.txt"
                     target="_blank"
-                    className="p-3 rounded-lg bg-asphalt border border-white/10 hover:border-muted-gold text-xs font-mono text-bone flex items-center justify-between transition-colors"
+                    className="py-3 border-t border-white/10 text-sm tabular-nums text-white flex items-center justify-between transition-colors"
                   >
                     <span>/robots.txt</span>
-                    <ExternalLink className="h-3.5 w-3.5 text-muted-gold" />
+                    <ExternalLink className="h-3.5 w-3.5 text-neutral-500" />
                   </a>
                   <a
                     href="/feed.xml"
                     target="_blank"
-                    className="p-3 rounded-lg bg-asphalt border border-white/10 hover:border-muted-gold text-xs font-mono text-bone flex items-center justify-between transition-colors"
+                    className="py-3 border-t border-white/10 text-sm tabular-nums text-white flex items-center justify-between transition-colors"
                   >
                     <span>/feed.xml (RSS Feed)</span>
-                    <ExternalLink className="h-3.5 w-3.5 text-muted-gold" />
+                    <ExternalLink className="h-3.5 w-3.5 text-neutral-500" />
                   </a>
                 </div>
 
@@ -869,12 +822,11 @@ export default function AdminSeoPage() {
                     type="button"
                     variant="outline"
                     onClick={handlePingGoogleSitemap}
-                    className="text-xs font-mono border-white/20 hover:border-blue-400 text-blue-300"
                   >
                     Ping Googlebot untuk Re-Index Sitemap
                   </Button>
                   {pingStatus && (
-                    <span className="text-xs font-mono text-emerald-400">{pingStatus}</span>
+                    <span className="text-sm tabular-nums text-emerald-400">{pingStatus}</span>
                   )}
                 </div>
               </div>

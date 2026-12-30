@@ -4,29 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  PlusCircle,
-  CheckCircle2,
-  Eye,
-  Trash2,
-  Globe,
-  Loader2,
-  Filter,
-  Pencil,
-  UploadCloud,
-  Image as ImageIcon,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  ArrowUpDown,
-  X,
-  AlertTriangle,
-  RefreshCw,
-  Sparkles,
-} from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { PlusCircle, CheckCircle2, Eye, Trash2, Globe, Loader2, Pencil, UploadCloud, Image as ImageIcon, Search, ChevronLeft, ChevronRight, ArrowUpDown, X, AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
+import { Badge, Button, Card, PageTitle } from "@/components/admin/ui";
+import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,8 +14,10 @@ import { newsArticleSchema, type NewsArticleInput } from "@/features/cms/schemas
 import type { NewsArticleItem } from "@/features/cms/queries";
 import { WordPressEditor } from "@/components/admin/wordpress-editor";
 
+const DATA_URL = "/api/admin/news";
+
 export default function AdminNewsPage() {
-  const [articles, setArticles] = React.useState<NewsArticleItem[]>([]);
+  const [articles, setArticles] = React.useState<NewsArticleItem[]>(() => lastAdminData<NewsArticleItem[]>(DATA_URL) ?? []);
   const [isLoading, setIsLoading] = React.useState(true);
   const [statusFilter, setStatusFilter] = React.useState<"all" | "published" | "draft">("all");
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -108,8 +90,7 @@ export default function AdminNewsPage() {
   const fetchArticles = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/admin/news");
-      const json = await res.json();
+      const json = await loadAdminData<NewsArticleItem[]>(DATA_URL);
       if (json.success && Array.isArray(json.data)) {
         setArticles(json.data);
       } else {
@@ -213,7 +194,7 @@ export default function AdminNewsPage() {
   const onSubmit = async (data: NewsArticleInput) => {
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/admin/news", {
+      const res = await sendAdminChange("/api/admin/news", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -257,7 +238,7 @@ export default function AdminNewsPage() {
     if (!editingArticle) return;
     setIsEditSubmitting(true);
     try {
-      const res = await fetch("/api/admin/news", {
+      const res = await sendAdminChange("/api/admin/news", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -288,7 +269,7 @@ export default function AdminNewsPage() {
   const handleToggleStatus = async (articleId: string, currentStatus: "published" | "draft") => {
     const nextStatus = currentStatus === "published" ? "draft" : "published";
     try {
-      const res = await fetch("/api/admin/news", {
+      const res = await sendAdminChange("/api/admin/news", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -317,7 +298,7 @@ export default function AdminNewsPage() {
     if (!articleToDelete) return;
     try {
       setIsDeleting(true);
-      const res = await fetch("/api/admin/news", {
+      const res = await sendAdminChange("/api/admin/news", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ articleId: articleToDelete.id }),
@@ -377,16 +358,8 @@ export default function AdminNewsPage() {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">CMS KONTEN & PUBLIKASI</Badge>
-          <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-            Manajemen Berita & Pengumuman
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Publikasikan warta ekspedisi touring, siaran pers resmi, dan artikel etika berkendara langsung ke portal publik.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Berita dan artikel">Tulis dan terbitkan berita untuk situs publik.</PageTitle>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -394,15 +367,14 @@ export default function AdminNewsPage() {
             size="sm"
             onClick={fetchArticles}
             disabled={isLoading}
-            className="text-xs border-white/20 hover:border-amber-400 gap-1.5"
             title="Sinkronkan Berita dari Database"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-amber-400" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-amber-300" : ""}`} />
             <span>Sinkron</span>
           </Button>
           <Link href="/news" target="_blank">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5 shrink-0 border-white/20 hover:border-muted-gold">
-              <Globe className="h-3.5 w-3.5 text-muted-gold" />
+            <Button variant="outline" size="sm" className="shrink-0">
+              <Globe className="h-3.5 w-3.5 text-neutral-500" />
               <span>Lihat Halaman Publik</span>
             </Button>
           </Link>
@@ -414,7 +386,7 @@ export default function AdminNewsPage() {
               setCoverMode("upload");
               setShowCreateModal(true);
             }}
-            className="text-xs font-bold gap-1.5 shrink-0 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110 shadow-lg shadow-amber-400/20"
+            className="shrink-0"
           >
             <PlusCircle className="h-4 w-4" />
             <span>Tulis Artikel Baru</span>
@@ -423,16 +395,16 @@ export default function AdminNewsPage() {
       </div>
 
       {notification && (
-        <div className="flex items-center gap-2 p-3.5 rounded-lg border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs shadow-md animate-in fade-in">
+        <div className="flex items-center gap-2 p-3.5 border-l-2 border-emerald-500! bg-white/[0.04] text-emerald-200 text-sm animate-in fade-in">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
           <span>{notification}</span>
         </div>
       )}
 
       {/* Filter and Search Toolbar */}
-      <div className="flex flex-col md:flex-row gap-3 items-center justify-between bg-black/40 p-3 rounded-xl border border-white/10">
+      <div className="flex flex-col md:flex-row gap-3 items-center justify-between p-3 rounded-md border border-white/10">
         <div className="relative w-full md:w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-bone-muted" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
           <Input
             placeholder="Cari judul, kategori, atau penulis..."
             value={searchQuery}
@@ -440,13 +412,13 @@ export default function AdminNewsPage() {
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            className="text-xs pl-9 bg-charcoal border-white/10"
+            className="text-sm pl-9 border-white/10"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
           {/* Status Tabs */}
-          <div className="flex items-center gap-1 bg-charcoal p-1 rounded-lg border border-white/10 text-xs">
+          <div className="flex items-center gap-1 p-1 rounded-lg border border-white/10 text-sm">
             <button
               onClick={() => {
                 setStatusFilter("all");
@@ -454,8 +426,8 @@ export default function AdminNewsPage() {
               }}
               className={`px-3 py-1 rounded transition-all font-medium ${
                 statusFilter === "all"
-                  ? "bg-amber-400 text-charcoal font-bold shadow"
-                  : "text-bone-muted hover:text-bone"
+                  ? "font-bold"
+                  : "text-neutral-400 hover:text-white"
               }`}
             >
               Semua ({articles.length})
@@ -467,8 +439,8 @@ export default function AdminNewsPage() {
               }}
               className={`px-3 py-1 rounded transition-all font-medium ${
                 statusFilter === "published"
-                  ? "bg-emerald-500 text-charcoal font-bold shadow"
-                  : "text-bone-muted hover:text-bone"
+                  ? "bg-emerald-500 font-bold"
+                  : "text-neutral-400 hover:text-white"
               }`}
             >
               Published ({articles.filter((a) => a.status === "published").length})
@@ -480,8 +452,8 @@ export default function AdminNewsPage() {
               }}
               className={`px-3 py-1 rounded transition-all font-medium ${
                 statusFilter === "draft"
-                  ? "bg-amber-500 text-charcoal font-bold shadow"
-                  : "text-bone-muted hover:text-bone"
+                  ? "font-bold"
+                  : "text-neutral-400 hover:text-white"
               }`}
             >
               Draft ({articles.filter((a) => a.status === "draft").length})
@@ -489,21 +461,21 @@ export default function AdminNewsPage() {
           </div>
 
           {/* Sort Selector */}
-          <div className="flex items-center gap-1 bg-charcoal px-2 py-1 rounded-lg border border-white/10 text-xs text-bone-muted">
-            <ArrowUpDown className="h-3 w-3 text-amber-400" />
+          <div className="flex items-center gap-1 px-2 py-1 rounded-lg border border-white/10 text-sm text-neutral-400">
+            <ArrowUpDown className="h-3 w-3 text-neutral-500" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-transparent text-xs text-bone focus:outline-none cursor-pointer"
+              className="bg-transparent text-sm text-white focus:outline-none cursor-pointer"
             >
-              <option value="newest" className="bg-[#121620]">Terbaru</option>
-              <option value="oldest" className="bg-[#121620]">Terlama</option>
-              <option value="title" className="bg-[#121620]">Judul (A-Z)</option>
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+              <option value="title">Judul (A-Z)</option>
             </select>
           </div>
 
           {/* Items Per Page */}
-          <div className="flex items-center gap-1 bg-charcoal px-2 py-1 rounded-lg border border-white/10 text-xs text-bone-muted">
+          <div className="flex items-center gap-1 px-2 py-1 rounded-lg border border-white/10 text-sm text-neutral-400">
             <span>Tampil:</span>
             <select
               value={itemsPerPage}
@@ -511,22 +483,22 @@ export default function AdminNewsPage() {
                 setItemsPerPage(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="bg-transparent text-xs text-bone focus:outline-none cursor-pointer"
+              className="bg-transparent text-sm text-white focus:outline-none cursor-pointer"
             >
-              <option value={10} className="bg-[#121620]">10</option>
-              <option value={20} className="bg-[#121620]">20</option>
-              <option value={30} className="bg-[#121620]">30</option>
-              <option value={50} className="bg-[#121620]">50</option>
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+              <option value={30}>30</option>
+              <option value={50}>50</option>
             </select>
           </div>
         </div>
       </div>
 
       {/* Articles Table */}
-      <Card className="border-white/10 bg-asphalt/60 overflow-hidden shadow-xl">
+      <Card className="border-white/10 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-charcoal text-bone-muted uppercase text-[10px] tracking-wider border-b border-white/10">
+          <table className="w-full text-left text-sm border-collapse">
+            <thead className="text-neutral-400 text-xs border-b border-white/10">
               <tr>
                 <th className="py-3.5 px-4">Artikel & Sampul</th>
                 <th className="py-3.5 px-4">Kategori</th>
@@ -536,27 +508,26 @@ export default function AdminNewsPage() {
                 <th className="py-3.5 px-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-bone">
-              {isLoading ? (
+            <tbody className="divide-y divide-white/5 text-white">
+              {isLoading && articles.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-bone-muted">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-amber-400 mb-2" />
-                    <p className="text-xs">Memuat artikel berita dari database...</p>
+                  <td colSpan={6} className="py-12 text-center text-neutral-400">
+                    <p className="text-sm">Memuat artikel...</p>
                   </td>
                 </tr>
               ) : paginatedArticles.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-bone-muted">
+                  <td colSpan={6} className="py-12 text-center text-neutral-400">
                     <p className="text-sm font-medium">Tidak ada artikel berita ditemukan.</p>
-                    <p className="text-xs text-bone-muted/60 mt-1">Coba sesuaikan pencarian atau klik &apos;Tulis Artikel Baru&apos;.</p>
+                    <p className="text-sm text-neutral-400 mt-1">Coba sesuaikan pencarian atau klik &apos;Tulis Artikel Baru&apos;.</p>
                   </td>
                 </tr>
               ) : (
                 paginatedArticles.map((art) => (
-                  <tr key={art.id} className="hover:bg-charcoal/60 transition-colors">
+                  <tr key={art.id} className="hover:bg-white/[0.03] transition-colors">
                     <td className="py-3.5 px-4 max-w-md">
                       <div className="flex items-center gap-3">
-                        <div className="h-12 w-16 rounded-lg overflow-hidden border border-white/15 bg-charcoal shrink-0">
+                        <div className="h-12 w-16 rounded-lg overflow-hidden border border-white/15 shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={art.coverImageUrl}
@@ -573,36 +544,36 @@ export default function AdminNewsPage() {
                             href={`/news/${art.slug}`}
                             target="_blank"
                             title={art.title}
-                            className="hover:text-amber-400 font-bold text-sm text-bone line-clamp-2 block transition-colors leading-snug"
+                            className="hover:text-amber-400 font-bold text-sm text-white line-clamp-2 block transition-colors leading-snug"
                           >
                             {art.title}
                           </Link>
-                          <span className="font-mono text-[10px] text-bone-muted block truncate">
+                          <span className="tabular-nums text-xs text-neutral-400 block truncate">
                             /news/{art.slug}
                           </span>
                         </div>
                       </div>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <Badge variant="outline" className="text-[10px] border-amber-400/30 text-amber-300 bg-amber-400/5">
+                      <Badge variant="outline">
                         {art.category}
                       </Badge>
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-bone-muted font-medium">
+                    <td className="py-3.5 px-4 whitespace-nowrap text-neutral-400 font-medium">
                       {art.authorName}
                     </td>
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
                       {art.status === "published" ? (
-                        <Badge variant="success" className="text-[9px] font-bold">
-                          PUBLISHED
+                        <Badge variant="success">
+                          Published
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-[9px] text-amber-400 border-amber-500/30 font-bold">
-                          DRAFT
+                        <Badge variant="outline">
+                          Draft
                         </Badge>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-bone-muted font-mono text-[11px]">
+                    <td className="py-3.5 px-4 whitespace-nowrap text-neutral-400 tabular-nums text-xs">
                       {art.publishedAt}
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
@@ -611,7 +582,6 @@ export default function AdminNewsPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleToggleStatus(art.id, art.status)}
-                          className="h-7 px-2 text-xs text-bone-muted hover:text-amber-400 border border-white/5 hover:bg-white/5"
                           title={art.status === "published" ? "Kembalikan ke Draft" : "Publikasikan ke Publik"}
                         >
                           {art.status === "published" ? "Unpublish" : "Publish"}
@@ -620,7 +590,6 @@ export default function AdminNewsPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleOpenEdit(art)}
-                          className="h-7 px-2 text-xs text-bone-muted hover:text-amber-400 border border-white/5 hover:bg-white/5"
                           title="Edit Artikel"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -629,7 +598,6 @@ export default function AdminNewsPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-7 px-2 text-xs text-bone-muted hover:text-amber-400 border border-white/5 hover:bg-white/5"
                             title="Pratinjau Halaman Publik"
                           >
                             <Eye className="h-3.5 w-3.5" />
@@ -639,7 +607,6 @@ export default function AdminNewsPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => setArticleToDelete(art)}
-                          className="h-7 px-2 text-xs text-bone-muted hover:text-red-400 hover:bg-red-950/30 border border-white/5"
                           title="Hapus Artikel"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -655,7 +622,7 @@ export default function AdminNewsPage() {
 
         {/* Pagination Bar */}
         {filteredAndSorted.length > 0 && (
-          <div className="flex items-center justify-between p-3 border-t border-white/10 bg-charcoal text-xs text-bone-muted">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-white/10 text-sm text-neutral-400">
             <span>
               Menampilkan {(currentPage - 1) * itemsPerPage + 1} -{" "}
               {Math.min(currentPage * itemsPerPage, filteredAndSorted.length)} dari{" "}
@@ -667,12 +634,11 @@ export default function AdminNewsPage() {
                 variant="outline"
                 disabled={currentPage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="h-7 px-2 text-xs border-white/10"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Sebelumnya</span>
               </Button>
-              <span className="px-2 font-mono text-bone font-bold">
+              <span className="px-2 tabular-nums text-white font-bold">
                 {currentPage} / {totalPages}
               </span>
               <Button
@@ -680,7 +646,7 @@ export default function AdminNewsPage() {
                 variant="outline"
                 disabled={currentPage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="h-7 px-2 text-xs border-white/10"
+                className="h-7 px-2 text-sm border-white/10"
               >
                 <span>Selanjutnya</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -694,16 +660,16 @@ export default function AdminNewsPage() {
       {/* MODAL 1: TULIS ARTIKEL BARU                                              */}
       {/* ========================================================================= */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl border border-amber-400/50 bg-[#0d0f14] text-bone shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] ">
             {/* Header (Sticky / Fixed) */}
-            <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-6 py-4 bg-[#0d0f14]">
+            <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-6 py-4">
               <div>
-                <Badge variant="gold">EDITOR ARTIKEL RESMI</Badge>
-                <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+                <Badge variant="default">Editor artikel resmi</Badge>
+                <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                   Tulis Artikel & Warta Komunitas Baru
                 </h3>
-                <p className="text-xs text-bone-muted mt-0.5">
+                <p className="text-sm text-neutral-400 mt-0.5">
                   Artikel yang dipublikasikan akan langsung tampil di portal publik website Brotherhood.
                 </p>
               </div>
@@ -711,7 +677,7 @@ export default function AdminNewsPage() {
                 type="button"
                 onClick={() => setShowCreateModal(false)}
                 disabled={isSubmitting}
-                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-bone-muted hover:text-white transition"
+                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white transition"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -721,7 +687,7 @@ export default function AdminNewsPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden min-h-0">
               <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="title" className="text-xs font-semibold text-bone">
+                  <Label htmlFor="title" className="text-sm font-semibold text-white">
                     Judul Artikel *
                   </Label>
                 <Input
@@ -732,37 +698,37 @@ export default function AdminNewsPage() {
                     register("title").onChange(e);
                     handleTitleChange(e);
                   }}
-                  className="text-xs bg-charcoal"
+                  className="text-sm"
                 />
                 {errors.title && (
-                  <p className="text-xs text-red-400">{errors.title.message}</p>
+                  <p className="text-sm text-red-400">{errors.title.message}</p>
                 )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="slug" className="text-xs">
+                  <Label htmlFor="slug" className="text-sm">
                     Slug URL *
                   </Label>
                   <Input
                     id="slug"
                     placeholder="ekspedisi-lintas-jawa-bali"
                     {...register("slug")}
-                    className="text-xs font-mono bg-charcoal"
+                    className="text-sm tabular-nums"
                   />
                   {errors.slug && (
-                    <p className="text-xs text-red-400">{errors.slug.message}</p>
+                    <p className="text-sm text-red-400">{errors.slug.message}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="category" className="text-xs">
+                  <Label htmlFor="category" className="text-sm">
                     Kategori Artikel *
                   </Label>
                   <select
                     id="category"
                     {...register("category")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-amber-400"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     <option value="Ekspedisi & Touring">Ekspedisi & Touring</option>
                     <option value="Sosialisasi Safety">Sosialisasi Safety</option>
@@ -775,25 +741,25 @@ export default function AdminNewsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="authorName" className="text-xs">
+                  <Label htmlFor="authorName" className="text-sm">
                     Nama Penulis / Redaksi *
                   </Label>
                   <Input
                     id="authorName"
                     placeholder="Divisi Humas & Media"
                     {...register("authorName")}
-                    className="text-xs bg-charcoal"
+                    className="text-sm"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="status" className="text-xs">
+                  <Label htmlFor="status" className="text-sm">
                     Status Publikasi *
                   </Label>
                   <select
                     id="status"
                     {...register("status")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-amber-400"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     <option value="published">Langsung Publikasikan (Live)</option>
                     <option value="draft">Simpan Sebagai Draft</option>
@@ -802,20 +768,20 @@ export default function AdminNewsPage() {
               </div>
 
               {/* COVER IMAGE WITH R2 UPLOADER */}
-              <div className="space-y-2 p-3 rounded-xl border border-white/10 bg-black/40">
+              <div className="space-y-2 p-3 rounded-md border border-white/10 bg-black/40">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-bone flex items-center gap-1.5">
-                    <ImageIcon className="h-3.5 w-3.5 text-amber-400" />
+                  <Label className="text-sm font-semibold text-white flex items-center gap-1.5">
+                    <ImageIcon className="h-3.5 w-3.5 text-neutral-500" />
                     Foto Sampul Berita (Cover Image) *
                   </Label>
-                  <div className="flex items-center gap-1 text-[11px]">
+                  <div className="flex items-center gap-1 text-xs">
                     <button
                       type="button"
                       onClick={() => setCoverMode("upload")}
                       className={`px-2 py-0.5 rounded transition ${
                         coverMode === "upload"
-                          ? "bg-amber-400 text-charcoal font-bold"
-                          : "text-bone-muted hover:text-bone"
+                          ? "font-bold"
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Upload File (R2)
@@ -825,8 +791,8 @@ export default function AdminNewsPage() {
                       onClick={() => setCoverMode("url")}
                       className={`px-2 py-0.5 rounded transition ${
                         coverMode === "url"
-                          ? "bg-amber-400 text-charcoal font-bold"
-                          : "text-bone-muted hover:text-bone"
+                          ? "font-bold"
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Input URL
@@ -837,15 +803,15 @@ export default function AdminNewsPage() {
                 <input type="hidden" {...register("coverImageUrl")} />
                 {coverMode === "upload" ? (
                   <div className="flex items-center gap-3">
-                    <label className="flex items-center justify-center gap-2 px-3 py-2 border border-dashed border-amber-400/40 rounded-lg hover:border-amber-400 cursor-pointer bg-black/30 text-xs text-bone hover:text-amber-400 transition w-full">
+                    <label className="flex items-center justify-center gap-2 px-3 py-2 border border-dashed border-white/15 rounded-lg cursor-pointer bg-black/30 text-sm text-white hover:text-amber-400 transition w-full">
                       {coverUploadLoading ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                          <Loader2 className="h-4 w-4 animate-spin text-neutral-500" />
                           <span>Mengunggah ke Cloudflare R2...</span>
                         </>
                       ) : (
                         <>
-                          <UploadCloud className="h-4 w-4 text-amber-400" />
+                          <UploadCloud className="h-4 w-4 text-neutral-500" />
                           <span>Pilih foto dari komputer</span>
                         </>
                       )}
@@ -865,16 +831,16 @@ export default function AdminNewsPage() {
                     onChange={(e) =>
                       setValue("coverImageUrl", e.target.value, { shouldValidate: true })
                     }
-                    className="text-xs font-mono bg-charcoal"
+                    className="text-sm tabular-nums"
                   />
                 )}
                 {errors.coverImageUrl && (
-                  <p className="text-xs text-red-400">{errors.coverImageUrl.message}</p>
+                  <p className="text-sm text-red-400">{errors.coverImageUrl.message}</p>
                 )}
 
                 {watchCoverImageUrl && (
                   <div className="flex items-center gap-3 pt-1">
-                    <div className="h-16 w-24 rounded-lg overflow-hidden border border-white/20 shrink-0 bg-charcoal">
+                    <div className="h-16 w-24 rounded-lg overflow-hidden border border-white/20 shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={watchCoverImageUrl}
@@ -882,16 +848,16 @@ export default function AdminNewsPage() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="text-[10px] text-bone-muted space-y-0.5 truncate flex-1">
-                      <p className="font-bold text-amber-400">Sampul Terpilih</p>
-                      <p className="truncate font-mono">{watchCoverImageUrl}</p>
+                    <div className="text-xs text-neutral-400 space-y-0.5 truncate flex-1">
+                      <p className="font-bold text-amber-300">Sampul Terpilih</p>
+                      <p className="truncate tabular-nums">{watchCoverImageUrl}</p>
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="summary" className="text-xs">
+                <Label htmlFor="summary" className="text-sm">
                   Ringkasan Artikel (Cuplikan) *
                 </Label>
                 <Textarea
@@ -899,20 +865,20 @@ export default function AdminNewsPage() {
                   rows={2}
                   placeholder="Tulis 1-2 kalimat ringkasan yang menarik untuk cuplikan berita..."
                   {...register("summary")}
-                  className="text-xs bg-charcoal"
+                  className="text-sm"
                 />
                 {errors.summary && (
-                  <p className="text-xs text-red-400">{errors.summary.message}</p>
+                  <p className="text-sm text-red-400">{errors.summary.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="content" className="text-xs font-semibold flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                  <Label htmlFor="content" className="text-sm font-semibold flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-neutral-500" />
                     <span>Isi Lengkap Artikel (WordPress Rich Editor) *</span>
                   </Label>
-                  <span className="text-[10px] font-mono text-bone-muted">
+                  <span className="text-xs tabular-nums text-neutral-400">
                     Format H2, H3, Bold, Kutipan & List
                   </span>
                 </div>
@@ -924,19 +890,18 @@ export default function AdminNewsPage() {
                   minHeight="240px"
                 />
                 {errors.content && (
-                  <p className="text-xs text-red-400">{errors.content.message}</p>
+                  <p className="text-sm text-red-400">{errors.content.message}</p>
                 )}
               </div>
               </div>
 
               {/* Footer (Sticky / Fixed at bottom of modal) */}
-              <div className="shrink-0 flex items-center justify-end gap-2 px-6 py-3.5 border-t border-white/10 bg-[#0d0f14]">
+              <div className="shrink-0 flex items-center justify-end gap-2 px-6 py-3.5 border-t border-white/10">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setShowCreateModal(false)}
-                  className="text-xs border-white/20"
                 >
                   Batal
                 </Button>
@@ -944,7 +909,6 @@ export default function AdminNewsPage() {
                   type="submit"
                   size="sm"
                   disabled={isSubmitting || coverUploadLoading}
-                  className="text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110 shadow-lg shadow-amber-400/20"
                 >
                   {isSubmitting ? (
                     <>
@@ -968,16 +932,16 @@ export default function AdminNewsPage() {
       {/* MODAL 2: EDIT ARTIKEL BERITA                                              */}
       {/* ========================================================================= */}
       {showEditModal && editingArticle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl border border-amber-400/50 bg-[#0d0f14] text-bone shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] ">
             {/* Header (Sticky / Fixed) */}
-            <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-6 py-4 bg-[#0d0f14]">
+            <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-6 py-4">
               <div>
-                <Badge variant="gold">EDIT ARTIKEL BERITA</Badge>
-                <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+                <Badge variant="default">Edit artikel berita</Badge>
+                <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                   Ubah Konten & Publikasi Artikel
                 </h3>
-                <p className="text-xs text-bone-muted mt-0.5">
+                <p className="text-sm text-neutral-400 mt-0.5">
                   Perbarui judul, foto sampul, kategori, isi narasi, atau status publikasi artikel.
                 </p>
               </div>
@@ -985,7 +949,7 @@ export default function AdminNewsPage() {
                 type="button"
                 onClick={() => setShowEditModal(false)}
                 disabled={isEditSubmitting}
-                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-bone-muted hover:text-white transition"
+                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white transition"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1000,7 +964,7 @@ export default function AdminNewsPage() {
             >
               <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-title" className="text-xs font-semibold text-bone">
+                  <Label htmlFor="edit-title" className="text-sm font-semibold text-white">
                     Judul Artikel *
                   </Label>
                 <Input
@@ -1010,36 +974,36 @@ export default function AdminNewsPage() {
                     registerEdit("title").onChange(e);
                     handleEditTitleChange(e);
                   }}
-                  className="text-xs bg-charcoal"
+                  className="text-sm"
                 />
                 {errorsEdit.title && (
-                  <p className="text-xs text-red-400">{errorsEdit.title.message}</p>
+                  <p className="text-sm text-red-400">{errorsEdit.title.message}</p>
                 )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-slug" className="text-xs">
+                  <Label htmlFor="edit-slug" className="text-sm">
                     Slug URL *
                   </Label>
                   <Input
                     id="edit-slug"
                     {...registerEdit("slug")}
-                    className="text-xs font-mono bg-charcoal"
+                    className="text-sm tabular-nums"
                   />
                   {errorsEdit.slug && (
-                    <p className="text-xs text-red-400">{errorsEdit.slug.message}</p>
+                    <p className="text-sm text-red-400">{errorsEdit.slug.message}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-category" className="text-xs">
+                  <Label htmlFor="edit-category" className="text-sm">
                     Kategori Artikel *
                   </Label>
                   <select
                     id="edit-category"
                     {...registerEdit("category")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-amber-400"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     <option value="Ekspedisi & Touring">Ekspedisi & Touring</option>
                     <option value="Sosialisasi Safety">Sosialisasi Safety</option>
@@ -1052,27 +1016,27 @@ export default function AdminNewsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-authorName" className="text-xs">
+                  <Label htmlFor="edit-authorName" className="text-sm">
                     Nama Penulis / Redaksi *
                   </Label>
                   <Input
                     id="edit-authorName"
                     {...registerEdit("authorName")}
-                    className="text-xs bg-charcoal"
+                    className="text-sm"
                   />
                   {errorsEdit.authorName && (
-                    <p className="text-xs text-red-400">{errorsEdit.authorName.message}</p>
+                    <p className="text-sm text-red-400">{errorsEdit.authorName.message}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-status" className="text-xs">
+                  <Label htmlFor="edit-status" className="text-sm">
                     Status Publikasi *
                   </Label>
                   <select
                     id="edit-status"
                     {...registerEdit("status")}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-amber-400"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     <option value="published">Langsung Publikasikan (Live)</option>
                     <option value="draft">Simpan Sebagai Draft</option>
@@ -1081,20 +1045,20 @@ export default function AdminNewsPage() {
               </div>
 
               {/* COVER IMAGE EDIT */}
-              <div className="space-y-2 p-3 rounded-xl border border-white/10 bg-black/40">
+              <div className="space-y-2 p-3 rounded-md border border-white/10 bg-black/40">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-bone flex items-center gap-1.5">
-                    <ImageIcon className="h-3.5 w-3.5 text-amber-400" />
+                  <Label className="text-sm font-semibold text-white flex items-center gap-1.5">
+                    <ImageIcon className="h-3.5 w-3.5 text-neutral-500" />
                     Foto Sampul Berita (Cover Image) *
                   </Label>
-                  <div className="flex items-center gap-1 text-[11px]">
+                  <div className="flex items-center gap-1 text-xs">
                     <button
                       type="button"
                       onClick={() => setEditCoverMode("upload")}
                       className={`px-2 py-0.5 rounded transition ${
                         editCoverMode === "upload"
-                          ? "bg-amber-400 text-charcoal font-bold"
-                          : "text-bone-muted hover:text-bone"
+                          ? "font-bold"
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Upload File (R2)
@@ -1104,8 +1068,8 @@ export default function AdminNewsPage() {
                       onClick={() => setEditCoverMode("url")}
                       className={`px-2 py-0.5 rounded transition ${
                         editCoverMode === "url"
-                          ? "bg-amber-400 text-charcoal font-bold"
-                          : "text-bone-muted hover:text-bone"
+                          ? "font-bold"
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Input URL
@@ -1116,15 +1080,15 @@ export default function AdminNewsPage() {
                 <input type="hidden" {...registerEdit("coverImageUrl")} />
                 {editCoverMode === "upload" ? (
                   <div className="flex items-center gap-3">
-                    <label className="flex items-center justify-center gap-2 px-3 py-2 border border-dashed border-amber-400/40 rounded-lg hover:border-amber-400 cursor-pointer bg-black/30 text-xs text-bone hover:text-amber-400 transition w-full">
+                    <label className="flex items-center justify-center gap-2 px-3 py-2 border border-dashed border-white/15 rounded-lg cursor-pointer bg-black/30 text-sm text-white hover:text-amber-400 transition w-full">
                       {editCoverUploadLoading ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                          <Loader2 className="h-4 w-4 animate-spin text-neutral-500" />
                           <span>Mengunggah ke Cloudflare R2...</span>
                         </>
                       ) : (
                         <>
-                          <UploadCloud className="h-4 w-4 text-amber-400" />
+                          <UploadCloud className="h-4 w-4 text-neutral-500" />
                           <span>Pilih foto baru dari komputer</span>
                         </>
                       )}
@@ -1144,16 +1108,16 @@ export default function AdminNewsPage() {
                     onChange={(e) =>
                       setValueEdit("coverImageUrl", e.target.value, { shouldValidate: true })
                     }
-                    className="text-xs font-mono bg-charcoal"
+                    className="text-sm tabular-nums"
                   />
                 )}
                 {errorsEdit.coverImageUrl && (
-                  <p className="text-xs text-red-400">{errorsEdit.coverImageUrl.message}</p>
+                  <p className="text-sm text-red-400">{errorsEdit.coverImageUrl.message}</p>
                 )}
 
                 {watchEditCoverImageUrl && (
                   <div className="flex items-center gap-3 pt-1">
-                    <div className="h-16 w-24 rounded-lg overflow-hidden border border-white/20 shrink-0 bg-charcoal">
+                    <div className="h-16 w-24 rounded-lg overflow-hidden border border-white/20 shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={watchEditCoverImageUrl}
@@ -1161,36 +1125,36 @@ export default function AdminNewsPage() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="text-[10px] text-bone-muted space-y-0.5 truncate flex-1">
-                      <p className="font-bold text-amber-400">Sampul Terpilih</p>
-                      <p className="truncate font-mono">{watchEditCoverImageUrl}</p>
+                    <div className="text-xs text-neutral-400 space-y-0.5 truncate flex-1">
+                      <p className="font-bold text-amber-300">Sampul Terpilih</p>
+                      <p className="truncate tabular-nums">{watchEditCoverImageUrl}</p>
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="edit-summary" className="text-xs">
+                <Label htmlFor="edit-summary" className="text-sm">
                   Ringkasan Artikel (Cuplikan) *
                 </Label>
                 <Textarea
                   id="edit-summary"
                   rows={2}
                   {...registerEdit("summary")}
-                  className="text-xs bg-charcoal"
+                  className="text-sm"
                 />
                 {errorsEdit.summary && (
-                  <p className="text-xs text-red-400">{errorsEdit.summary.message}</p>
+                  <p className="text-sm text-red-400">{errorsEdit.summary.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="edit-content" className="text-xs font-semibold flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                  <Label htmlFor="edit-content" className="text-sm font-semibold flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-neutral-500" />
                     <span>Isi Lengkap Artikel (WordPress Rich Editor) *</span>
                   </Label>
-                  <span className="text-[10px] font-mono text-bone-muted">
+                  <span className="text-xs tabular-nums text-neutral-400">
                     Format H2, H3, Bold, Kutipan & List
                   </span>
                 </div>
@@ -1202,19 +1166,18 @@ export default function AdminNewsPage() {
                   minHeight="260px"
                 />
                 {errorsEdit.content && (
-                  <p className="text-xs text-red-400">{errorsEdit.content.message}</p>
+                  <p className="text-sm text-red-400">{errorsEdit.content.message}</p>
                 )}
               </div>
               </div>
 
               {/* Footer (Sticky / Fixed at bottom of modal) */}
-              <div className="shrink-0 flex items-center justify-end gap-2 px-6 py-3.5 border-t border-white/10 bg-[#0d0f14]">
+              <div className="shrink-0 flex items-center justify-end gap-2 px-6 py-3.5 border-t border-white/10">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setShowEditModal(false)}
-                  className="text-xs border-white/20"
                 >
                   Batal
                 </Button>
@@ -1222,7 +1185,6 @@ export default function AdminNewsPage() {
                   type="submit"
                   size="sm"
                   disabled={isEditSubmitting || editCoverUploadLoading}
-                  className="text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110 shadow-lg shadow-amber-400/20"
                 >
                   {isEditSubmitting ? (
                     <>
@@ -1246,28 +1208,28 @@ export default function AdminNewsPage() {
       {/* MODAL 3: KONFIRMASI HAPUS ARTIKEL                                         */}
       {/* ========================================================================= */}
       {articleToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-2xl border border-red-500/40 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-              <div className="h-10 w-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center border border-red-500/30">
+              <div className="h-10 w-10 rounded-md bg-red-500/20 text-red-400 flex items-center justify-center border border-white/15">
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-serif font-black uppercase text-base text-bone">
+                <h3 className="font-display font-bold uppercase text-base text-white">
                   Hapus Artikel Berita?
                 </h3>
-                <p className="text-[11px] text-bone-muted truncate max-w-[260px]">
+                <p className="text-xs text-neutral-400 truncate max-w-[260px]">
                   {articleToDelete.title}
                 </p>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-200 space-y-1">
+            <div className="p-3 rounded-md bg-red-950/40 border border-white/15 text-sm text-red-200 space-y-1">
               <p className="font-semibold flex items-center gap-1.5 text-red-300">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 Tindakan ini permanen
               </p>
-              <p className="text-[11px] text-red-200/80 leading-relaxed">
+              <p className="text-xs text-red-200/80 leading-relaxed">
                 Artikel akan dihapus dari portal publik Brotherhood.
               </p>
             </div>
@@ -1279,7 +1241,6 @@ export default function AdminNewsPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={() => setArticleToDelete(null)}
-                className="text-xs border-white/20 hover:border-white text-bone hover:text-white"
               >
                 Batal
               </Button>
@@ -1288,7 +1249,6 @@ export default function AdminNewsPage() {
                 size="sm"
                 disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="text-xs font-bold gap-1.5 bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30"
               >
                 {isDeleting ? (
                   <>

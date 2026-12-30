@@ -15,9 +15,8 @@ import {
   Eye,
   Search,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, PageTitle, buttonClass } from "@/components/admin/ui";
+import { sendAdminChange } from "@/lib/admin-data";
 import { Input } from "@/components/ui/input";
 import { LoadError } from "@/components/ui/notice";
 import { getRoleBadgeConfig } from "@/modules/community-chat/utils/chat-permissions";
@@ -107,7 +106,7 @@ export default function AdminChatManagementPage() {
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch("/api/admin/chat", {
+      const res = await sendAdminChange("/api/admin/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -154,11 +153,11 @@ export default function AdminChatManagementPage() {
   if (!data) {
     return loadError ? (
       <div className="space-y-3">
-        <p className="text-sm text-bone-muted">{loadError}</p>
+        <p className="text-sm text-neutral-400">{loadError}</p>
         <LoadError what="data community chat" onRetry={load} />
       </div>
     ) : (
-      <p className="p-16 text-center text-xs text-bone-muted">Memuat data community chat...</p>
+      <p className="p-16 text-center text-sm text-neutral-400">Memuat data community chat...</p>
     );
   }
 
@@ -172,29 +171,17 @@ export default function AdminChatManagementPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/5 pb-5">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-crimson/20 text-crimson">
-              <MessagesSquare className="w-5 h-5" />
-            </span>
-            <h1 className="text-xl sm:text-2xl font-black text-bone tracking-wide uppercase">
-              Manajemen Community Chat
-            </h1>
-          </div>
-          <p className="text-xs text-bone-muted">
-            Kontrol channel, moderasi pesan, laporan anggota, dan konfigurasi realtime chat komunitas.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Chat komunitas">Atur channel, tinjau laporan, dan bisukan anggota yang melanggar.</PageTitle>
 
         <div className="flex items-center gap-2">
           <Link
             href="/community/chat"
             target="_blank"
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-bone transition-colors"
+            className={buttonClass("outline", "sm")}
           >
-            <Eye className="w-4 h-4 text-amber-400" />
-            Buka Chat Live
+            <Eye className="w-4 h-4 text-neutral-500" />
+            Buka chat
           </Link>
         </div>
       </div>
@@ -204,8 +191,8 @@ export default function AdminChatManagementPage() {
           role={notice.ok ? "status" : "alert"}
           className={`rounded-lg border p-3 text-sm ${
             notice.ok
-              ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-200"
-              : "border-red-500/40 bg-red-950/40 text-red-200"
+              ? "border-white/15 bg-emerald-950/40 text-emerald-200"
+              : "border-white/15 bg-red-950/40 text-red-200"
           }`}
         >
           {notice.text}
@@ -233,16 +220,16 @@ export default function AdminChatManagementPage() {
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key as typeof activeTab)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all shrink-0 ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all shrink-0 ${
                 isActive
-                  ? "bg-crimson text-white shadow-lg"
-                  : "text-bone-muted hover:text-bone hover:bg-white/5"
+                  ? "text-white"
+                  : "text-neutral-400 hover:text-white hover:bg-white/5"
               }`}
             >
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-black/40 text-[10px] font-mono">
+                <span className="px-1.5 py-0.2 rounded-full bg-black/40 text-xs tabular-nums">
                   {tab.badge}
                 </span>
               )}
@@ -255,62 +242,62 @@ export default function AdminChatManagementPage() {
       {activeTab === "overview" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="bg-[#12141C] border-white/5">
+            <Card className="border-white/5">
               <CardContent className="p-4 space-y-1">
-                <span className="text-[10px] font-bold tracking-wider text-bone-muted uppercase">
+                <span className="text-xs font-bold text-neutral-400">
                   Total Channel
                 </span>
-                <div className="text-2xl font-black text-bone">{rooms.length}</div>
-                <div className="text-[11px] text-bone-muted">
+                <div className="text-2xl font-bold text-white">{rooms.length}</div>
+                <div className="text-xs text-neutral-400">
                   3 Kategori (Community, Touring, Chapter)
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-[#12141C] border-white/5">
+            <Card className="border-white/5">
               <CardContent className="p-4 space-y-1">
-                <span className="text-[10px] font-bold tracking-wider text-bone-muted uppercase">
+                <span className="text-xs font-bold text-neutral-400">
                   Pesan 24 Jam Terakhir
                 </span>
-                <div className="text-2xl font-black text-emerald-400">
+                <div className="text-2xl font-bold text-emerald-400">
                   {data.messagesToday}
                 </div>
-                <div className="text-[11px] text-bone-muted">Di semua channel</div>
+                <div className="text-xs text-neutral-400">Di semua channel</div>
               </CardContent>
             </Card>
 
-            <Card className="bg-[#12141C] border-white/5">
+            <Card className="border-white/5">
               <CardContent className="p-4 space-y-1">
-                <span className="text-[10px] font-bold tracking-wider text-bone-muted uppercase">
+                <span className="text-xs font-bold text-neutral-400">
                   Laporan Pending
                 </span>
-                <div className="text-2xl font-black text-amber-400">
+                <div className="text-2xl font-bold text-amber-300">
                   {pendingReports}
                 </div>
-                <div className="text-[11px] text-bone-muted">Perlu peninjauan moderator</div>
+                <div className="text-xs text-neutral-400">Perlu peninjauan moderator</div>
               </CardContent>
             </Card>
 
-            <Card className="bg-[#12141C] border-white/5">
+            <Card className="border-white/5">
               <CardContent className="p-4 space-y-1">
-                <span className="text-[10px] font-bold tracking-wider text-bone-muted uppercase">
+                <span className="text-xs font-bold text-neutral-400">
                   Anggota Dibisukan
                 </span>
-                <div className="text-2xl font-black text-blue-400">{data.members.filter((m) => m.mute).length}</div>
-                <div className="text-[11px] text-bone-muted">Hanya bisa membaca chat</div>
+                <div className="text-2xl font-bold text-neutral-300">{data.members.filter((m) => m.mute).length}</div>
+                <div className="text-xs text-neutral-400">Hanya bisa membaca chat</div>
               </CardContent>
             </Card>
           </div>
 
           {/* Quick Actions Card */}
-          <Card className="bg-[#12141C] border-white/5">
+          <Card className="border-white/5">
             <CardHeader>
-              <CardTitle className="text-sm font-bold text-bone">Panduan Kebijakan & Moderasi Chat</CardTitle>
-              <CardDescription className="text-xs text-bone-muted">
+              <CardTitle className="text-sm font-bold text-white">Panduan Kebijakan & Moderasi Chat</CardTitle>
+              <CardDescription className="text-sm text-neutral-400">
                 Standar operasional chat komunitas motor Borneo Brotherhood
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 text-xs text-bone/80">
+            <CardContent className="space-y-3 text-sm text-white">
               <div>
                 1. <strong>Satu Identitas Terpadu:</strong> Anggota otomatis memakai nama, nomor KTA, dan foto profil website resmi tanpa registrasi ulang.
               </div>
@@ -319,7 +306,7 @@ export default function AdminChatManagementPage() {
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span>3. <strong>Channel Khusus:</strong> Channel kategori</span>
-                <Badge variant="outline" className="text-[10px]">RIDING & EVENTS</Badge>
+                <Badge variant="outline">Riding & events</Badge>
                 <span>digunakan untuk koordinasi touring lapangan dan sweeper.</span>
               </div>
             </CardContent>
@@ -331,13 +318,12 @@ export default function AdminChatManagementPage() {
       {activeTab === "rooms" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-bone uppercase tracking-wider">
+            <h3 className="text-sm font-bold text-white">
               Daftar Channel Aktif ({rooms.length})
             </h3>
             {canManage && (
               <Button
                 onClick={() => setIsCreatingRoom(!isCreatingRoom)}
-                className="bg-crimson hover:bg-crimson-hover text-white text-xs font-semibold"
               >
                 <Plus className="w-4 h-4 mr-1.5" />
                 Buat Channel Baru
@@ -346,29 +332,29 @@ export default function AdminChatManagementPage() {
           </div>
 
           {isCreatingRoom && (
-            <Card className="bg-[#181B26] border-crimson/30 animate-in fade-in duration-200">
+            <Card className="border-white/15 animate-in fade-in duration-200">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold text-bone">Formulir Tambah Channel</CardTitle>
+                <CardTitle className="text-sm font-bold text-white">Formulir Tambah Channel</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleCreateRoom} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs text-bone-muted block mb-1">Nama Channel (#)</label>
+                      <label className="text-sm text-neutral-400 block mb-1">Nama Channel (#)</label>
                       <Input
                         value={newRoomName}
                         onChange={(e) => setNewRoomName(e.target.value)}
                         placeholder="contoh: rute-pantai"
-                        className="bg-[#12141C] border-white/10 text-xs text-bone"
+                        className="border-white/10 text-sm text-white"
                         required
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-bone-muted block mb-1">Kategori</label>
+                      <label className="text-sm text-neutral-400 block mb-1">Kategori</label>
                       <select
                         value={newRoomCategory}
                         onChange={(e) => setNewRoomCategory(e.target.value)}
-                        className="w-full h-9 rounded-md bg-[#12141C] border border-white/10 px-3 text-xs text-bone focus:outline-none"
+                        className="w-full h-9 rounded-md border border-white/10 px-3 text-sm text-white focus:outline-none"
                       >
                         <option value="COMMUNITY">COMMUNITY</option>
                         <option value="RIDING & EVENTS">RIDING & EVENTS</option>
@@ -378,12 +364,12 @@ export default function AdminChatManagementPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs text-bone-muted block mb-1">Deskripsi / Topik</label>
+                    <label className="text-sm text-neutral-400 block mb-1">Deskripsi / Topik</label>
                     <Input
                       value={newRoomDesc}
                       onChange={(e) => setNewRoomDesc(e.target.value)}
                       placeholder="Fokus obrolan channel ini..."
-                      className="bg-[#12141C] border-white/10 text-xs text-bone"
+                      className="border-white/10 text-sm text-white"
                     />
                   </div>
 
@@ -395,20 +381,19 @@ export default function AdminChatManagementPage() {
                       onChange={(e) => setNewRoomReadOnly(e.target.checked)}
                       className="accent-crimson w-4 h-4 rounded"
                     />
-                    <label htmlFor="readonlyCheck" className="text-xs text-bone cursor-pointer">
+                    <label htmlFor="readonlyCheck" className="text-sm text-white cursor-pointer">
                       Kunci Channel (Read-Only pengumuman oleh Pengurus saja)
                     </label>
                   </div>
 
                   <div className="flex items-center gap-2 pt-2">
-                    <Button type="submit" disabled={busy} className="bg-crimson text-white text-xs">
+                    <Button type="submit" disabled={busy}>
                       Simpan & Luncurkan Channel
                     </Button>
                     <Button
                       type="button"
                       variant="ghost"
                       onClick={() => setIsCreatingRoom(false)}
-                      className="text-xs text-bone-muted"
                     >
                       Batal
                     </Button>
@@ -419,9 +404,9 @@ export default function AdminChatManagementPage() {
           )}
 
           {/* Rooms Table */}
-          <div className="rounded-xl border border-white/5 overflow-x-auto bg-[#12141C]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#181B26] text-bone-muted font-bold uppercase tracking-wider border-b border-white/5">
+          <div className="rounded-md border border-white/5 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-neutral-400 font-bold border-b border-white/5">
                 <tr>
                   <th className="py-3 px-4">Channel</th>
                   <th className="py-3 px-4">Kategori</th>
@@ -430,28 +415,28 @@ export default function AdminChatManagementPage() {
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-bone">
+              <tbody className="divide-y divide-white/5 text-white">
                 {rooms.map((room) => (
                   <tr key={room.id} className="hover:bg-white/[0.02]">
                     <td className="py-3 px-4 font-bold flex items-center gap-2">
-                      <Hash className="w-4 h-4 text-crimson" />
+                      <Hash className="w-4 h-4 text-neutral-500" />
                       <span>{room.name}</span>
                     </td>
                     <td className="py-3 px-4">
-                      <Badge variant="outline" className="text-[10px] border-white/10">
+                      <Badge variant="outline">
                         {room.category}
                       </Badge>
                     </td>
                     <td className="py-3 px-4">
                       {room.is_read_only ? (
-                        <span className="text-amber-400 flex items-center gap-1 font-semibold">
+                        <span className="text-amber-300 flex items-center gap-1 font-semibold">
                           <Lock className="w-3 h-3" /> Read-Only
                         </span>
                       ) : (
                         <span className="text-emerald-400">Publik (Terbuka)</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-bone-muted truncate max-w-xs">
+                    <td className="py-3 px-4 text-neutral-400 truncate max-w-xs">
                       {room.description || "—"}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -460,7 +445,7 @@ export default function AdminChatManagementPage() {
                           <button
                             onClick={() => send({ action: "lockRoom", roomId: room.id, readOnly: !room.is_read_only })}
                             disabled={busy}
-                            className="p-1.5 rounded hover:bg-amber-500/10 text-bone-muted hover:text-amber-400 transition-colors disabled:opacity-50"
+                            className="p-1.5 rounded text-neutral-400 hover:text-amber-400 transition-colors disabled:opacity-50"
                             title={room.is_read_only ? "Buka Kunci Channel" : "Kunci Channel"}
                           >
                             {room.is_read_only ? <LockOpen className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
@@ -468,7 +453,7 @@ export default function AdminChatManagementPage() {
                           <button
                             onClick={() => handleDeleteRoom(room)}
                             disabled={busy}
-                            className="p-1.5 rounded hover:bg-red-500/10 text-bone-muted hover:text-red-400 transition-colors disabled:opacity-50"
+                            className="p-1.5 rounded hover:bg-red-500/10 text-neutral-400 hover:text-red-400 transition-colors disabled:opacity-50"
                             title="Hapus Channel"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -488,23 +473,23 @@ export default function AdminChatManagementPage() {
       {activeTab === "members" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h3 className="text-sm font-bold text-bone uppercase tracking-wider">
+            <h3 className="text-sm font-bold text-white">
               Status Anggota di Chat
             </h3>
             <div className="relative w-64">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-bone-muted" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
               <Input
                 value={searchMember}
                 onChange={(e) => setSearchMember(e.target.value)}
                 placeholder="Cari anggota..."
-                className="bg-[#12141C] border-white/10 pl-9 text-xs text-bone"
+                className="border-white/10 pl-9 text-sm text-white"
               />
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/5 overflow-x-auto bg-[#12141C]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#181B26] text-bone-muted font-bold uppercase tracking-wider border-b border-white/5">
+          <div className="rounded-md border border-white/5 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-neutral-400 font-bold border-b border-white/5">
                 <tr>
                   <th className="py-3 px-4">Nama Anggota</th>
                   <th className="py-3 px-4">Nomor KTA</th>
@@ -513,10 +498,10 @@ export default function AdminChatManagementPage() {
                   <th className="py-3 px-4 text-right">Aksi Disipliner</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-bone">
+              <tbody className="divide-y divide-white/5 text-white">
                 {shownMembers.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-8 px-4 text-center text-bone-muted">
+                    <td colSpan={5} className="py-8 px-4 text-center text-neutral-400">
                       Tidak ada anggota yang cocok.
                     </td>
                   </tr>
@@ -525,19 +510,19 @@ export default function AdminChatManagementPage() {
                   <tr key={m.userId} className="hover:bg-white/[0.02]">
                     <td className="py-3 px-4 font-semibold">
                       <div>{m.fullName}</div>
-                      {m.username && <div className="text-[10px] text-bone-muted">@{m.username}</div>}
+                      {m.username && <div className="text-xs text-neutral-400">@{m.username}</div>}
                     </td>
-                    <td className="py-3 px-4 font-mono text-amber-400">{m.memberNumber}</td>
+                    <td className="py-3 px-4 tabular-nums text-amber-300">{m.memberNumber}</td>
                     <td className="py-3 px-4">
-                      <Badge className="text-[10px] uppercase font-bold">{getRoleBadgeConfig(m.role).label}</Badge>
+                      <Badge>{getRoleBadgeConfig(m.role).label}</Badge>
                     </td>
                     <td className="py-3 px-4">
                       {m.mute ? (
-                        <div className="text-amber-400">
+                        <div className="text-amber-300">
                           <div className="font-medium">
                             Dibisukan {m.mute.expiresAt ? `sampai ${formatTime(m.mute.expiresAt)}` : "tanpa batas waktu"}
                           </div>
-                          <div className="text-[11px] text-bone-muted">{m.mute.reason}</div>
+                          <div className="text-xs text-neutral-400">{m.mute.reason}</div>
                         </div>
                       ) : (
                         <span className="text-emerald-400 font-medium">Aktif</span>
@@ -548,7 +533,7 @@ export default function AdminChatManagementPage() {
                         <button
                           onClick={() => send({ action: "unmute", userId: m.userId })}
                           disabled={busy}
-                          className="px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-[11px] font-semibold transition-colors disabled:opacity-50"
+                          className="px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold transition-colors disabled:opacity-50"
                         >
                           Buka Bisu
                         </button>
@@ -558,7 +543,7 @@ export default function AdminChatManagementPage() {
                             key={hours}
                             onClick={() => handleMute(m, hours)}
                             disabled={busy}
-                            className="px-2 py-1 rounded bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 text-[11px] font-semibold transition-colors disabled:opacity-50"
+                            className="px-2 py-1 rounded text-amber-300 text-xs font-semibold transition-colors disabled:opacity-50"
                           >
                             Bisukan {hours / 24} Hari
                           </button>
@@ -576,38 +561,38 @@ export default function AdminChatManagementPage() {
       {/* Tab 4: Report Management */}
       {activeTab === "reports" && (
         <div className="space-y-4">
-          <h3 className="text-sm font-bold text-bone uppercase tracking-wider">
+          <h3 className="text-sm font-bold text-white">
             Antrean Laporan Pesan dari Anggota
           </h3>
 
           {reports.length === 0 ? (
-            <div className="p-8 text-center text-xs text-bone-muted bg-[#12141C] rounded-xl border border-white/5">
+            <div className="p-8 text-center text-sm text-neutral-400 rounded-md border border-white/5">
               Belum ada laporan pesan.
             </div>
           ) : (
             <div className="space-y-3">
               {reports.map((rep) => (
-                <Card key={rep.id} className="bg-[#12141C] border-white/5">
+                <Card key={rep.id} className="border-white/5">
                   <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <Badge
-                          className={`text-[10px] uppercase ${
+                          className={`text-xs ${
                             rep.status === "pending"
-                              ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
-                              : "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                              ? "text-amber-300 border-white/15"
+                              : "bg-emerald-500/20 text-emerald-400 border-white/15"
                           }`}
                         >
                           {REPORT_STATUS[rep.status]}
                         </Badge>
-                        <span className="text-xs font-bold text-bone">
+                        <span className="text-sm font-bold text-white">
                           Channel #{rep.roomName}
                         </span>
                       </div>
-                      <p className="text-xs text-bone/90 font-medium">
+                      <p className="text-sm text-white font-medium">
                         {rep.senderName}: &quot;{rep.content}&quot;
                       </p>
-                      <div className="text-[11px] text-bone-muted flex flex-wrap items-center gap-2">
+                      <div className="text-xs text-neutral-400 flex flex-wrap items-center gap-2">
                         <span>Pelapor: <strong>{rep.reporterName}</strong></span>
                         <span>•</span>
                         <span>Alasan: {rep.reason}</span>
@@ -615,7 +600,7 @@ export default function AdminChatManagementPage() {
                         <span>{formatTime(rep.createdAt)}</span>
                       </div>
                       {rep.actionTaken && (
-                        <div className="text-[11px] text-emerald-400 font-semibold mt-1">
+                        <div className="text-xs text-emerald-400 font-semibold mt-1">
                           Tindakan: {rep.actionTaken}
                         </div>
                       )}
@@ -626,7 +611,6 @@ export default function AdminChatManagementPage() {
                         <Button
                           onClick={() => send({ action: "resolveReport", reportId: rep.id, mute: false })}
                           disabled={busy}
-                          className="bg-red-600 hover:bg-red-700 text-white text-xs py-1.5"
                         >
                           Hapus Pesan
                         </Button>
@@ -634,7 +618,6 @@ export default function AdminChatManagementPage() {
                           onClick={() => send({ action: "resolveReport", reportId: rep.id, mute: true })}
                           disabled={busy}
                           variant="outline"
-                          className="text-xs py-1.5"
                         >
                           Hapus & Bisukan 24 Jam
                         </Button>
@@ -642,7 +625,6 @@ export default function AdminChatManagementPage() {
                           onClick={() => send({ action: "dismissReport", reportId: rep.id })}
                           disabled={busy}
                           variant="ghost"
-                          className="text-xs text-bone-muted hover:text-bone py-1.5"
                         >
                           Tolak Laporan
                         </Button>
@@ -658,44 +640,44 @@ export default function AdminChatManagementPage() {
 
       {/* Tab 5: Settings */}
       {activeTab === "settings" && canManage && (
-        <Card className="bg-[#12141C] border-white/5">
+        <Card className="border-white/5">
           <CardHeader>
-            <CardTitle className="text-sm font-bold text-bone">
+            <CardTitle className="text-sm font-bold text-white">
               Konfigurasi & Parameter Keamanan Chat
             </CardTitle>
-            <CardDescription className="text-xs text-bone-muted">
+            <CardDescription className="text-sm text-neutral-400">
               Atur batasan upload file, proteksi spam, dan slow mode.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-bone-muted block mb-1">
+                <label className="text-sm text-neutral-400 block mb-1">
                   Maksimum Ukuran Lampiran (MB)
                 </label>
                 <Input
                   type="number"
                   value={maxUploadMb}
                   onChange={(e) => setMaxUploadMb(e.target.value)}
-                  className="bg-[#181B26] border-white/10 text-xs text-bone"
+                  className="border-white/10 text-sm text-white"
                 />
-                <span className="text-[10px] text-bone-muted mt-1 block">
+                <span className="text-xs text-neutral-400 mt-1 block">
                   Antara 1 dan 4 MB per gambar atau dokumen.
                 </span>
               </div>
 
               <div>
-                <label className="text-xs text-bone-muted block mb-1">
+                <label className="text-sm text-neutral-400 block mb-1">
                   Slow-Mode / Rate Limit (Detik)
                 </label>
                 <Input
                   type="number"
                   value={slowModeSeconds}
                   onChange={(e) => setSlowModeSeconds(e.target.value)}
-                  className="bg-[#181B26] border-white/10 text-xs text-bone"
+                  className="border-white/10 text-sm text-white"
                   placeholder="0 untuk nonaktif"
                 />
-                <span className="text-[10px] text-bone-muted mt-1 block">
+                <span className="text-xs text-neutral-400 mt-1 block">
                   Jeda antar pesan anggota di satu channel. Isi 0 untuk mematikan. Tidak berlaku bagi admin dan moderator.
                 </span>
               </div>
@@ -711,7 +693,6 @@ export default function AdminChatManagementPage() {
                   })
                 }
                 disabled={busy || maxUploadMb === "" || slowModeSeconds === ""}
-                className="bg-crimson hover:bg-crimson-hover text-white text-xs font-semibold"
               >
                 Simpan Konfigurasi Chat
               </Button>

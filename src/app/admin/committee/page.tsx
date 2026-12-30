@@ -3,37 +3,11 @@
 import * as React from "react";
 import { LoadError } from "@/components/ui/notice";
 import Link from "next/link";
-import {
-  Award,
-  Shield,
-  Users,
-  Compass,
-  Wrench,
-  Megaphone,
-  Star,
-  Zap,
-  Plus,
-  Trash2,
-  Pencil,
-  Save,
-  CheckCircle2,
-  ExternalLink,
-  RotateCcw,
-  Loader2,
-  AlertTriangle,
-  ArrowUp,
-  ArrowDown,
-  X,
-  UploadCloud,
-  Image as ImageIcon,
-  Sparkles,
-  BookOpen,
-  Camera,
-  Bike,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Award, Shield, Users, Compass, Wrench, Megaphone, Star, Zap, Plus, Trash2, Pencil, Save, CheckCircle2, ExternalLink, RotateCcw, Loader2, AlertTriangle, ArrowUp, ArrowDown, X, UploadCloud, Image as 
+  Sparkles, BookOpen, Camera, Bike } from "lucide-react";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, PageTitle } from "@/components/admin/ui";
+import { sendAdminChange } from "@/lib/admin-data";
+import { ListPlaceholder } from "@/components/member/page-parts";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -117,7 +91,7 @@ export default function AdminCommitteePage() {
     setNotification(null);
 
     try {
-      const res = await fetch("/api/admin/committee", {
+      const res = await sendAdminChange("/api/admin/committee", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -350,41 +324,30 @@ export default function AdminCommitteePage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-3">
-        <Loader2 className="h-8 w-8 animate-spin text-amber-400" />
-        <p className="text-xs font-mono text-bone-muted">Memuat data dewan pengurus...</p>
-      </div>
+      <ListPlaceholder label="Memuat data dewan pengurus..." rows={4} />
     );
   }
 
   return (
     <div className="space-y-6 max-w-6xl pb-16">
       {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">STRUKTUR ORGANISASI</Badge>
-          <h1 className="text-2xl sm:text-3xl font-serif font-black uppercase text-bone mt-1">
-            Manajemen Dewan Pengurus & Foto Profil
-          </h1>
-          <p className="text-xs text-bone-muted mt-1 max-w-2xl">
-            Kelola profil pejabat, foto resmi anggota dewan pengurus, divisi kepemimpinan, dan
-            informasi tunggangan yang tampil pada halaman publik{" "}
-            <Link href="/committee" target="_blank" className="text-amber-400 hover:underline">
-              Pengurus (/committee)
-            </Link>
-            .
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Dewan pengurus">
+          Nama, jabatan, dan foto yang tampil di halaman{" "}
+          <Link href="/committee" target="_blank" className="text-white underline underline-offset-4">
+            Pengurus
+          </Link>
+          .
+        </PageTitle>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/committee" target="_blank">
             <Button
               variant="outline"
               size="sm"
-              className="text-xs border-white/20 text-bone hover:border-amber-400 gap-1.5"
             >
-              <ExternalLink className="h-3.5 w-3.5 text-amber-400" />
-              <span>Lihat Frontend</span>
+              <ExternalLink className="h-3.5 w-3.5 text-neutral-500" />
+              <span>Lihat halaman</span>
             </Button>
           </Link>
 
@@ -393,17 +356,16 @@ export default function AdminCommitteePage() {
             variant="ghost"
             size="sm"
             onClick={handleResetToDefault}
-            className="text-xs text-bone-muted hover:text-white gap-1.5"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Default</span>
+            <span>Kembalikan bawaan</span>
           </Button>
 
           <Button
             type="button"
+            variant="outline"
             size="sm"
             onClick={handleOpenCreateModal}
-            className="text-xs font-bold gap-1.5 bg-amber-400 text-charcoal hover:bg-amber-300 shadow-md shadow-amber-400/20"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Tambah Pengurus</span>
@@ -414,7 +376,6 @@ export default function AdminCommitteePage() {
             size="sm"
             disabled={isSaving}
             onClick={() => handleSave()}
-            className="text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110 shadow-lg shadow-amber-400/20"
           >
             {isSaving ? (
               <>
@@ -434,10 +395,10 @@ export default function AdminCommitteePage() {
       {/* NOTIFICATION BANNER */}
       {notification && (
         <div
-          className={`flex items-center gap-2.5 p-3.5 rounded-xl border text-xs animate-in fade-in ${
+          className={`flex items-center gap-2.5 p-3.5 rounded-md border text-sm animate-in fade-in ${
             notification.type === "success"
-              ? "border-emerald-500/40 bg-emerald-950/60 text-emerald-200"
-              : "border-red-500/40 bg-red-950/60 text-red-200"
+              ? "border-white/15 bg-emerald-950/60 text-emerald-200"
+              : "border-white/15 bg-red-950/60 text-red-200"
           }`}
         >
           {notification.type === "success" ? (
@@ -450,21 +411,21 @@ export default function AdminCommitteePage() {
       )}
 
       {/* NAVIGATION TABS */}
-      <div className="flex border-b border-white/10 gap-2 pb-1 text-xs">
+      <div className="flex gap-2 overflow-x-auto border-b border-white/10 text-sm">
         <button
           type="button"
           onClick={() => setActiveTab("members")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold transition ${
+          className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 font-medium transition-colors ${
             activeTab === "members"
-              ? "bg-amber-400 text-charcoal shadow-md shadow-amber-400/20"
-              : "text-bone-muted hover:text-bone hover:bg-white/5"
+              ? "border-red-600! text-white"
+              : "border-transparent! text-neutral-400 hover:text-white"
           }`}
         >
           <Award className="h-4 w-4" />
-          <span>Daftar Dewan Pengurus & Foto Profil</span>
+          <span>Daftar pengurus</span>
           <span
-            className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-              activeTab === "members" ? "bg-charcoal text-amber-400" : "bg-white/10 text-bone-muted"
+            className={`text-xs px-1.5 py-0.2 rounded-full tabular-nums ${
+              activeTab === "members" ? "text-white" : "text-neutral-400"
             }`}
           >
             {data.members.length}
@@ -474,14 +435,14 @@ export default function AdminCommitteePage() {
         <button
           type="button"
           onClick={() => setActiveTab("pageInfo")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold transition ${
+          className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 font-medium transition-colors ${
             activeTab === "pageInfo"
-              ? "bg-amber-400 text-charcoal shadow-md shadow-amber-400/20"
-              : "text-bone-muted hover:text-bone hover:bg-white/5"
+              ? "border-red-600! text-white"
+              : "border-transparent! text-neutral-400 hover:text-white"
           }`}
         >
           <BookOpen className="h-4 w-4" />
-          <span>Judul Halaman & Ikrar Pengurus</span>
+          <span>Judul dan ikrar</span>
         </button>
       </div>
 
@@ -490,11 +451,11 @@ export default function AdminCommitteePage() {
       {/* ========================================================================= */}
       {activeTab === "members" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-bone-muted font-mono px-1">
+          <div className="flex items-center justify-between text-sm text-neutral-400 tabular-nums">
             <span>
-              Total: <strong className="text-amber-400">{data.members.length}</strong> Pejabat Terdaftar
+              Total: <strong className="text-white">{data.members.length}</strong> pengurus
             </span>
-            <span>Klik pada foto atau tombol kamera untuk mengganti foto profil pejabat</span>
+            <span>Klik foto untuk menggantinya</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -506,14 +467,14 @@ export default function AdminCommitteePage() {
               return (
                 <Card
                   key={officer.id || officer.code}
-                  className="border border-white/10 bg-asphalt/60 hover:border-amber-400/40 transition-all flex flex-col justify-between shadow-2xl relative group overflow-hidden rounded-2xl"
+                  className="flex flex-col justify-between"
                 >
-                  <CardContent className="p-5 space-y-4">
+                  <CardContent className="space-y-4 py-3">
                     {/* Top Bar: Code, Order, & Action buttons */}
                     <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
-                      <div className="flex items-center gap-1.5 text-amber-400">
+                      <div className="flex items-center gap-1.5 text-neutral-400">
                         <IconComp className="h-4 w-4" />
-                        <span className="text-xs font-mono font-bold uppercase tracking-wider">
+                        <span className="text-sm tabular-nums font-bold">
                           {officer.code}
                         </span>
                       </div>
@@ -523,35 +484,35 @@ export default function AdminCommitteePage() {
                           type="button"
                           disabled={idx === 0}
                           onClick={() => handleMoveMember(idx, "up")}
-                          className="p-1 rounded bg-white/5 hover:bg-white/10 text-bone-muted disabled:opacity-25 disabled:cursor-not-allowed"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-neutral-300 hover:bg-white/5 hover:text-white disabled:opacity-25"
                           title="Pindah ke atas"
                         >
-                          <ArrowUp className="h-3 w-3" />
+                          <ArrowUp className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           disabled={idx === data.members.length - 1}
                           onClick={() => handleMoveMember(idx, "down")}
-                          className="p-1 rounded bg-white/5 hover:bg-white/10 text-bone-muted disabled:opacity-25 disabled:cursor-not-allowed"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-neutral-300 hover:bg-white/5 hover:text-white disabled:opacity-25"
                           title="Pindah ke bawah"
                         >
-                          <ArrowDown className="h-3 w-3" />
+                          <ArrowDown className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleOpenEditModal(officer)}
-                          className="p-1 rounded bg-amber-400/10 hover:bg-amber-400/20 text-amber-400 transition ml-1"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-neutral-300 hover:bg-white/5 hover:text-white"
                           title="Edit Pejabat"
                         >
-                          <Pencil className="h-3 w-3" />
+                          <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setMemberToDelete(officer)}
-                          className="p-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 transition"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-neutral-300 hover:bg-red-950/60 hover:text-red-300"
                           title="Hapus Pejabat"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
@@ -561,7 +522,7 @@ export default function AdminCommitteePage() {
                       {/* Interactive Profile Photo Container */}
                       <div
                         onClick={() => setQuickPhotoMember(officer)}
-                        className="relative h-20 w-20 rounded-2xl overflow-hidden border-2 border-amber-400/40 bg-charcoal shadow-lg shrink-0 cursor-pointer group/photo hover:border-amber-400 transition-all"
+                        className="relative h-20 w-20 rounded-md overflow-hidden shrink-0 cursor-pointer group/photo transition-all"
                         title="Klik untuk mengganti foto profil"
                       >
                         {officer.avatarUrl ? (
@@ -572,30 +533,30 @@ export default function AdminCommitteePage() {
                             className="w-full h-full object-cover group-hover/photo:scale-105 transition-transform"
                           />
                         ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-charcoal via-asphalt to-charcoal text-amber-400">
+                          <div className="w-full h-full flex flex-col items-center justify-center text-neutral-500">
                             <IconComp className="h-7 w-7 opacity-70" />
-                            <span className="text-[8px] font-mono text-bone-muted uppercase mt-0.5">
+                            <span className="text-xs tabular-nums text-neutral-400 mt-0.5">
                               No Photo
                             </span>
                           </div>
                         )}
 
                         {/* Quick Hover Overlay: Ubah Foto */}
-                        <div className="absolute inset-0 bg-black/70 opacity-0 group-hover/photo:opacity-100 flex flex-col items-center justify-center text-amber-400 transition-opacity">
+                        <div className="absolute inset-0 bg-black/70 opacity-0 group-hover/photo:opacity-100 flex flex-col items-center justify-center text-white transition-opacity">
                           <Camera className="h-4 w-4" />
-                          <span className="text-[9px] font-bold mt-0.5">Ubah Foto</span>
+                          <span className="text-xs font-bold mt-0.5">Ubah Foto</span>
                         </div>
                       </div>
 
                       {/* Name, Position & KTA */}
                       <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex items-center justify-between gap-1">
-                          <h4 className="text-sm font-bold font-serif text-bone truncate">
+                          <h4 className="text-base font-semibold text-white truncate">
                             {officer.name}
                           </h4>
                         </div>
 
-                        <p className="text-xs font-semibold uppercase tracking-wider text-amber-400 truncate">
+                        <p className="text-sm text-neutral-300 truncate">
                           {officer.position}
                         </p>
 
@@ -603,7 +564,6 @@ export default function AdminCommitteePage() {
                           {officer.memberNumber && (
                             <Badge
                               variant="secondary"
-                              className="text-[9px] font-mono px-1.5 py-0 bg-charcoal border-white/10"
                             >
                               {officer.memberNumber}
                             </Badge>
@@ -611,7 +571,7 @@ export default function AdminCommitteePage() {
                           <button
                             type="button"
                             onClick={() => setQuickPhotoMember(officer)}
-                            className="text-[10px] text-amber-400 hover:text-amber-300 underline flex items-center gap-1"
+                            className="flex items-center gap-1 text-xs text-white underline underline-offset-4"
                           >
                             <Camera className="h-3 w-3" />
                             <span>Ganti Foto</span>
@@ -619,8 +579,8 @@ export default function AdminCommitteePage() {
                         </div>
 
                         {officer.motorcycle && (
-                          <div className="flex items-center gap-1 text-[10px] text-bone-muted italic truncate pt-0.5">
-                            <Bike className="h-3 w-3 text-amber-400/70 shrink-0" />
+                          <div className="flex items-center gap-1 text-xs text-neutral-400 truncate pt-0.5">
+                            <Bike className="h-3 w-3 text-neutral-500 shrink-0" />
                             <span className="truncate">{officer.motorcycle}</span>
                           </div>
                         )}
@@ -628,7 +588,7 @@ export default function AdminCommitteePage() {
                     </div>
 
                     {/* Role Description */}
-                    <p className="text-[11px] text-bone-muted leading-relaxed border-t border-white/5 pt-2.5 line-clamp-3">
+                    <p className="text-xs text-neutral-400 leading-relaxed border-t border-white/5 pt-2.5 line-clamp-3">
                       {officer.roleDescription || "Belum ada uraian tugas."}
                     </p>
                   </CardContent>
@@ -643,17 +603,17 @@ export default function AdminCommitteePage() {
       {/* TAB 2: INFORMASI HALAMAN & PRINSIP KEPEMIMPINAN                           */}
       {/* ========================================================================= */}
       {activeTab === "pageInfo" && (
-        <Card className="border-white/10 bg-asphalt/60 backdrop-blur-sm">
+        <Card className="border-white/10">
           <CardHeader className="pb-3 border-b border-white/5">
-            <CardTitle className="text-sm font-bold flex items-center gap-2 text-bone">
-              <BookOpen className="h-4 w-4 text-amber-400" />
+            <CardTitle className="text-sm font-bold flex items-center gap-2 text-white">
+              <BookOpen className="h-4 w-4 text-neutral-500" />
               <span>Header Halaman & Ikrar Dewan Pengurus</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 pt-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="pageBadge" className="text-xs">
+                <Label htmlFor="pageBadge" className="text-sm">
                   Label Badge Header
                 </Label>
                 <Input
@@ -661,12 +621,12 @@ export default function AdminCommitteePage() {
                   value={data.badge}
                   onChange={(e) => setData((prev) => ({ ...prev, badge: e.target.value }))}
                   placeholder="e.g. Organisasi & Kepengurusan"
-                  className="text-xs font-mono bg-charcoal"
+                  className="text-sm tabular-nums"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="pageTitle" className="text-xs">
+                <Label htmlFor="pageTitle" className="text-sm">
                   Judul Utama Halaman
                 </Label>
                 <Input
@@ -674,13 +634,13 @@ export default function AdminCommitteePage() {
                   value={data.title}
                   onChange={(e) => setData((prev) => ({ ...prev, title: e.target.value }))}
                   placeholder="e.g. Dewan Pengurus & Pejabat Komunitas"
-                  className="text-xs font-serif uppercase tracking-wider bg-charcoal font-bold"
+                  className="text-sm font-display uppercase font-bold"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="pageDescription" className="text-xs">
+              <Label htmlFor="pageDescription" className="text-sm">
                 Keterangan Periode & Deskripsi Kepengurusan
               </Label>
               <Textarea
@@ -689,17 +649,17 @@ export default function AdminCommitteePage() {
                 value={data.description}
                 onChange={(e) => setData((prev) => ({ ...prev, description: e.target.value }))}
                 placeholder="Tuliskan periode masa bakti (e.g. Periode 2024–2027) dan mandat pemilihan dewan pengurus..."
-                className="text-xs bg-charcoal leading-relaxed"
+                className="text-sm leading-relaxed"
               />
             </div>
 
             <div className="border-t border-white/10 pt-4 space-y-3">
-              <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+              <h4 className="text-sm font-bold text-amber-300">
                 Kotak Komitmen: Prinsip Kepemimpinan Melayani
               </h4>
 
               <div className="space-y-1.5">
-                <Label htmlFor="commitmentTitle" className="text-xs">
+                <Label htmlFor="commitmentTitle" className="text-sm">
                   Judul Kotak Komitmen
                 </Label>
                 <Input
@@ -709,12 +669,12 @@ export default function AdminCommitteePage() {
                     setData((prev) => ({ ...prev, commitmentTitle: e.target.value }))
                   }
                   placeholder="e.g. Prinsip Kepemimpinan Melayani"
-                  className="text-xs font-serif uppercase bg-charcoal"
+                  className="text-sm font-display uppercase"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="commitmentDescription" className="text-xs">
+                <Label htmlFor="commitmentDescription" className="text-sm">
                   Pernyataan Komitmen / Nilai Organisasi
                 </Label>
                 <Textarea
@@ -725,7 +685,7 @@ export default function AdminCommitteePage() {
                     setData((prev) => ({ ...prev, commitmentDescription: e.target.value }))
                   }
                   placeholder="Pernyataan komitmen sukarela pengurus tanpa komersialisasi kas komunitas..."
-                  className="text-xs bg-charcoal leading-relaxed"
+                  className="text-sm leading-relaxed"
                 />
               </div>
             </div>
@@ -734,9 +694,9 @@ export default function AdminCommitteePage() {
       )}
 
       {/* BOTTOM FLOATING SAVE BAR */}
-      <div className="flex items-center justify-between p-4 rounded-2xl border border-white/10 bg-asphalt/90 backdrop-blur-md shadow-2xl">
-        <div className="flex items-center gap-2 text-xs text-bone-muted">
-          <Sparkles className="h-4 w-4 text-amber-400" />
+      <div className="flex items-center justify-between py-3 border-t border-white/10">
+        <div className="flex items-center gap-2 text-sm text-neutral-400">
+          <Sparkles className="h-4 w-4 text-neutral-500" />
           <span>Foto profil dan perubahan pengurus akan langsung tampil di seluruh halaman website publik.</span>
         </div>
 
@@ -744,7 +704,6 @@ export default function AdminCommitteePage() {
           type="button"
           disabled={isSaving}
           onClick={() => handleSave()}
-          className="text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110 shadow-lg shadow-amber-400/20 px-6 py-2"
         >
           {isSaving ? (
             <>
@@ -764,21 +723,21 @@ export default function AdminCommitteePage() {
       {/* MODAL 1: TAMBAH / EDIT PEJABAT PENGURUS LENGKAP                           */}
       {/* ========================================================================= */}
       {showMemberModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
-          <div className="relative w-full max-w-xl rounded-2xl border border-amber-400/50 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <Badge variant="gold">
+                <Badge variant="default">
                   {editingMember ? "EDIT DATA PENGURUS" : "TAMBAH PENGURUS BARU"}
                 </Badge>
-                <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+                <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                   {editingMember ? editingMember.name : "Pejabat Dewan Pengurus"}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMemberModal(false)}
-                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-bone-muted hover:text-white"
+                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -787,7 +746,7 @@ export default function AdminCommitteePage() {
             <form onSubmit={handleSaveMemberModal} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="memberName" className="text-xs">
+                  <Label htmlFor="memberName" className="text-sm">
                     Nama Lengkap & Gelar *
                   </Label>
                   <Input
@@ -796,12 +755,12 @@ export default function AdminCommitteePage() {
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="e.g. Aryo Perkasa, S.T."
-                    className="text-xs bg-charcoal"
+                    className="text-sm"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="memberNumber" className="text-xs">
+                  <Label htmlFor="memberNumber" className="text-sm">
                     Nomor KTA / Registrasi
                   </Label>
                   <Input
@@ -809,14 +768,14 @@ export default function AdminCommitteePage() {
                     value={formMemberNumber}
                     onChange={(e) => setFormMemberNumber(e.target.value)}
                     placeholder="e.g. BMC-2018-0001"
-                    className="text-xs font-mono bg-charcoal"
+                    className="text-sm tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2 space-y-1.5">
-                  <Label htmlFor="memberPosition" className="text-xs">
+                  <Label htmlFor="memberPosition" className="text-sm">
                     Nama Jabatan *
                   </Label>
                   <Input
@@ -825,12 +784,12 @@ export default function AdminCommitteePage() {
                     value={formPosition}
                     onChange={(e) => setFormPosition(e.target.value)}
                     placeholder="e.g. Ketua Umum (President)"
-                    className="text-xs bg-charcoal"
+                    className="text-sm"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="memberCode" className="text-xs">
+                  <Label htmlFor="memberCode" className="text-sm">
                     Kode Singkat *
                   </Label>
                   <Input
@@ -839,14 +798,14 @@ export default function AdminCommitteePage() {
                     value={formCode}
                     onChange={(e) => setFormCode(e.target.value)}
                     placeholder="e.g. PRESIDENT"
-                    className="text-xs font-mono bg-charcoal uppercase"
+                    className="text-sm tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="memberMotorcycle" className="text-xs">
+                  <Label htmlFor="memberMotorcycle" className="text-sm">
                     Tipe Motor / Tunggangan
                   </Label>
                   <Input
@@ -854,12 +813,12 @@ export default function AdminCommitteePage() {
                     value={formMotorcycle}
                     onChange={(e) => setFormMotorcycle(e.target.value)}
                     placeholder="e.g. BMW R1250GS Adventure"
-                    className="text-xs bg-charcoal"
+                    className="text-sm"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="memberIcon" className="text-xs">
+                  <Label htmlFor="memberIcon" className="text-sm">
                     Ikon Divisi
                   </Label>
                   <select
@@ -868,7 +827,7 @@ export default function AdminCommitteePage() {
                     onChange={(e) =>
                       setFormIconName(e.target.value as CommitteeMemberItem["iconName"])
                     }
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-amber-400"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     {AVAILABLE_ICONS.map((ic) => (
                       <option key={ic.name} value={ic.name}>
@@ -880,20 +839,20 @@ export default function AdminCommitteePage() {
               </div>
 
               {/* FOTO PROFIL PEJABAT */}
-              <div className="space-y-2 p-3 rounded-xl border border-amber-400/30 bg-black/50">
+              <div className="space-y-2 p-3 rounded-md border border-white/15 bg-black/50">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                  <Label className="text-sm font-bold text-amber-300 flex items-center gap-1.5">
                     <Camera className="h-4 w-4" />
                     Foto Profil Pejabat (Profile Image)
                   </Label>
-                  <div className="flex items-center gap-1 text-[11px]">
+                  <div className="flex items-center gap-1 text-xs">
                     <button
                       type="button"
                       onClick={() => setAvatarMode("upload")}
                       className={`px-2 py-0.5 rounded transition ${
                         avatarMode === "upload"
-                          ? "bg-amber-400 text-charcoal font-bold"
-                          : "text-bone-muted hover:text-bone"
+                          ? "font-bold"
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Upload File
@@ -903,8 +862,8 @@ export default function AdminCommitteePage() {
                       onClick={() => setAvatarMode("preset")}
                       className={`px-2 py-0.5 rounded transition ${
                         avatarMode === "preset"
-                          ? "bg-amber-400 text-charcoal font-bold"
-                          : "text-bone-muted hover:text-bone"
+                          ? "font-bold"
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Pilih Koleksi
@@ -914,8 +873,8 @@ export default function AdminCommitteePage() {
                       onClick={() => setAvatarMode("url")}
                       className={`px-2 py-0.5 rounded transition ${
                         avatarMode === "url"
-                          ? "bg-amber-400 text-charcoal font-bold"
-                          : "text-bone-muted hover:text-bone"
+                          ? "font-bold"
+                          : "text-neutral-400 hover:text-white"
                       }`}
                     >
                       Input URL
@@ -925,15 +884,15 @@ export default function AdminCommitteePage() {
 
                 {avatarMode === "upload" && (
                   <div className="flex items-center gap-3">
-                    <label className="flex items-center justify-center gap-2 px-3 py-2 border border-dashed border-amber-400/40 rounded-lg hover:border-amber-400 cursor-pointer bg-black/30 text-xs text-bone hover:text-amber-400 transition w-full">
+                    <label className="flex items-center justify-center gap-2 px-3 py-2 border border-dashed border-white/15 rounded-lg cursor-pointer bg-black/30 text-sm text-white hover:text-amber-400 transition w-full">
                       {uploadLoading ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                          <Loader2 className="h-4 w-4 animate-spin text-neutral-500" />
                           <span>Mengunggah foto ke Cloudflare R2...</span>
                         </>
                       ) : (
                         <>
-                          <UploadCloud className="h-4 w-4 text-amber-400" />
+                          <UploadCloud className="h-4 w-4 text-neutral-500" />
                           <span>Pilih foto profil dari komputer</span>
                         </>
                       )}
@@ -950,14 +909,14 @@ export default function AdminCommitteePage() {
 
                 {avatarMode === "preset" && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px] text-bone-muted">Pilih salah satu foto rider siap pakai:</p>
+                    <p className="text-xs text-neutral-400">Pilih salah satu foto rider siap pakai:</p>
                     <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
                       {PRESET_AVATARS.map((p, pIdx) => (
                         <div
                           key={pIdx}
                           onClick={() => setFormAvatarUrl(p.url)}
-                          className={`h-12 w-12 rounded-lg overflow-hidden border cursor-pointer hover:border-amber-400 transition ${
-                            formAvatarUrl === p.url ? "border-amber-400 ring-2 ring-amber-400" : "border-white/20"
+                          className={`h-12 w-12 rounded-lg overflow-hidden border cursor-pointer transition ${
+                            formAvatarUrl === p.url ? "border-white/15 ring-2 ring-amber-400" : "border-white/20"
                           }`}
                           title={p.label}
                         >
@@ -974,14 +933,14 @@ export default function AdminCommitteePage() {
                     placeholder="https://images.unsplash.com/..."
                     value={formAvatarUrl}
                     onChange={(e) => setFormAvatarUrl(e.target.value)}
-                    className="text-xs font-mono bg-charcoal"
+                    className="text-sm tabular-nums"
                   />
                 )}
 
                 {/* Preview Thumbnail */}
                 {formAvatarUrl && (
                   <div className="flex items-center gap-3 pt-2">
-                    <div className="h-14 w-14 rounded-xl overflow-hidden border-2 border-amber-400 shrink-0 bg-charcoal shadow-md">
+                    <div className="h-14 w-14 rounded-md overflow-hidden border-2 border-white/15 shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={formAvatarUrl}
@@ -989,16 +948,15 @@ export default function AdminCommitteePage() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="text-[10px] text-bone-muted space-y-0.5 truncate flex-1">
-                      <p className="font-bold text-amber-400">Foto Terpilih</p>
-                      <p className="truncate font-mono">{formAvatarUrl}</p>
+                    <div className="text-xs text-neutral-400 space-y-0.5 truncate flex-1">
+                      <p className="font-bold text-amber-300">Foto Terpilih</p>
+                      <p className="truncate tabular-nums">{formAvatarUrl}</p>
                     </div>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       onClick={() => setFormAvatarUrl("")}
-                      className="text-xs text-red-400 hover:text-red-300 h-7 px-2"
                     >
                       Hapus Foto
                     </Button>
@@ -1007,7 +965,7 @@ export default function AdminCommitteePage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="memberRole" className="text-xs">
+                <Label htmlFor="memberRole" className="text-sm">
                   Uraian Tugas & Tanggung Jawab
                 </Label>
                 <Textarea
@@ -1016,7 +974,7 @@ export default function AdminCommitteePage() {
                   value={formRoleDescription}
                   onChange={(e) => setFormRoleDescription(e.target.value)}
                   placeholder="Ringkasan wewenang dan cakupan tanggung jawab jabatan ini..."
-                  className="text-xs bg-charcoal leading-relaxed"
+                  className="text-sm leading-relaxed"
                 />
               </div>
 
@@ -1026,14 +984,12 @@ export default function AdminCommitteePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowMemberModal(false)}
-                  className="text-xs border-white/20"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   size="sm"
-                  className="text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-charcoal hover:brightness-110 shadow-lg shadow-amber-400/20"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>{editingMember ? "Simpan Perubahan" : "Tambahkan Pengurus"}</span>
@@ -1048,18 +1004,18 @@ export default function AdminCommitteePage() {
       {/* MODAL 2: QUICK UBAH FOTO PROFIL SAJA                                      */}
       {/* ========================================================================= */}
       {quickPhotoMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-2xl border border-amber-400/50 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-lg bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400">
+                <div className="h-9 w-9 rounded-lg border border-white/15 flex items-center justify-center text-amber-300">
                   <Camera className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-serif font-black uppercase text-base text-bone">
+                  <h3 className="font-display font-bold uppercase text-base text-white">
                     Ubah Foto Profil Pejabat
                   </h3>
-                  <p className="text-[11px] text-bone-muted truncate max-w-[240px]">
+                  <p className="text-xs text-neutral-400 truncate max-w-[240px]">
                     {quickPhotoMember.name} ({quickPhotoMember.position})
                   </p>
                 </div>
@@ -1067,7 +1023,7 @@ export default function AdminCommitteePage() {
               <button
                 type="button"
                 onClick={() => setQuickPhotoMember(null)}
-                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-bone-muted hover:text-white"
+                className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1075,7 +1031,7 @@ export default function AdminCommitteePage() {
 
             {/* Current photo preview */}
             <div className="flex items-center justify-center py-2">
-              <div className="h-28 w-28 rounded-2xl overflow-hidden border-2 border-amber-400 bg-charcoal shadow-xl relative">
+              <div className="h-28 w-28 rounded-md overflow-hidden border-2 border-white/15 relative">
                 {quickPhotoMember.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -1084,9 +1040,9 @@ export default function AdminCommitteePage() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-amber-400/60 bg-asphalt">
+                  <div className="w-full h-full flex flex-col items-center justify-center text-amber-400/60">
                     <Camera className="h-8 w-8 mb-1" />
-                    <span className="text-[9px] font-mono uppercase">Belum ada foto</span>
+                    <span className="text-xs tabular-nums">Belum ada foto</span>
                   </div>
                 )}
               </div>
@@ -1094,15 +1050,15 @@ export default function AdminCommitteePage() {
 
             {/* Upload Button */}
             <div className="space-y-3">
-              <label className="flex items-center justify-center gap-2 px-4 py-2.5 border border-dashed border-amber-400/60 rounded-xl hover:border-amber-400 cursor-pointer bg-amber-400/5 text-xs text-bone hover:text-amber-400 transition w-full">
+              <label className="flex items-center justify-center gap-2 px-4 py-2.5 border border-dashed border-white/15 rounded-md cursor-pointer text-sm text-white hover:text-amber-400 transition w-full">
                 {uploadLoading ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                    <Loader2 className="h-4 w-4 animate-spin text-neutral-500" />
                     <span>Mengunggah ke Cloudflare R2...</span>
                   </>
                 ) : (
                   <>
-                    <UploadCloud className="h-4 w-4 text-amber-400" />
+                    <UploadCloud className="h-4 w-4 text-neutral-500" />
                     <span className="font-bold">Unggah Foto Baru dari Komputer</span>
                   </>
                 )}
@@ -1117,13 +1073,13 @@ export default function AdminCommitteePage() {
 
               {/* Presets */}
               <div className="space-y-1.5 pt-1">
-                <Label className="text-[11px] text-bone-muted">Atau pilih dari koleksi rider Brotherhood:</Label>
+                <Label className="text-xs text-neutral-400">Atau pilih dari koleksi rider Brotherhood:</Label>
                 <div className="grid grid-cols-4 gap-2">
                   {PRESET_AVATARS.slice(0, 4).map((p, idx) => (
                     <div
                       key={idx}
                       onClick={() => handleQuickPhotoSetUrl(p.url)}
-                      className="h-14 rounded-lg overflow-hidden border border-white/20 hover:border-amber-400 cursor-pointer transition relative group"
+                      className="h-14 rounded-lg overflow-hidden border border-white/20 cursor-pointer transition relative group"
                       title={p.label}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1140,7 +1096,6 @@ export default function AdminCommitteePage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => handleQuickPhotoSetUrl("")}
-                className="text-xs text-red-400 hover:text-red-300"
               >
                 Hapus Foto (Gunakan Ikon)
               </Button>
@@ -1150,7 +1105,6 @@ export default function AdminCommitteePage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickPhotoMember(null)}
-                className="text-xs border-white/20"
               >
                 Tutup
               </Button>
@@ -1163,28 +1117,28 @@ export default function AdminCommitteePage() {
       {/* MODAL 3: KONFIRMASI HAPUS PENGURUS                                        */}
       {/* ========================================================================= */}
       {memberToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-2xl border border-red-500/40 bg-[#0d0f14] p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-              <div className="h-10 w-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center border border-red-500/30">
+              <div className="h-10 w-10 rounded-md bg-red-500/20 text-red-400 flex items-center justify-center border border-white/15">
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-serif font-black uppercase text-base text-bone">
+                <h3 className="font-display font-bold uppercase text-base text-white">
                   Hapus Pejabat Pengurus?
                 </h3>
-                <p className="text-[11px] text-bone-muted truncate max-w-[260px]">
+                <p className="text-xs text-neutral-400 truncate max-w-[260px]">
                   {memberToDelete.name} ({memberToDelete.position})
                 </p>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-200 space-y-1">
+            <div className="p-3 rounded-md bg-red-950/40 border border-white/15 text-sm text-red-200 space-y-1">
               <p className="font-semibold flex items-center gap-1.5 text-red-300">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 Data akan dihapus dari daftar pengurus publik
               </p>
-              <p className="text-[11px] text-red-300/80">
+              <p className="text-xs text-red-300/80">
                 Tindakan ini akan menghapus pejabat ini dari tampilan halaman /committee.
               </p>
             </div>
@@ -1195,7 +1149,6 @@ export default function AdminCommitteePage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setMemberToDelete(null)}
-                className="text-xs border-white/20"
               >
                 Batal
               </Button>
@@ -1204,7 +1157,6 @@ export default function AdminCommitteePage() {
                 variant="destructive"
                 size="sm"
                 onClick={handleConfirmDelete}
-                className="text-xs font-bold gap-1.5"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Ya, Hapus Pejabat</span>

@@ -2,21 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  ShieldAlert,
-  CheckCircle2,
-  Pin,
-  Lock,
-  Unlock,
-  Trash2,
-  Eye,
-  AlertTriangle,
-  Loader2,
-  MessageCircle,
-} from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CheckCircle2, Pin, Lock, Unlock, Trash2, Eye, AlertTriangle } from "lucide-react";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, PageTitle } from "@/components/admin/ui";
+import { ListPlaceholder } from "@/components/member/page-parts";
+import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
 
 interface ReportedItem {
   id: string;
@@ -47,10 +36,17 @@ interface ModTopic {
 
 const CONNECTION_ERROR = "Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.";
 
+interface ForumData {
+  reports: ReportedItem[];
+  topics: ModTopic[];
+}
+
+const DATA_URL = "/api/admin/forum";
+
 export default function AdminForumPage() {
   const [loading, setLoading] = React.useState(true);
-  const [reports, setReports] = React.useState<ReportedItem[]>([]);
-  const [topics, setTopics] = React.useState<ModTopic[]>([]);
+  const [reports, setReports] = React.useState<ReportedItem[]>(() => lastAdminData<ForumData>(DATA_URL)?.reports ?? []);
+  const [topics, setTopics] = React.useState<ModTopic[]>(() => lastAdminData<ForumData>(DATA_URL)?.topics ?? []);
   const [notification, setNotification] = React.useState<string | null>(null);
   const [errorText, setErrorText] = React.useState<string | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
@@ -63,8 +59,7 @@ export default function AdminForumPage() {
   const loadData = React.useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/forum");
-      const json = await res.json();
+      const json = await loadAdminData<ForumData>(DATA_URL);
       if (json.success && json.data) {
         setReports(json.data.reports || []);
         setTopics(json.data.topics || []);
@@ -91,7 +86,7 @@ export default function AdminForumPage() {
   ) => {
     setIsProcessing(true);
     try {
-      const res = await fetch("/api/admin/forum", {
+      const res = await sendAdminChange("/api/admin/forum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -120,7 +115,7 @@ export default function AdminForumPage() {
 
   const handleTogglePin = async (topicId: string, currentPin: boolean) => {
     try {
-      const res = await fetch("/api/admin/forum", {
+      const res = await sendAdminChange("/api/admin/forum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -147,7 +142,7 @@ export default function AdminForumPage() {
 
   const handleToggleLock = async (topicId: string, currentLock: boolean) => {
     try {
-      const res = await fetch("/api/admin/forum", {
+      const res = await sendAdminChange("/api/admin/forum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -175,7 +170,7 @@ export default function AdminForumPage() {
   const handleDeleteTopic = async (topicId: string) => {
     if (!confirm("Apakah Anda yakin ingin menghapus topik ini dari forum?")) return;
     try {
-      const res = await fetch("/api/admin/forum", {
+      const res = await sendAdminChange("/api/admin/forum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -206,7 +201,7 @@ export default function AdminForumPage() {
     }
     if (!confirm("Hapus balasan yang dilaporkan ini dari forum?")) return;
     try {
-      const res = await fetch("/api/admin/forum", {
+      const res = await sendAdminChange("/api/admin/forum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "deletePost", postId: report.postId }),
@@ -245,64 +240,52 @@ export default function AdminForumPage() {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">MODERASI & TERTIB ANGGOTA</Badge>
-          <h1 className="text-2xl sm:text-3xl font-serif font-black uppercase text-bone mt-1">
-            Pengawasan Konten & Laporan Anggota
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Tinjau laporan postingan dari anggota, sematkan topik penting (PIN), dan kunci topik bermasalah.
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Moderasi forum">Tinjau laporan anggota, sematkan topik penting, dan kunci topik bermasalah.</PageTitle>
 
         <Link href="/member/forum">
-          <Button variant="outline" size="sm" className="text-xs gap-1.5 shrink-0">
-            <Eye className="h-3.5 w-3.5 text-muted-gold" />
+          <Button variant="outline" size="sm" className="shrink-0">
+            <Eye className="h-3.5 w-3.5 text-neutral-500" />
             <span>Lihat Forum Publik Member</span>
           </Button>
         </Link>
       </div>
 
       {notification && (
-        <div className="flex items-center gap-2 p-3.5 rounded-lg border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs">
+        <div className="flex items-center gap-2 p-3.5 border-l-2 border-emerald-500! bg-white/[0.04] text-emerald-200 text-sm">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{notification}</span>
         </div>
       )}
 
       {errorText && (
-        <div role="alert" className="flex items-center gap-2 p-3.5 rounded-lg border border-red-500/40 bg-red-950/60 text-red-200 text-xs">
+        <div role="alert" className="flex items-center gap-2 p-3.5 border-l-2 border-red-500! bg-white/[0.04] text-red-200 text-sm">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{errorText}</span>
         </div>
       )}
 
-      {loading ? (
-        <div className="p-16 text-center space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-gold mx-auto" />
-          <p className="text-xs font-mono text-bone-muted">Memuat data moderasi forum...</p>
-        </div>
+      {loading && topics.length === 0 && reports.length === 0 ? (
+        <ListPlaceholder label="Memuat data moderasi forum..." rows={5} />
       ) : (
         <>
           {/* 1. REPORTED CONTENT QUEUE */}
-          <Card className="border-red-500/30 bg-asphalt/80">
+          <Card className="border-white/15">
             <CardHeader>
-              <CardTitle className="text-lg flex items-center justify-between">
+              <CardTitle className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="h-5 w-5 text-red-400" />
-                  <span>Antrean Laporan Pelanggaran Komunitas</span>
+                                    <span>Laporan anggota</span>
                 </div>
-                <Badge variant="destructive" className="text-[10px] font-mono">
-                  {pendingReportsCount} LAPORAN AKTIF
-                </Badge>
+                <span className={`font-sans text-sm font-medium normal-case tracking-normal ${pendingReportsCount > 0 ? "text-amber-300" : "text-neutral-400"}`}>
+                  {pendingReportsCount} belum ditinjau
+                </span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {reports.filter((r) => r.status === "pending").length === 0 ? (
-                <div className="p-6 rounded-lg bg-charcoal/50 border border-white/5 text-center text-xs text-bone-muted space-y-1">
+                <div className="p-6 rounded-lg border border-white/5 text-center text-sm text-neutral-400 space-y-1">
                   <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto opacity-70" />
-                  <p className="font-bold text-bone">Forum Bersih dan Teratur</p>
+                  <p className="font-bold text-white">Forum Bersih dan Teratur</p>
                   <p>Tidak ada laporan pelanggaran yang belum terselesaikan.</p>
                 </div>
               ) : (
@@ -311,43 +294,43 @@ export default function AdminForumPage() {
                   .map((rep) => (
                     <div
                       key={rep.id}
-                      className="p-4 rounded-lg bg-charcoal border border-red-500/20 space-y-3"
+                      className="p-4 rounded-lg border border-white/15 space-y-3"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-2">
                         <div className="flex items-center gap-2">
-                          <Badge variant="destructive" className="text-[10px]">
-                            DILAPORKAN
+                          <Badge variant="destructive">
+                            Dilaporkan
                           </Badge>
-                          <span className="font-bold text-bone text-xs">{rep.topicTitle}</span>
+                          <span className="font-bold text-white text-sm">{rep.topicTitle}</span>
                         </div>
-                        <span className="text-[11px] text-bone-muted font-mono">
+                        <span className="text-xs text-neutral-400 tabular-nums">
                           {formatRelativeTime(rep.reportedAt)}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                         <div>
-                          <span className="text-bone-muted">Penulis:</span>{" "}
-                          <strong className="text-bone">{rep.authorName}</strong>{" "}
-                          <span className="text-[10px] font-mono text-muted-gold">
+                          <span className="text-neutral-400">Penulis:</span>{" "}
+                          <strong className="text-white">{rep.authorName}</strong>{" "}
+                          <span className="text-xs tabular-nums text-white">
                             ({rep.authorNumber})
                           </span>
                         </div>
                         <div>
-                          <span className="text-bone-muted">Pelapor:</span>{" "}
-                          <span className="text-bone">{rep.reportedBy}</span>
+                          <span className="text-neutral-400">Pelapor:</span>{" "}
+                          <span className="text-white">{rep.reportedBy}</span>
                         </div>
                       </div>
 
-                      <div className="p-2.5 rounded bg-asphalt/80 border border-white/5 text-xs text-bone-muted space-y-1">
-                        <span className="text-[10px] uppercase font-bold text-red-400">
+                      <div className="py-3 border-t border-white/10 text-sm text-neutral-400 space-y-1">
+                        <span className="text-xs font-bold text-red-400">
                           Alasan Pelaporan:
                         </span>
-                        <p className="text-bone">{rep.reason}</p>
+                        <p className="text-white">{rep.reason}</p>
                       </div>
 
                       {rep.snippet && rep.snippet !== "-" && (
-                        <div className="text-[11px] text-bone-muted italic bg-black/30 p-2 rounded border border-white/5">
+                        <div className="text-xs text-neutral-400 italic bg-black/30 p-2 rounded border border-white/5">
                           Cuplikan konten: &ldquo;{rep.snippet}&rdquo;
                         </div>
                       )}
@@ -358,7 +341,6 @@ export default function AdminForumPage() {
                           variant="ghost"
                           disabled={isProcessing}
                           onClick={() => handleResolveReport(rep.id, "dismiss")}
-                          className="text-xs text-bone-muted hover:text-bone"
                         >
                           Abaikan Laporan
                         </Button>
@@ -367,7 +349,6 @@ export default function AdminForumPage() {
                           variant="destructive"
                           disabled={isProcessing}
                           onClick={() => handleDeleteReported(rep)}
-                          className="text-xs"
                         >
                           {rep.postId ? "Hapus Balasan & Selesaikan" : "Hapus Topik & Selesaikan"}
                         </Button>
@@ -376,7 +357,6 @@ export default function AdminForumPage() {
                           variant="default"
                           disabled={isProcessing}
                           onClick={() => handleResolveReport(rep.id, "warn_member")}
-                          className="text-xs font-bold"
                         >
                           Tandai Selesai
                         </Button>
@@ -388,47 +368,44 @@ export default function AdminForumPage() {
           </Card>
 
           {/* 2. FORUM TOPICS MODERATION LIST */}
-          <Card className="border-white/10 bg-asphalt/80">
+          <Card className="border-white/10">
             <CardHeader>
-              <CardTitle className="text-lg flex items-center justify-between">
-                <span>Daftar Seluruh Topik Diskusi ({topics.length})</span>
-                <span className="text-xs text-bone-muted font-normal">
-                  Kelola status pin, kunci balasan, atau hapus postingan
-                </span>
+              <CardTitle className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <span>Semua topik ({topics.length})</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {topics.length === 0 ? (
-                <div className="p-8 text-center text-xs text-bone-muted">
+                <div className="p-8 text-center text-sm text-neutral-400">
                   Belum ada topik yang dibuat di forum.
                 </div>
               ) : (
                 topics.map((t) => (
                   <div
                     key={t.id}
-                    className="p-4 rounded-lg bg-charcoal border border-white/5 hover:border-white/10 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="py-3 border-t border-white/10 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         {t.isPinned && (
-                          <Badge variant="gold" className="text-[10px] gap-1 py-0 px-2 font-bold">
-                            <Pin className="h-2.5 w-2.5" /> PINNED
+                          <Badge variant="default">
+                            <Pin className="h-2.5 w-2.5" /> Disematkan
                           </Badge>
                         )}
                         {t.isLocked && (
-                          <Badge variant="destructive" className="text-[10px] gap-1 py-0 px-2 font-bold">
-                            <Lock className="h-2.5 w-2.5" /> LOCKED
+                          <Badge variant="destructive">
+                            <Lock className="h-2.5 w-2.5" /> Dikunci
                           </Badge>
                         )}
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary">
                           {t.category}
                         </Badge>
                       </div>
 
-                      <h4 className="font-serif font-bold text-sm text-bone">{t.title}</h4>
+                      <h4 className="font-display font-bold text-sm text-white">{t.title}</h4>
 
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-bone-muted">
-                        <span>Penulis: <strong className="text-bone">{t.author}</strong></span>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-400">
+                        <span>Penulis: <strong className="text-white">{t.author}</strong></span>
                         <span>&bull;</span>
                         <span>Tanggal: {t.date}</span>
                         <span>&bull;</span>
@@ -441,20 +418,18 @@ export default function AdminForumPage() {
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <Button
                         size="sm"
-                        variant={t.isPinned ? "default" : "outline"}
+                        variant="outline"
                         onClick={() => handleTogglePin(t.id, t.isPinned)}
-                        className="text-xs gap-1.5 h-8"
                         title={t.isPinned ? "Lepaskan Pin" : "Sematkan di Atas"}
                       >
                         <Pin className="h-3 w-3" />
-                        <span>{t.isPinned ? "Pinned" : "Pin"}</span>
+                        <span>{t.isPinned ? "Lepas" : "Sematkan"}</span>
                       </Button>
 
                       <Button
                         size="sm"
                         variant={t.isLocked ? "destructive" : "outline"}
                         onClick={() => handleToggleLock(t.id, t.isLocked)}
-                        className="text-xs gap-1.5 h-8"
                         title={t.isLocked ? "Buka Kunci Diskusi" : "Kunci Diskusi"}
                       >
                         {t.isLocked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
@@ -465,7 +440,6 @@ export default function AdminForumPage() {
                         size="sm"
                         variant="ghost"
                         onClick={() => handleDeleteTopic(t.id)}
-                        className="text-xs text-red-400 hover:text-red-300 hover:bg-red-950/40 h-8"
                         title="Hapus Topik"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

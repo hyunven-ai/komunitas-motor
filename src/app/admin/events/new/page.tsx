@@ -14,8 +14,7 @@ import {
   Save,
   Loader2,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, Card, CardContent, CardHeader, CardTitle, PageTitle } from "@/components/admin/ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -104,21 +103,16 @@ export default function NewEventPage() {
       <div>
         <Link
           href="/admin/events"
-          className="inline-flex items-center gap-1.5 text-xs text-bone-muted hover:text-muted-gold mb-1"
+          className="inline-flex items-center gap-1.5 text-sm text-neutral-400 hover:text-white mb-1"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Kembali ke Manajemen Event</span>
         </Link>
-        <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-          Publikasi Event Touring Baru
-        </h1>
-        <p className="text-xs text-bone-muted mt-0.5">
-          Tentukan rute, batas kuota konvoi, serta biaya pendaftaran per rider.
-        </p>
+        <PageTitle title="Buat event">Isi rute, jadwal, kuota, dan biaya pendaftaran.</PageTitle>
       </div>
 
       {errorMessage && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-950/60 p-4 text-xs text-red-200">
+        <div className="flex items-center gap-2 border-l-2 border-red-500! bg-white/[0.04] p-4 text-sm text-red-200">
           <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
           <span>{errorMessage}</span>
         </div>
@@ -126,10 +120,10 @@ export default function NewEventPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Informasi Utama */}
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Compass className="h-4 w-4 text-muted-gold" />
+              <Compass className="h-4 w-4 text-neutral-500" />
               <span>Detail Kegiatan & Destinasi</span>
             </CardTitle>
           </CardHeader>
@@ -142,13 +136,13 @@ export default function NewEventPage() {
                 {...register("title")}
                 onChange={handleTitleChange}
               />
-              {errors.title && <p className="text-xs text-red-400">{errors.title.message}</p>}
+              {errors.title && <p className="text-sm text-red-400">{errors.title.message}</p>}
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="slug">URL Slug (Otomatis) *</Label>
               <Input id="slug" {...register("slug")} />
-              {errors.slug && <p className="text-xs text-red-400">{errors.slug.message}</p>}
+              {errors.slug && <p className="text-sm text-red-400">{errors.slug.message}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -163,7 +157,7 @@ export default function NewEventPage() {
                       setValue("category", "Touring Akbar");
                     }
                   }}
-                  className="text-[11px] text-muted-gold hover:underline font-mono"
+                  className="text-xs text-white hover:underline tabular-nums"
                 >
                   {isCustomCategory ? "Pilih dari Kategori Tersedia" : "+ Kategori Kustom Baru"}
                 </button>
@@ -181,14 +175,14 @@ export default function NewEventPage() {
                       setValue("category", e.target.value);
                     }
                   }}
-                  className="w-full h-9 px-3 text-xs bg-asphalt/80 border border-white/10 rounded-md text-bone focus:outline-none focus:border-muted-gold"
+                  className="w-full h-9 px-3 text-sm border border-white/10 rounded-md text-white focus:outline-none"
                 >
                   {PRESET_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
                   ))}
-                  <option value="__CUSTOM__" className="text-muted-gold font-bold">
+                  <option value="__CUSTOM__" className="text-white font-bold">
                     + Tambah Kategori Kustom...
                   </option>
                 </select>
@@ -200,10 +194,10 @@ export default function NewEventPage() {
                     setCustomCategoryInput(e.target.value);
                     setValue("category", e.target.value);
                   }}
-                  className="bg-asphalt/80 border-muted-gold/50 text-xs text-bone focus:border-muted-gold"
+                  className="border-white/15 text-sm text-white"
                 />
               )}
-              {errors.category && <p className="text-xs text-red-400">{errors.category.message}</p>}
+              {errors.category && <p className="text-sm text-red-400">{errors.category.message}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -215,17 +209,17 @@ export default function NewEventPage() {
                 {...register("description")}
               />
               {errors.description && (
-                <p className="text-xs text-red-400">{errors.description.message}</p>
+                <p className="text-sm text-red-400">{errors.description.message}</p>
               )}
             </div>
           </CardContent>
         </Card>
 
         {/* Lokasi & Tanggal */}
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-muted-gold" />
+              <Calendar className="h-4 w-4 text-neutral-500" />
               <span>Jadwal & Titik Kumpul (Meeting Point)</span>
             </CardTitle>
           </CardHeader>
@@ -238,7 +232,7 @@ export default function NewEventPage() {
                 {...register("locationName")}
               />
               {errors.locationName && (
-                <p className="text-xs text-red-400">{errors.locationName.message}</p>
+                <p className="text-sm text-red-400">{errors.locationName.message}</p>
               )}
             </div>
 
@@ -249,7 +243,7 @@ export default function NewEventPage() {
                 placeholder="https://maps.google.com/..."
                 {...register("mapLink")}
               />
-              {errors.mapLink && <p className="text-xs text-red-400">{errors.mapLink.message}</p>}
+              {errors.mapLink && <p className="text-sm text-red-400">{errors.mapLink.message}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -260,7 +254,7 @@ export default function NewEventPage() {
                 {...register("startTime")}
               />
               {errors.startTime && (
-                <p className="text-xs text-red-400">{errors.startTime.message}</p>
+                <p className="text-sm text-red-400">{errors.startTime.message}</p>
               )}
             </div>
 
@@ -271,7 +265,7 @@ export default function NewEventPage() {
                 type="datetime-local"
                 {...register("endTime")}
               />
-              {errors.endTime && <p className="text-xs text-red-400">{errors.endTime.message}</p>}
+              {errors.endTime && <p className="text-sm text-red-400">{errors.endTime.message}</p>}
             </div>
 
             <div className="space-y-3 sm:col-span-2 pt-2 border-t border-white/10">
@@ -286,11 +280,11 @@ export default function NewEventPage() {
                       setHasDeadline(checked);
                       setValue("hasRegistrationDeadline", checked);
                     }}
-                    className="h-4 w-4 rounded bg-charcoal border-white/20 accent-red-600 cursor-pointer"
+                    className="h-4 w-4 rounded border-white/20 accent-red-600 cursor-pointer"
                   />
                   <span>Aktifkan Batas Waktu Registrasi</span>
                 </Label>
-                <span className={`text-[10px] font-mono font-bold ${hasDeadline ? "text-red-400" : "text-emerald-400"}`}>
+                <span className={`text-xs tabular-nums font-bold ${hasDeadline ? "text-red-400" : "text-emerald-400"}`}>
                   {hasDeadline ? "Waktu Batas Aktif" : "Nonaktif (Terbuka Hingga Hari-H)"}
                 </span>
               </div>
@@ -304,11 +298,11 @@ export default function NewEventPage() {
                     {...register("registrationDeadline")}
                   />
                   {errors.registrationDeadline && (
-                    <p className="text-xs text-red-400">{errors.registrationDeadline.message}</p>
+                    <p className="text-sm text-red-400">{errors.registrationDeadline.message}</p>
                   )}
                 </div>
               ) : (
-                <div className="p-3 rounded-md bg-white/[0.03] border border-dashed border-emerald-500/30 text-xs text-emerald-400 font-mono">
+                <div className="p-3 rounded-md bg-white/[0.03] border border-dashed border-white/15 text-sm text-emerald-400 tabular-nums">
                   Batas registrasi dinonaktifkan — pendaftaran dibuka hingga hari kegiatan berlangsung atau kuota peserta terpenuhi.
                 </div>
               )}
@@ -317,10 +311,10 @@ export default function NewEventPage() {
         </Card>
 
         {/* Kapasitas & Biaya */}
-        <Card className="border-white/10 bg-asphalt/60">
+        <Card className="border-white/10">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Users className="h-4 w-4 text-muted-gold" />
+              <Users className="h-4 w-4 text-neutral-500" />
               <span>Kapasitas Konvoi & Biaya Kontribusi</span>
             </CardTitle>
           </CardHeader>
@@ -333,7 +327,7 @@ export default function NewEventPage() {
                 {...register("capacity", { valueAsNumber: true })}
               />
               {errors.capacity && (
-                <p className="text-xs text-red-400">{errors.capacity.message}</p>
+                <p className="text-sm text-red-400">{errors.capacity.message}</p>
               )}
             </div>
 
@@ -345,7 +339,7 @@ export default function NewEventPage() {
                 placeholder="0 untuk event gratis"
                 {...register("fee", { valueAsNumber: true })}
               />
-              {errors.fee && <p className="text-xs text-red-400">{errors.fee.message}</p>}
+              {errors.fee && <p className="text-sm text-red-400">{errors.fee.message}</p>}
             </div>
           </CardContent>
         </Card>
@@ -356,7 +350,7 @@ export default function NewEventPage() {
               Batal
             </Button>
           </Link>
-          <Button type="submit" disabled={isSubmitting} className="font-bold gap-2">
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />

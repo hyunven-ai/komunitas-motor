@@ -2,32 +2,11 @@
 
 import * as React from "react";
 import { downloadCsv } from "@/lib/download-csv";
-import Link from "next/link";
-import {
-  Download,
-  TrendingUp,
-  Receipt,
-  CheckCircle2,
-  Calendar,
-  Users,
-  Coins,
-  FileSpreadsheet,
-  RefreshCw,
-  Loader2,
-  ArrowUpRight,
-  ArrowDownRight,
-  Sparkles,
-  History,
-  PlusCircle,
-  Pencil,
-  Trash2,
-  AlertTriangle,
-  XCircle,
-  Building2,
-} from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Download, CheckCircle2, RefreshCw, Loader2, ArrowUpRight, ArrowDownRight, PlusCircle, Pencil, Trash2, AlertTriangle, XCircle } from "lucide-react";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, CloseButton, PageTitle } from "@/components/admin/ui";
+import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
+import { ListPlaceholder } from "@/components/member/page-parts";
+import { FinanceTabs } from "@/components/admin/finance-tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -79,10 +58,23 @@ const PRESET_EXPENSE_CATEGORIES = [
   "Lain-lain / Operasional Umum",
 ];
 
+interface ReportsData {
+  reports: EventFinancialReport[];
+  accounts: FinanceAccount[];
+}
+
+const DATA_URL = "/api/admin/finance/reports";
+
 export default function AdminFinanceReportsPage() {
-  const [reports, setReports] = React.useState<EventFinancialReport[]>([]);
-  const [accounts, setAccounts] = React.useState<FinanceAccount[]>([]);
-  const [selectedEvent, setSelectedEvent] = React.useState<EventFinancialReport | null>(null);
+  const [reports, setReports] = React.useState<EventFinancialReport[]>(
+    () => lastAdminData<ReportsData>(DATA_URL)?.reports ?? []
+  );
+  const [accounts, setAccounts] = React.useState<FinanceAccount[]>(
+    () => lastAdminData<ReportsData>(DATA_URL)?.accounts ?? []
+  );
+  const [selectedEvent, setSelectedEvent] = React.useState<EventFinancialReport | null>(
+    () => lastAdminData<ReportsData>(DATA_URL)?.reports[0] ?? null
+  );
   const [isLoading, setIsLoading] = React.useState(true);
 
   // Modals for Expenses
@@ -107,8 +99,7 @@ export default function AdminFinanceReportsPage() {
   const loadReportsData = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/admin/finance/reports");
-      const json = await res.json();
+      const json = await loadAdminData<ReportsData>(DATA_URL);
 
       if (json.success && json.data) {
         const reportList = json.data.reports || [];
@@ -117,9 +108,7 @@ export default function AdminFinanceReportsPage() {
         setReports(reportList);
         setAccounts(accountList);
 
-        if (accountList.length > 0 && !formAccountId) {
-          setFormAccountId(accountList[0].id);
-        }
+        setFormAccountId((current) => current || accountList[0]?.id || "");
 
         if (reportList.length > 0) {
           setSelectedEvent((prev) => {
@@ -139,7 +128,7 @@ export default function AdminFinanceReportsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [formAccountId]);
+  }, []);
 
   React.useEffect(() => {
     loadReportsData();
@@ -202,7 +191,7 @@ export default function AdminFinanceReportsPage() {
     setErrorMessage(null);
 
     try {
-      const res = await fetch("/api/admin/finance/reports", {
+      const res = await sendAdminChange("/api/admin/finance/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -257,7 +246,7 @@ export default function AdminFinanceReportsPage() {
     setErrorMessage(null);
 
     try {
-      const res = await fetch("/api/admin/finance/reports", {
+      const res = await sendAdminChange("/api/admin/finance/reports", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -298,7 +287,7 @@ export default function AdminFinanceReportsPage() {
     setErrorMessage(null);
 
     try {
-      const res = await fetch(`/api/admin/finance/reports?id=${deletingExpense.id}`, {
+      const res = await sendAdminChange(`/api/admin/finance/reports?id=${deletingExpense.id}`, {
         method: "DELETE",
       });
 
@@ -353,24 +342,15 @@ export default function AdminFinanceReportsPage() {
   return (
     <div className="space-y-6">
       {/* Top Banner & Navigation Sub-Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">AKUNTABILITAS & LAPORAN</Badge>
-          <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-            Laporan Keuangan Event
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Manajemen pos anggaran pengeluaran operasional touring, penerimaan sponsor, dan hasil sisa kas (surplus).
-          </p>
-        </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageTitle title="Laporan keuangan event">Pemasukan, pengeluaran, dan sisa kas untuk setiap event.</PageTitle>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
             onClick={loadReportsData}
             disabled={isLoading}
-            className="text-xs gap-1.5 text-bone-muted hover:text-bone"
             title="Refresh Data"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
@@ -382,9 +362,8 @@ export default function AdminFinanceReportsPage() {
               variant="outline"
               size="sm"
               onClick={() => handleExportCSV(selectedEvent)}
-              className="text-xs gap-1.5 border-white/15 hover:border-muted-gold"
             >
-              <Download className="h-3.5 w-3.5 text-muted-gold" />
+              <Download className="h-3.5 w-3.5 text-neutral-500" />
               <span>Ekspor Laporan Event (CSV)</span>
             </Button>
           )}
@@ -392,68 +371,39 @@ export default function AdminFinanceReportsPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex gap-2 border-b border-white/10 pb-3 overflow-x-auto">
-        <Link
-          href="/admin/finance"
-          className="px-3.5 py-1.5 rounded-md text-xs font-medium text-bone-muted hover:text-bone hover:bg-white/5 whitespace-nowrap"
-        >
-          Verifikasi Pembayaran
-        </Link>
-        <Link
-          href="/admin/finance/transactions"
-          className="px-3.5 py-1.5 rounded-md text-xs font-medium text-bone-muted hover:text-bone hover:bg-white/5 whitespace-nowrap"
-        >
-          Buku Kas (Ledger)
-        </Link>
-        <Link
-          href="/admin/finance/reports"
-          className="px-3.5 py-1.5 rounded-md text-xs font-bold bg-muted-gold text-charcoal shadow whitespace-nowrap"
-        >
-          Laporan Keuangan Event
-        </Link>
-        <Link
-          href="/admin/finance/logs"
-          className="px-3.5 py-1.5 rounded-md text-xs font-medium text-bone-muted hover:text-bone hover:bg-white/5 whitespace-nowrap flex items-center gap-1.5"
-        >
-          <History className="h-3.5 w-3.5 text-muted-gold" />
-          <span>Log Riwayat Aktivitas</span>
-        </Link>
-      </div>
+      <FinanceTabs />
 
       {/* Success / Error Messages */}
       {successMessage && (
-        <div className="flex items-center gap-2 p-4 rounded-lg bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 text-xs shadow-lg animate-in fade-in">
+        <div className="flex items-center gap-2 p-4 rounded-lg bg-emerald-950/80 border border-white/15 text-emerald-200 text-sm animate-in fade-in">
           <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div role="alert" className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-xl flex items-center justify-between p-4 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 text-xs shadow-lg animate-in fade-in">
+        <div role="alert" className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-xl flex items-center justify-between p-4 rounded-lg bg-red-950/80 border border-white/15 text-red-200 text-sm animate-in fade-in">
           <div className="flex items-center gap-2">
             <XCircle className="h-4 w-4 text-red-400 shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button onClick={() => setErrorMessage(null)} className="underline text-xs">
+          <button onClick={() => setErrorMessage(null)} className="underline text-sm">
             Tutup
           </button>
         </div>
       )}
 
       {isLoading && reports.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-bone-muted text-xs gap-3">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-gold" />
-          <span>Menghitung rekapitulasi keuangan event dari database...</span>
-        </div>
+        <ListPlaceholder label="Menghitung rekapitulasi keuangan event dari database..." rows={4} />
       ) : reports.length === 0 ? (
-        <div className="p-12 text-center text-xs text-bone-muted bg-asphalt/40 rounded-xl border border-white/10">
+        <div className="p-12 text-center text-sm text-neutral-400 rounded-md border border-white/10">
           Belum ada data event atau transaksi keuangan yang tercatat.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Event Selector List */}
           <div className="space-y-3">
-            <h2 className="text-xs font-mono uppercase text-bone-muted">Pilih Agenda Touring</h2>
+            <h2 className="text-sm tabular-nums text-neutral-400">Pilih Agenda Touring</h2>
             <div className="space-y-2">
               {reports.map((report) => (
                 <div
@@ -461,28 +411,27 @@ export default function AdminFinanceReportsPage() {
                   onClick={() => setSelectedEvent(report)}
                   className={`p-3.5 rounded-lg border cursor-pointer transition-all ${
                     selectedEvent?.eventId === report.eventId
-                      ? "bg-asphalt border-muted-gold shadow-lg"
-                      : "bg-charcoal border-white/5 hover:border-white/20"
+                      ? "border-white/15"
+                      : "border-white/5"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono text-muted-gold">
+                    <span className="text-xs tabular-nums text-white">
                       {report.eventDate}
                     </span>
                     <Badge
-                      variant={report.status === "completed" ? "success" : "gold"}
-                      className="text-[9px]"
+                      variant={report.status === "completed" ? "success" : "warning"}
                     >
-                      {report.status === "completed" ? "SELESAI" : "SEDANG BERJALAN"}
+                      {report.status === "completed" ? "Selesai" : "Belum selesai"}
                     </Badge>
                   </div>
-                  <h3 className="font-bold text-bone text-xs mt-1.5 line-clamp-2">
+                  <h3 className="font-bold text-white text-sm mt-1.5 line-clamp-2">
                     {report.eventName}
                   </h3>
-                  <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-white/5">
-                    <span className="text-bone-muted">{report.participantsCount} Peserta</span>
+                  <div className="mt-2.5 flex items-center justify-between text-xs pt-2 border-t border-white/5">
+                    <span className="text-neutral-400">{report.participantsCount} Peserta</span>
                     <span
-                      className={`font-mono font-bold ${
+                      className={`tabular-nums font-bold ${
                         report.netSurplus >= 0 ? "text-emerald-400" : "text-red-400"
                       }`}
                     >
@@ -497,22 +446,22 @@ export default function AdminFinanceReportsPage() {
           {/* Selected Event Financial Report Detail */}
           {selectedEvent && (
             <div className="lg:col-span-2 space-y-4">
-              <Card className="border-white/10 bg-asphalt/80 backdrop-blur-sm">
+              <Card className="border-white/10">
                 <CardHeader className="border-b border-white/10 pb-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <span className="text-xs font-mono text-muted-gold">
+                      <span className="text-sm tabular-nums text-white">
                         {selectedEvent.eventDate}
                       </span>
-                      <CardTitle className="text-xl font-serif font-black uppercase text-bone mt-1">
+                      <CardTitle className="text-xl font-display font-bold uppercase text-white mt-1">
                         {selectedEvent.eventName}
                       </CardTitle>
                     </div>
                     <Badge
-                      variant={selectedEvent.status === "completed" ? "success" : "gold"}
-                      className="text-xs self-start sm:self-auto"
+                      variant={selectedEvent.status === "completed" ? "success" : "warning"}
+                      className="self-start sm:self-auto"
                     >
-                      {selectedEvent.status === "completed" ? "LPJ FINAL" : "LPJ SEMENTARA"}
+                      {selectedEvent.status === "completed" ? "Laporan akhir" : "Laporan sementara"}
                     </Badge>
                   </div>
                 </CardHeader>
@@ -520,37 +469,37 @@ export default function AdminFinanceReportsPage() {
                 <CardContent className="space-y-6 pt-5">
                   {/* Summary Metric Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-3 bg-charcoal rounded-lg border border-white/5">
-                      <span className="text-[11px] text-bone-muted block">Total Pemasukan</span>
-                      <span className="text-lg font-mono font-bold text-emerald-400 block mt-0.5">
+                    <div className="py-3 border-t border-white/10">
+                      <span className="text-xs text-neutral-400 block">Total Pemasukan</span>
+                      <span className="text-lg tabular-nums font-bold text-emerald-400 block mt-0.5">
                         {formatRupiah(selectedEvent.totalIncome)}
                       </span>
-                      <span className="text-[10px] text-bone-muted">
+                      <span className="text-xs text-neutral-400">
                         Iuran &amp; Bantuan Sponsor
                       </span>
                     </div>
 
-                    <div className="p-3 bg-charcoal rounded-lg border border-white/5">
-                      <span className="text-[11px] text-bone-muted block">Total Pengeluaran</span>
-                      <span className="text-lg font-mono font-bold text-red-400 block mt-0.5">
+                    <div className="py-3 border-t border-white/10">
+                      <span className="text-xs text-neutral-400 block">Total Pengeluaran</span>
+                      <span className="text-lg tabular-nums font-bold text-red-400 block mt-0.5">
                         {formatRupiah(selectedEvent.totalExpense)}
                       </span>
-                      <span className="text-[10px] text-bone-muted">
+                      <span className="text-xs text-neutral-400">
                         {selectedEvent.expenses.length} Pos Biaya Terdata
                       </span>
                     </div>
 
-                    <div className="p-3 bg-charcoal rounded-lg border border-muted-gold/20">
-                      <span className="text-[11px] text-muted-gold block">Surplus / Sisa Kas</span>
+                    <div className="p-3 rounded-lg border border-white/15">
+                      <span className="text-xs text-white block">Surplus / Sisa Kas</span>
                       <span
-                        className={`text-lg font-mono font-bold block mt-0.5 ${
+                        className={`text-lg tabular-nums font-bold block mt-0.5 ${
                           selectedEvent.netSurplus >= 0 ? "text-emerald-400" : "text-red-400"
                         }`}
                       >
                         {selectedEvent.netSurplus >= 0 ? "+" : ""}
                         {formatRupiah(selectedEvent.netSurplus)}
                       </span>
-                      <span className="text-[10px] text-bone-muted">
+                      <span className="text-xs text-neutral-400">
                         {selectedEvent.netSurplus >= 0 ? "Kas surplus event" : "Defisit anggaran"}
                       </span>
                     </div>
@@ -559,7 +508,7 @@ export default function AdminFinanceReportsPage() {
                   {/* Revenue Breakdown */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-mono uppercase text-bone-muted flex items-center gap-1.5">
+                      <h4 className="text-sm tabular-nums text-neutral-400 flex items-center gap-1.5">
                         <ArrowDownRight className="h-3.5 w-3.5 text-emerald-400" />
                         <span>Rincian Penerimaan Event</span>
                       </h4>
@@ -567,25 +516,24 @@ export default function AdminFinanceReportsPage() {
                         size="sm"
                         variant="ghost"
                         onClick={() => handleOpenAdd("income")}
-                        className="text-xs h-7 gap-1 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/40"
                       >
                         <PlusCircle className="h-3.5 w-3.5" />
                         <span>Tambah Sponsor/Donasi</span>
                       </Button>
                     </div>
 
-                    <div className="p-3 bg-charcoal rounded-lg border border-white/5 space-y-2 text-xs">
+                    <div className="py-3 border-t border-white/10 space-y-2 text-sm">
                       <div className="flex justify-between items-center">
-                        <span className="text-bone">
+                        <span className="text-white">
                           Iuran Registrasi ({selectedEvent.participantsCount} Peserta Terkonfirmasi @ {formatRupiah(selectedEvent.ticketPrice)})
                         </span>
-                        <span className="font-mono font-bold text-bone">
+                        <span className="tabular-nums font-bold text-white">
                           {formatRupiah(selectedEvent.totalRegistrationIncome)}
                         </span>
                       </div>
                       <div className="flex justify-between items-center pt-2 border-t border-white/5">
-                        <span className="text-bone">Sponsorship &amp; Dukungan Finansial Terdata</span>
-                        <span className="font-mono font-bold text-bone">
+                        <span className="text-white">Sponsorship &amp; Dukungan Finansial Terdata</span>
+                        <span className="tabular-nums font-bold text-white">
                           {formatRupiah(selectedEvent.sponsorshipIncome)}
                         </span>
                       </div>
@@ -593,16 +541,16 @@ export default function AdminFinanceReportsPage() {
                       {selectedEvent.sponsorships && selectedEvent.sponsorships.length > 0 && (
                         <div className="pt-2 border-t border-white/5 space-y-1.5">
                           {selectedEvent.sponsorships.map((s) => (
-                            <div key={s.id} className="flex justify-between items-center text-[11px] text-bone-muted pl-3">
+                            <div key={s.id} className="flex justify-between items-center text-xs text-neutral-400 pl-3">
                               <div>
                                 <span>&bull; {s.notes} ({s.category})</span>
-                                <span className="ml-1 text-[10px] text-muted-gold">via {s.accountName}</span>
+                                <span className="ml-1 text-xs text-white">via {s.accountName}</span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <span className="font-mono text-emerald-400">+{formatRupiah(s.amount)}</span>
+                                <span className="tabular-nums text-emerald-400">+{formatRupiah(s.amount)}</span>
                                 <button
                                   onClick={() => handleOpenEdit(s, "income")}
-                                  className="text-muted-gold hover:text-bone p-0.5"
+                                  className="text-white hover:text-white p-0.5"
                                   title="Edit Sponsor"
                                 >
                                   <Pencil className="h-3 w-3" />
@@ -625,7 +573,7 @@ export default function AdminFinanceReportsPage() {
                   {/* Expenses Section with Add/Edit/Delete Controls */}
                   <div className="space-y-2.5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <h4 className="text-xs font-mono uppercase text-bone-muted flex items-center gap-1.5">
+                      <h4 className="text-sm tabular-nums text-neutral-400 flex items-center gap-1.5">
                         <ArrowUpRight className="h-3.5 w-3.5 text-red-400" />
                         <span>Rincian Pos Pengeluaran Logistik & Operasional</span>
                       </h4>
@@ -633,32 +581,31 @@ export default function AdminFinanceReportsPage() {
                         size="sm"
                         variant="default"
                         onClick={() => handleOpenAdd("expense")}
-                        className="text-xs font-bold gap-1.5 bg-red-600 hover:bg-red-500 text-white self-start sm:self-auto"
+                        className="self-start sm:self-auto"
                       >
                         <PlusCircle className="h-3.5 w-3.5" />
-                        <span>+ Tambah Pos Pengeluaran Event</span>
+                        <span>Tambah pengeluaran</span>
                       </Button>
                     </div>
 
                     {selectedEvent.expenses.length === 0 ? (
-                      <div className="p-8 text-center bg-charcoal rounded-lg border border-dashed border-white/10 space-y-3">
-                        <p className="text-xs text-bone-muted">
+                      <div className="p-8 text-center rounded-lg border border-dashed border-white/10 space-y-3">
+                        <p className="text-sm text-neutral-400">
                           Belum ada pos pengeluaran operasional yang dicatat untuk event ini.
                         </p>
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => handleOpenAdd("expense")}
-                          className="text-xs gap-1.5 border-white/15 hover:border-red-500"
                         >
                           <PlusCircle className="h-3.5 w-3.5 text-red-400" />
                           <span>Catat Pengeluaran Pertama</span>
                         </Button>
                       </div>
                     ) : (
-                      <div className="overflow-x-auto rounded-lg border border-white/5 bg-charcoal">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-white/[0.02] border-b border-white/5 text-[10px] font-mono uppercase text-bone-muted">
+                      <div className="overflow-x-auto rounded-lg border border-white/5">
+                        <table className="w-full text-left text-sm">
+                          <thead className="bg-white/[0.02] border-b border-white/5 text-xs tabular-nums text-neutral-400">
                             <tr>
                               <th className="py-2.5 px-3">Kategori Pos</th>
                               <th className="py-2.5 px-3">Keterangan / Peruntukan</th>
@@ -671,26 +618,26 @@ export default function AdminFinanceReportsPage() {
                           <tbody className="divide-y divide-white/5">
                             {selectedEvent.expenses.map((exp) => (
                               <tr key={exp.id} className="hover:bg-white/[0.02] transition-colors">
-                                <td className="py-2.5 px-3 font-semibold text-bone whitespace-nowrap">
+                                <td className="py-2.5 px-3 font-semibold text-white whitespace-nowrap">
                                   {exp.category}
                                 </td>
-                                <td className="py-2.5 px-3 text-bone-muted text-[11px] max-w-xs">
+                                <td className="py-2.5 px-3 text-neutral-400 text-xs max-w-xs">
                                   {exp.notes}
                                 </td>
-                                <td className="py-2.5 px-3 text-bone-muted text-[11px] whitespace-nowrap">
+                                <td className="py-2.5 px-3 text-neutral-400 text-xs whitespace-nowrap">
                                   {exp.accountName || "Kas Komunitas"}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono text-[10px] text-muted-gold whitespace-nowrap">
+                                <td className="py-2.5 px-3 tabular-nums text-xs text-white whitespace-nowrap">
                                   {exp.referenceNumber || "-"}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono font-bold text-red-400 whitespace-nowrap">
+                                <td className="py-2.5 px-3 text-right tabular-nums font-bold text-red-400 whitespace-nowrap">
                                   {formatRupiah(exp.amount)}
                                 </td>
                                 <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                   <div className="flex items-center justify-center gap-1">
                                     <button
                                       onClick={() => handleOpenEdit(exp, "expense")}
-                                      className="p-1 rounded text-muted-gold hover:text-bone hover:bg-white/5 transition-colors"
+                                      className="p-1 rounded text-white hover:text-white hover:bg-white/5 transition-colors"
                                       title="Edit Pengeluaran"
                                     >
                                       <Pencil className="h-3.5 w-3.5" />
@@ -709,10 +656,10 @@ export default function AdminFinanceReportsPage() {
                           </tbody>
                           <tfoot className="bg-white/[0.02] border-t border-white/10 font-bold">
                             <tr>
-                              <td colSpan={4} className="py-2.5 px-3 text-bone text-right">
+                              <td colSpan={4} className="py-2.5 px-3 text-white text-right">
                                 Total Pengeluaran Logistik &amp; Operasional:
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono text-red-400">
+                              <td className="py-2.5 px-3 text-right tabular-nums text-red-400">
                                 {formatRupiah(selectedEvent.totalExpense)}
                               </td>
                               <td></td>
@@ -729,9 +676,8 @@ export default function AdminFinanceReportsPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleExportCSV(selectedEvent)}
-                      className="text-xs gap-1.5"
                     >
-                      <Download className="h-3.5 w-3.5 text-muted-gold" />
+                      <Download className="h-3.5 w-3.5 text-neutral-500" />
                       <span>Unduh Berkas LPJ (.csv)</span>
                     </Button>
                   </div>
@@ -744,37 +690,32 @@ export default function AdminFinanceReportsPage() {
 
       {/* MODAL: ADD EXPENSE / SPONSOR */}
       {showAddExpenseModal && selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-lg rounded-xl border border-muted-gold/40 bg-asphalt p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <Badge variant={formType === "expense" ? "destructive" : "gold"}>
+                <Badge variant={formType === "expense" ? "destructive" : "warning"}>
                   {formType === "expense" ? "PENGELUARAN EVENT" : "PEMASUKAN EVENT"}
                 </Badge>
-                <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+                <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                   {formType === "expense" ? "Catat Pos Pengeluaran Event" : "Catat Dana Sponsor / Donasi"}
                 </h3>
-                <p className="text-xs text-bone-muted mt-0.5 line-clamp-1">
-                  Untuk event: <strong className="text-bone">{selectedEvent.eventName}</strong>
+                <p className="text-sm text-neutral-400 mt-0.5 line-clamp-1">
+                  Untuk event: <strong className="text-white">{selectedEvent.eventName}</strong>
                 </p>
               </div>
-              <button
-                onClick={() => setShowAddExpenseModal(false)}
-                className="text-bone-muted hover:text-bone text-base p-1"
-              >
-                ✕
-              </button>
+              <CloseButton onClick={() => setShowAddExpenseModal(false)} />
             </div>
 
             <form onSubmit={handleSubmitAddExpense} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 {/* Tipe / Sumber Rekening */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Rekening Kas *</Label>
+                  <Label className="text-sm">Rekening Kas *</Label>
                   <select
                     value={formAccountId}
                     onChange={(e) => setFormAccountId(e.target.value)}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     {accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
@@ -786,13 +727,13 @@ export default function AdminFinanceReportsPage() {
 
                 {/* Nominal */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Nominal (Rupiah) *</Label>
+                  <Label className="text-sm">Nominal (Rupiah) *</Label>
                   <Input
                     type="number"
                     value={formAmount}
                     onChange={(e) => setFormAmount(e.target.value)}
                     placeholder="Contoh: 1500000"
-                    className="text-xs bg-charcoal border-white/10 font-mono"
+                    className="text-sm border-white/10 tabular-nums"
                     required
                   />
                 </div>
@@ -800,12 +741,12 @@ export default function AdminFinanceReportsPage() {
 
               {/* Kategori */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Kategori Pos *</Label>
+                <Label className="text-sm">Kategori Pos *</Label>
                 {formType === "expense" ? (
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     {PRESET_EXPENSE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -819,7 +760,7 @@ export default function AdminFinanceReportsPage() {
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
                     placeholder="Contoh: Sponsor Oli, Donasi Road Captain"
-                    className="text-xs bg-charcoal border-white/10"
+                    className="text-sm border-white/10"
                     required
                   />
                 )}
@@ -829,7 +770,7 @@ export default function AdminFinanceReportsPage() {
                     value={formCustomCategory}
                     onChange={(e) => setFormCustomCategory(e.target.value)}
                     placeholder="Ketik kategori pengeluaran kustom..."
-                    className="text-xs bg-charcoal border-white/10 mt-1.5"
+                    className="text-sm border-white/10 mt-1.5"
                     required
                   />
                 )}
@@ -837,24 +778,24 @@ export default function AdminFinanceReportsPage() {
 
               {/* No. Bukti / Nota */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Nomor Bukti / Nota / Kwitansi (Opsional)</Label>
+                <Label className="text-sm">Nomor Bukti / Nota / Kwitansi (Opsional)</Label>
                 <Input
                   value={formReference}
                   onChange={(e) => setFormReference(e.target.value)}
                   placeholder="Contoh: NOTA-VILLA-01, PO-MERCH-2026"
-                  className="text-xs bg-charcoal border-white/10 font-mono"
+                  className="text-sm border-white/10 tabular-nums"
                 />
               </div>
 
               {/* Keterangan */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Keterangan &amp; Rincian Peruntukan *</Label>
+                <Label className="text-sm">Keterangan &amp; Rincian Peruntukan *</Label>
                 <Textarea
                   rows={3}
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="Contoh: Booking 2 Villa tepi pantai Pangandaran untuk 40 orang peserta dan panitia..."
-                  className="text-xs bg-charcoal border-white/10"
+                  className="text-sm border-white/10"
                   required
                 />
               </div>
@@ -866,7 +807,6 @@ export default function AdminFinanceReportsPage() {
                   size="sm"
                   disabled={isSubmitting}
                   onClick={() => setShowAddExpenseModal(false)}
-                  className="text-xs"
                 >
                   Batal
                 </Button>
@@ -875,7 +815,6 @@ export default function AdminFinanceReportsPage() {
                   variant="default"
                   size="sm"
                   disabled={isSubmitting}
-                  className="text-xs font-bold gap-1.5"
                 >
                   {isSubmitting ? (
                     <>
@@ -897,31 +836,26 @@ export default function AdminFinanceReportsPage() {
 
       {/* MODAL: EDIT EXPENSE / SPONSOR */}
       {editingExpense && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-lg rounded-xl border border-muted-gold/40 bg-asphalt p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <Badge variant="gold">EDIT POS KEUANGAN</Badge>
-                <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+                <Badge variant="default">Edit pos keuangan</Badge>
+                <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                   Ubah Rincian Pos Keuangan Event
                 </h3>
               </div>
-              <button
-                onClick={() => setEditingExpense(null)}
-                className="text-bone-muted hover:text-bone text-base p-1"
-              >
-                ✕
-              </button>
+              <CloseButton onClick={() => setEditingExpense(null)} />
             </div>
 
             <form onSubmit={handleSubmitEditExpense} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Rekening Kas *</Label>
+                  <Label className="text-sm">Rekening Kas *</Label>
                   <select
                     value={formAccountId}
                     onChange={(e) => setFormAccountId(e.target.value)}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     {accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
@@ -932,12 +866,12 @@ export default function AdminFinanceReportsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Nominal (Rupiah) *</Label>
+                  <Label className="text-sm">Nominal (Rupiah) *</Label>
                   <Input
                     type="number"
                     value={formAmount}
                     onChange={(e) => setFormAmount(e.target.value)}
-                    className="text-xs bg-charcoal border-white/10 font-mono"
+                    className="text-sm border-white/10 tabular-nums"
                     required
                   />
                 </div>
@@ -945,12 +879,12 @@ export default function AdminFinanceReportsPage() {
 
               {/* Kategori */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Kategori Pos *</Label>
+                <Label className="text-sm">Kategori Pos *</Label>
                 {formType === "expense" ? (
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full rounded-md border border-white/10 bg-charcoal px-3 py-2 text-xs text-bone focus:outline-none focus:border-muted-gold"
+                    className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
                     {PRESET_EXPENSE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -963,7 +897,7 @@ export default function AdminFinanceReportsPage() {
                   <Input
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="text-xs bg-charcoal border-white/10"
+                    className="text-sm border-white/10"
                     required
                   />
                 )}
@@ -973,7 +907,7 @@ export default function AdminFinanceReportsPage() {
                     value={formCustomCategory}
                     onChange={(e) => setFormCustomCategory(e.target.value)}
                     placeholder="Ketik kategori kustom..."
-                    className="text-xs bg-charcoal border-white/10 mt-1.5"
+                    className="text-sm border-white/10 mt-1.5"
                     required
                   />
                 )}
@@ -981,22 +915,22 @@ export default function AdminFinanceReportsPage() {
 
               {/* No. Bukti / Nota */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Nomor Bukti / Nota / Kwitansi</Label>
+                <Label className="text-sm">Nomor Bukti / Nota / Kwitansi</Label>
                 <Input
                   value={formReference}
                   onChange={(e) => setFormReference(e.target.value)}
-                  className="text-xs bg-charcoal border-white/10 font-mono"
+                  className="text-sm border-white/10 tabular-nums"
                 />
               </div>
 
               {/* Keterangan */}
               <div className="space-y-1.5">
-                <Label className="text-xs">Keterangan &amp; Rincian Peruntukan *</Label>
+                <Label className="text-sm">Keterangan &amp; Rincian Peruntukan *</Label>
                 <Textarea
                   rows={3}
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
-                  className="text-xs bg-charcoal border-white/10"
+                  className="text-sm border-white/10"
                   required
                 />
               </div>
@@ -1008,7 +942,6 @@ export default function AdminFinanceReportsPage() {
                   size="sm"
                   disabled={isSubmitting}
                   onClick={() => setEditingExpense(null)}
-                  className="text-xs"
                 >
                   Batal
                 </Button>
@@ -1017,7 +950,6 @@ export default function AdminFinanceReportsPage() {
                   variant="default"
                   size="sm"
                   disabled={isSubmitting}
-                  className="text-xs font-bold gap-1.5"
                 >
                   {isSubmitting ? (
                     <>
@@ -1039,35 +971,35 @@ export default function AdminFinanceReportsPage() {
 
       {/* MODAL: DELETE CONFIRMATION */}
       {deletingExpense && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-md rounded-xl border border-red-500/40 bg-asphalt p-6 text-bone shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-4">
             <div className="border-b border-white/10 pb-3">
-              <Badge variant="destructive" className="flex items-center gap-1 w-fit">
+              <Badge variant="destructive" className="w-fit">
                 <AlertTriangle className="h-3 w-3" />
                 <span>HAPUS POS KEUANGAN EVENT</span>
               </Badge>
-              <h3 className="font-serif font-black uppercase text-lg text-bone mt-1">
+              <h3 className="font-display font-bold uppercase text-lg text-white mt-1">
                 Hapus Catatan Pos Ini?
               </h3>
-              <p className="text-xs text-bone-muted mt-0.5">
+              <p className="text-sm text-neutral-400 mt-0.5">
                 Pos pengeluaran ini akan dihapus dari laporan event dan buku kas umum komunitas.
               </p>
             </div>
 
-            <div className="p-3 bg-charcoal rounded-lg border border-white/5 space-y-1.5 text-xs">
+            <div className="py-3 border-t border-white/10 space-y-1.5 text-sm">
               <div className="flex justify-between">
-                <span className="text-bone-muted">Kategori:</span>
-                <span className="font-bold text-bone">{deletingExpense.category}</span>
+                <span className="text-neutral-400">Kategori:</span>
+                <span className="font-bold text-white">{deletingExpense.category}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-bone-muted">Nominal:</span>
-                <span className="font-mono font-bold text-red-400">
+                <span className="text-neutral-400">Nominal:</span>
+                <span className="tabular-nums font-bold text-red-400">
                   {formatRupiah(deletingExpense.amount)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-bone-muted">Keterangan:</span>
-                <span className="text-bone truncate max-w-[200px]">
+                <span className="text-neutral-400">Keterangan:</span>
+                <span className="text-white truncate max-w-[200px]">
                   {deletingExpense.notes}
                 </span>
               </div>
@@ -1079,7 +1011,6 @@ export default function AdminFinanceReportsPage() {
                 size="sm"
                 disabled={isSubmitting}
                 onClick={() => setDeletingExpense(null)}
-                className="text-xs"
               >
                 Batal
               </Button>
@@ -1088,7 +1019,6 @@ export default function AdminFinanceReportsPage() {
                 size="sm"
                 disabled={isSubmitting}
                 onClick={handleConfirmDelete}
-                className="text-xs font-bold gap-1.5"
               >
                 {isSubmitting ? (
                   <>
