@@ -196,3 +196,10 @@ export function getR2PublicUrl(key: string): string {
   const cleanKey = key.replace(/^\/+/, "");
   return `${publicBase}/${cleanKey}`;
 }
+
+/** Whether real R2 credentials are set, as opposed to none or the ones from .env.example */
+export function isR2Configured(): boolean {
+  return [process.env.CLOUDFLARE_R2_ACCESS_KEY_ID, process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY].every(
+    (key) => key && !key.includes("your-r2")
+  );
+}

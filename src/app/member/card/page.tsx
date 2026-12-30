@@ -16,13 +16,31 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LoadError } from "@/components/ui/notice";
 import { useMember } from "@/context/member-context";
+import { KtaPhotoEditor } from "@/components/member/kta-photo-editor";
+import { loadMemberData, lastMemberData } from "@/lib/member-data";
 import { DigitalKtaCard, DigitalKtaCardBack } from "@/components/member/digital-kta-card";
+
+interface CardContact {
+  hotlinePhone?: string;
+  basecampAddress?: string;
+}
+
+const SETTINGS_URL = "/api/settings";
 
 export default function DigitalCardPage() {
   const { member, loading, refreshMember } = useMember();
   const [qrDataUrl, setQrDataUrl] = React.useState<string>("");
   const [isFlipped, setIsFlipped] = React.useState<boolean>(false);
   const [copied, setCopied] = React.useState<boolean>(false);
+
+  const [contact, setContact] = React.useState(() => lastMemberData<CardContact>(SETTINGS_URL));
+
+  React.useEffect(() => {
+    // The back of the card works without the contact block
+    loadMemberData<CardContact>(SETTINGS_URL)
+      .then(setContact)
+      .catch((err) => console.error("Gagal memuat kontak untuk KTA:", err));
+  }, []);
 
   // Secure verification token (from member record or member number)
   const verificationToken = member?.qrVerificationToken || member?.memberNumber || "";
@@ -80,16 +98,24 @@ export default function DigitalCardPage() {
       {/* Card Display Container */}
       <div className="flex flex-col items-center justify-center gap-6">
         {/* Interactive Flip Card */}
-        <div className="w-full max-w-[460px] aspect-[1024/682] perspective-1000">
+        <div className="w-full max-w-[460px] aspect-[1024/682] perspective-[1200px]">
           <div
-            className={`relative w-full h-full duration-500 rounded-[22px] sm:rounded-[36px] transition-transform transform-style-3d cursor-pointer ${
+            role="button"
+            tabIndex={0}
+            aria-label={isFlipped ? "Lihat sisi depan KTA" : "Lihat sisi belakang KTA"}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              setIsFlipped(!isFlipped);
+            }}
+            className={`relative w-full h-full duration-500 rounded-[22px] sm:rounded-[36px] transition-transform transform-3d motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
               isFlipped ? "rotate-y-180" : ""
             }`}
             onClick={() => setIsFlipped(!isFlipped)}
             title="Klik untuk membalik kartu"
           >
             {/* FRONT OF THE CARD */}
-            <div className="absolute inset-0 backface-hidden">
+            <div aria-hidden={isFlipped} className="absolute inset-0 backface-hidden">
               <DigitalKtaCard
                 fullName={member.fullName}
                 memberNumber={member.memberNumber}
@@ -104,10 +130,11 @@ export default function DigitalCardPage() {
             </div>
 
             {/* BACK OF THE CARD */}
-            <div className="absolute inset-0 backface-hidden rotate-y-180">
+            <div aria-hidden={!isFlipped} className="absolute inset-0 backface-hidden rotate-y-180">
               <DigitalKtaCardBack
                 memberNumber={member.memberNumber}
-                verificationToken={member.qrVerificationToken}
+                contactPhone={contact?.hotlinePhone}
+                contactAddress={contact?.basecampAddress}
               />
             </div>
           </div>
@@ -118,6 +145,8 @@ export default function DigitalCardPage() {
           <RefreshCw className="h-3.5 w-3.5 text-muted-gold" />
           <span>Klik kartu di atas untuk melihat sisi sebaliknya.</span>
         </p>
+
+        <KtaPhotoEditor />
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

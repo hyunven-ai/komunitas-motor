@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { downloadCsv, todayForFilename } from "@/lib/download-csv";
-import { Search, Filter, Download, RefreshCw, Loader2, Users, Eye, QrCode, CheckCircle2, Pencil, Trash2, AlertTriangle, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, Save, Mail, KeyRound, Copy, Check, EyeOff } from "lucide-react";
+import { Search, Filter, Download, RefreshCw, Loader2, Users, Eye, QrCode, CheckCircle2, Pencil, Trash2, AlertTriangle, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, Save, Mail, KeyRound, Copy, Check, EyeOff, User } from "lucide-react";
 import { Badge, Button, Card, CloseButton, PageTitle } from "@/components/admin/ui";
 import { lastAdminData, loadAdminData, sendAdminChange } from "@/lib/admin-data";
 import { ListPlaceholder } from "@/components/member/page-parts";
@@ -35,6 +36,23 @@ interface MembersData {
 }
 
 const DATA_URL = "/api/admin/members";
+
+/** Photo from the member's KTA in its 4:5 frame, or an empty frame */
+function MemberPhoto({ member, className }: { member: Member; className: string }) {
+  const url = member.profile?.avatar_url;
+  return (
+    <span className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded border border-white/15 bg-white/[0.04] ${className}`}>
+      {url ? (
+        <Image src={url} alt={`Foto ${member.profile?.full_name || member.member_number}`} fill unoptimized className="object-cover" />
+      ) : (
+        <>
+          <User aria-hidden="true" className="h-1/2 w-1/2 text-neutral-600" />
+          <span className="sr-only">Belum ada foto</span>
+        </>
+      )}
+    </span>
+  );
+}
 
 export default function AdminMembersPage() {
   const [members, setMembers] = React.useState<Member[]>(() => lastAdminData<MembersData>(DATA_URL)?.members ?? []);
@@ -533,6 +551,7 @@ export default function AdminMembersPage() {
                         {renderSortIcon("member_number")}
                       </button>
                     </th>
+                    <th className="py-3.5 px-3">Foto</th>
                     <th className="py-3.5 px-3">
                       <button
                         onClick={() => handleSort("name")}
@@ -581,6 +600,16 @@ export default function AdminMembersPage() {
                         <span>
                           {member.member_number}
                         </span>
+                      </td>
+                      <td className="py-2 px-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMember(member)}
+                          title="Lihat foto anggota"
+                          className="block rounded transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
+                          <MemberPhoto member={member} className="h-[50px] w-10" />
+                        </button>
                       </td>
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1058,8 +1087,9 @@ export default function AdminMembersPage() {
       {selectedMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
           <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-[#131724] p-5 sm:p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div>
+            <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+              <MemberPhoto member={selectedMember} className="h-[200px] w-40" />
+              <div className="min-w-0 flex-1">
                 <Badge variant="default">Kartu tanda anggota (KTA)</Badge>
                 <h3 className="text-xl font-display font-bold uppercase text-white mt-1">
                   {selectedMember.profile?.full_name}

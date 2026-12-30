@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { QrCode, Shield, CheckCircle2 } from "lucide-react";
+import { QrCode } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface DigitalKtaCardProps {
@@ -105,10 +105,10 @@ export function DigitalKtaCard({
         className="absolute overflow-hidden flex items-center justify-center pointer-events-none"
         style={{
           left: "6.84%",
-          top: "26.54%",
+          top: "29.62%",
           width: "20.12%",
-          height: "43.11%",
-          borderRadius: "clamp(6px, 2.3%, 14px)",
+          height: "37.4%",
+          borderRadius: "1.8cqw",
         }}
       >
         {photoUrl ? (
@@ -116,8 +116,8 @@ export function DigitalKtaCard({
             src={photoUrl}
             alt={fullName}
             fill
+            unoptimized
             className="object-cover"
-            sizes="(max-width: 768px) 120px, 150px"
           />
         ) : (
           /* When no custom photo is uploaded, template's native red shield & 'FOTO ANGGOTA' shines through */
@@ -274,94 +274,78 @@ export function DigitalKtaCard({
   );
 }
 
+const CARD_TERMS = [
+  "Bukti sah keanggotaan resmi Borneo Brotherhood.",
+  "Tunjukkan saat touring, kopdar, dan klaim diskon mitra.",
+  "Hanya untuk pemilik terdaftar, tidak dapat dipindahtangankan.",
+  "Pemegang wajib mematuhi AD/ART dan aturan safety riding.",
+];
+
 /**
  * DigitalKtaCardBack
- * The official reverse side of the KTA card with bylaws, terms, and authentication tokens.
+ * Reverse side of the KTA, drawn on /images/kta-template-back.webp with the same frame, header
+ * and size as the front. The contact block stays out when the portal settings are not available.
  */
 export function DigitalKtaCardBack({
-  memberNumber = "BMC-2024-0012",
-  verificationToken,
+  memberNumber,
+  contactPhone,
+  contactAddress,
   className,
 }: {
   memberNumber?: string;
-  verificationToken?: string;
+  contactPhone?: string;
+  contactAddress?: string;
   className?: string;
 }) {
-  const displayToken = React.useMemo(() => {
-    if (verificationToken) {
-      return verificationToken.replace("bmc_tok_", "").slice(0, 14).toUpperCase();
-    }
-    return memberNumber ? `BMC-SEC-${memberNumber.slice(-4)}` : "BMC-OFFICIAL";
-  }, [verificationToken, memberNumber]);
-
   return (
     <div
       className={cn(
-        "@container relative w-full aspect-[1024/682] select-none overflow-hidden",
-        "rounded-[22px] sm:rounded-[32px] md:rounded-[36px]",
-        "border border-red-500/30",
-        "bg-gradient-to-br from-[#14161F] via-[#0E1015] to-[#07080B] text-white p-6 sm:p-8 flex flex-col justify-between",
+        "@container relative w-full aspect-[1024/682] select-none overflow-hidden text-white",
+        "border border-red-500/20",
         "shadow-[0_12px_40px_rgba(0,0,0,0.8),0_0_30px_rgba(220,38,38,0.2)]",
         className
       )}
-      style={{
-        borderRadius: "clamp(20px, 8.8%, 42px)",
-      }}
+      style={{ borderRadius: "clamp(20px, 8.8%, 42px)" }}
     >
-      {/* Background Carbon & Watermark */}
-      <div className="absolute inset-0 bg-[radial-gradient(#dc2626_1px,transparent_1px)] [background-size:16px_16px] opacity-10 pointer-events-none" />
-      <div className="absolute -right-10 -bottom-10 w-44 h-44 rounded-full bg-red-600/10 blur-3xl pointer-events-none" />
+      <Image
+        src="/images/kta-template-back.webp"
+        alt="Borneo Brotherhood Motorcycle Community Indonesia"
+        fill
+        sizes="(max-width: 640px) 100vw, 500px"
+        className="object-cover pointer-events-none"
+      />
 
-      {/* Back Header */}
-      <div className="relative z-10 flex items-center justify-between border-b border-white/10 pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-500/40 bg-red-950/40 text-red-400">
-            <Shield className="h-4 w-4" />
-          </div>
-          <div>
-            <h4 className="font-display font-bold uppercase tracking-widest text-xs sm:text-sm text-white">
-              BORNEO BROTHERHOOD INDONESIA
-            </h4>
-            <p className="text-[8px] sm:text-[9px] font-mono tracking-wider text-neutral-400 uppercase">
-              Ketentuan Pemegang Kartu Tanda Anggota (KTA)
+      <div className="absolute" style={{ left: "6.9%", right: "5.6%", top: "29.4%" }}>
+        <p className="font-display font-bold uppercase tracking-wider text-red-400 text-[2.9cqw] leading-none">
+          Ketentuan pemegang kartu
+        </p>
+        <ol className="mt-[2.3cqw] space-y-[1.5cqw] text-[2.75cqw] leading-tight text-neutral-100">
+          {CARD_TERMS.map((term, index) => (
+            <li key={term} className="flex gap-[1.4cqw]">
+              <span className="w-[2cqw] shrink-0 font-bold text-red-400">{index + 1}</span>
+              <span>{term}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="absolute" style={{ left: "28.4%", right: "5.6%", top: "72%" }}>
+        {contactPhone && (
+          <div className="text-[2.5cqw] leading-snug text-neutral-200">
+            <p>
+              Menemukan kartu ini? Hubungi <strong className="whitespace-nowrap text-white">{contactPhone}</strong>
             </p>
+            {contactAddress && <p className="line-clamp-2 text-neutral-400">{contactAddress}</p>}
           </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-emerald-400 text-[9px] font-mono font-semibold bg-emerald-950/70 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-          <CheckCircle2 className="h-3 w-3" />
-          <span>RESMI</span>
-        </div>
+        )}
       </div>
 
-      {/* Back Bylaws */}
-      <div className="relative z-10 space-y-1.5 sm:space-y-2 text-[8px] sm:text-[10px] text-neutral-300 leading-relaxed font-sans py-2">
-        <p className="flex items-start gap-1.5">
-          <span className="font-mono text-red-400 font-bold">1.</span>
-          <span>Kartu ini adalah bukti sah keanggotaan resmi Borneo Brotherhood Motorcycle Community Indonesia.</span>
-        </p>
-        <p className="flex items-start gap-1.5">
-          <span className="font-mono text-red-400 font-bold">2.</span>
-          <span>Wajib ditunjukkan saat touring resmi, registrasi kopdar, klaim diskon merchant mitra, dan musyawarah komunitas.</span>
-        </p>
-        <p className="flex items-start gap-1.5">
-          <span className="font-mono text-red-400 font-bold">3.</span>
-          <span>Hak penggunaan kartu melekat sah pada pemilik terdaftar dan tidak dapat dipindahtangankan kepada pihak lain.</span>
-        </p>
-        <p className="flex items-start gap-1.5">
-          <span className="font-mono text-red-400 font-bold">4.</span>
-          <span>Pemegang kartu wajib mematuhi seluruh AD/ART komunitas, kode etik bikers santun, dan ikrar safety riding (Zero Accident).</span>
-        </p>
-      </div>
-
-      {/* Back Footer */}
-      <div className="relative z-10 border-t border-white/10 pt-2.5 flex items-center justify-between text-[8px] sm:text-[9px] font-mono text-neutral-400">
-        <span className="uppercase text-neutral-300 font-semibold">
-          Sekretariat Pusat Borneo Brotherhood
-        </span>
-        <span className="text-red-400 font-bold">
-          SECURITY TOKEN: {displayToken}
-        </span>
+      <div
+        className="absolute flex items-end justify-between gap-[2cqw] text-[2.5cqw] leading-none"
+        style={{ left: "28.4%", right: "5.6%", bottom: "7.6%" }}
+      >
+        <span className="font-mono font-bold text-red-400">{memberNumber}</span>
+        <span className="text-neutral-300">borneobikers.com/verify</span>
       </div>
     </div>
   );
