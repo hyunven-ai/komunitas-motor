@@ -1,4 +1,5 @@
 import { getActiveSponsors } from "@/features/sponsors/queries";
+import { endsSoon } from "@/lib/dates";
 import { MemberPerksClient } from "./perks-client";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +14,7 @@ export default async function MemberPerksPage() {
   // Filter only sponsors with memberPerk
   const perksSponsors = sponsors.filter((s) => !!s.memberPerk?.title);
 
-  return <MemberPerksClient sponsors={perksSponsors} />;
+  const endingSoon = perksSponsors.filter((s) => endsSoon(s.endDate)).map((s) => s.id);
+
+  return <MemberPerksClient sponsors={perksSponsors} endingSoon={endingSoon} />;
 }

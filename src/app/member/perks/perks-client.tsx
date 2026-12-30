@@ -17,13 +17,25 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sponsor } from "@/features/sponsors/types";
+import { cn, formatDate } from "@/lib/utils";
+import type { BusinessCategory, Sponsor } from "@/features/sponsors/types";
+
+const CATEGORIES: { key: BusinessCategory; label: string; onlyWhenUsed?: boolean }[] = [
+  { key: "oil_fluids", label: "Oli & Pelumas" },
+  { key: "automotive_parts", label: "Ban & Komponen" },
+  { key: "apparel_gear", label: "Apparel & Helm" },
+  { key: "workshop_service", label: "Bengkel & Servis" },
+  { key: "hospitality_cafe", label: "Rest Point & Cafe", onlyWhenUsed: true },
+  { key: "other", label: "Lainnya", onlyWhenUsed: true },
+];
 
 interface MemberPerksClientProps {
   sponsors: Sponsor[];
+  /** Ids of the partners whose promo ends soon */
+  endingSoon: string[];
 }
 
-export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
+export function MemberPerksClient({ sponsors, endingSoon }: MemberPerksClientProps) {
   const [copiedCode, setCopiedCode] = React.useState<string | null>(null);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
@@ -33,6 +45,11 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(null), 3000);
   };
+
+  const filters: { key: string; label: string; count?: number }[] = [
+    { key: "all", label: "Semua", count: sponsors.length },
+    ...CATEGORIES.filter((c) => !c.onlyWhenUsed || sponsors.some((s) => s.category === c.key)),
+  ];
 
   const filtered = sponsors.filter((s) => {
     if (selectedCategory !== "all" && s.category !== selectedCategory) return false;
@@ -102,69 +119,57 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
       </div>
 
       {/* 3. FILTERS & SEARCH */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#121624] p-4 rounded-2xl border border-white/[0.08]">
-        <div className="flex flex-1 items-center gap-3 bg-[#0a0d14] px-3.5 py-2 rounded-xl border border-white/10 max-w-md">
-          <Search className="h-4 w-4 text-slate-400 shrink-0" />
+      <div className="flex flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#121624] p-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
+        <div className="relative w-full 2xl:max-w-xs">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          />
           <input
-            type="text"
-            placeholder="Cari promo oli, servis bengkel, apparel, atau brand..."
+            type="search"
+            aria-label="Cari promo"
+            placeholder="Cari promo"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none w-full font-sans"
+            className="h-11 w-full rounded-xl border pl-10 pr-3 font-sans text-base text-white placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-red-500 sm:text-sm"
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-          <button
-            onClick={() => setSelectedCategory("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-sans font-semibold transition-all ${
-              selectedCategory === "all"
-                ? "bg-red-600 text-white"
-                : "bg-[#0a0d14] text-slate-400 hover:text-white"
-            }`}
-          >
-            Semua ({sponsors.length})
-          </button>
-          <button
-            onClick={() => setSelectedCategory("oil_fluids")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-sans font-semibold transition-all ${
-              selectedCategory === "oil_fluids"
-                ? "bg-red-600 text-white"
-                : "bg-[#0a0d14] text-slate-400 hover:text-white"
-            }`}
-          >
-            Oli & Pelumas
-          </button>
-          <button
-            onClick={() => setSelectedCategory("automotive_parts")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-sans font-semibold transition-all ${
-              selectedCategory === "automotive_parts"
-                ? "bg-red-600 text-white"
-                : "bg-[#0a0d14] text-slate-400 hover:text-white"
-            }`}
-          >
-            Ban & Komponen
-          </button>
-          <button
-            onClick={() => setSelectedCategory("apparel_gear")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-sans font-semibold transition-all ${
-              selectedCategory === "apparel_gear"
-                ? "bg-red-600 text-white"
-                : "bg-[#0a0d14] text-slate-400 hover:text-white"
-            }`}
-          >
-            Apparel & Helm
-          </button>
-          <button
-            onClick={() => setSelectedCategory("workshop_service")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-sans font-semibold transition-all ${
-              selectedCategory === "workshop_service"
-                ? "bg-red-600 text-white"
-                : "bg-[#0a0d14] text-slate-400 hover:text-white"
-            }`}
-          >
-            Bengkel & Servis
-          </button>
+        {/* On phones the row scrolls to the card's edge; its end padding clears the fade */}
+        <div
+          role="group"
+          aria-label="Kategori promo"
+          className="-mx-4 flex gap-2 overflow-x-auto pl-4 pr-12 [mask-image:linear-gradient(to_right,black_calc(100%_-_3rem),transparent)] [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-y-0 sm:overflow-visible sm:px-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {filters.map(({ key, label, count }) => {
+            const selected = selectedCategory === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={selected}
+                onClick={(e) => {
+                  setSelectedCategory(key);
+                  e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
+                }}
+                className="group flex min-h-11 shrink-0 items-center rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+              >
+                <span
+                  className={cn(
+                    "flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 font-sans text-sm font-medium transition-colors",
+                    selected ? "bg-red-600 text-white" : "bg-[#0a0d14] text-slate-300 group-hover:text-white"
+                  )}
+                >
+                  {label}
+                  {count !== undefined && (
+                    <span className={cn("text-xs tabular-nums", selected ? "text-white/80" : "text-slate-400")}>
+                      {count}
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -176,7 +181,7 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
           <p className="text-xs text-slate-400 mt-1">Coba gunakan kata kunci pencarian yang lain.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
           {filtered.map((s) => {
             const perk = s.memberPerk!;
 
@@ -211,8 +216,8 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
                     )}
 
                     <div className="absolute top-2.5 right-2.5">
-                      <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border bg-red-500/25 text-red-300 border-red-500/40 backdrop-blur-md">
-                        {s.tier.toUpperCase()} PARTNER
+                      <span className="rounded-full bg-black/80 px-3 py-1 font-sans text-xs font-semibold text-white">
+                        {s.tier.charAt(0).toUpperCase() + s.tier.slice(1)} Partner
                       </span>
                     </div>
                   </div>
@@ -269,24 +274,35 @@ export function MemberPerksClient({ sponsors }: MemberPerksClientProps) {
                   )}
                 </div>
 
-                {/* Footer Action */}
-                <div className="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between">
-                  <span className="text-xs font-mono text-slate-500">
-                    Berlaku s/d {s.endDate || "Akhir Tahun"}
-                  </span>
+                {/* Footer: side by side when the card itself is wide enough */}
+                {(s.endDate || s.websiteUrl) && (
+                  <div className="@container mt-6 border-t border-white/[0.08] pt-4">
+                    <div className="flex flex-col gap-3 @[20.5rem]:flex-row @[20.5rem]:items-center @[20.5rem]:justify-between">
+                      {s.endDate && (
+                        <div className="font-sans">
+                          {endingSoon.includes(s.id) && (
+                            <p className="text-xs font-semibold text-amber-300">Segera berakhir</p>
+                          )}
+                          <p className="whitespace-nowrap text-xs text-slate-300">
+                            Berlaku s/d {formatDate(s.endDate, { day: "numeric", month: "short", year: "numeric" })}
+                          </p>
+                        </div>
+                      )}
 
-                  {s.websiteUrl && (
-                    <a
-                      href={s.websiteUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-mono text-red-400 hover:text-red-300 hover:underline"
-                    >
-                      <span>Kunjungi Merchant</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
+                      {s.websiteUrl && (
+                        <a
+                          href={s.websiteUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/20! px-3 font-sans text-sm font-semibold text-white transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-white @[20.5rem]:ml-auto"
+                        >
+                          Kunjungi Merchant
+                          <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}

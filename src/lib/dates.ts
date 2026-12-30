@@ -29,3 +29,10 @@ export function formatRelativeTime(value: string, now: Date = new Date()): strin
     ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" }),
   });
 }
+
+/** Whether the last day (still valid, in WIB) falls within the coming days. */
+export function endsSoon(lastDay: string | null | undefined, now: Date = new Date(), days = 14): boolean {
+  if (!lastDay) return false;
+  const left = new Date(`${lastDay.slice(0, 10)}T23:59:59+07:00`).getTime() - now.getTime();
+  return left >= 0 && left <= days * 24 * 60 * 60 * 1000;
+}
