@@ -570,7 +570,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
               {/* Giant Bold Dramatic Headline */}
               <div>
-                <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-7xl xl:text-8xl font-display font-black uppercase tracking-tight text-white leading-[0.95] drop-shadow-2xl">
+                <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-7xl xl:text-[5.25rem] min-[112rem]:text-8xl font-display font-black uppercase tracking-tight text-white leading-[0.95] drop-shadow-2xl">
                   <span className="tc-title-1 block">
                     {isInitialActive ? initialSlide?.headlinePart1 || "DESTINASI" : "DESTINASI"}
                   </span>
