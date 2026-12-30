@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { auditStaff } from "@/lib/audit";
 import { canDeleteMessage } from "@/modules/community-chat/utils/chat-permissions";
 import { getAccessibleRoom, getChatCaller, UUID, type ChatCaller } from "@/lib/chat/server";
 
@@ -87,6 +88,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       .update({ is_deleted: true, content: "[Pesan telah dihapus]" })
       .eq("id", message.id);
     if (error) throw error;
+    if (message.sender_id !== caller.id) {
+      await auditStaff("DELETE_CHAT_MESSAGE", "chat_messages", message.id, "Pesan community chat");
+    }
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("DELETE /api/chat/messages/[id]:", err);

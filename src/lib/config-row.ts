@@ -1,12 +1,23 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentStaffId } from "@/lib/permissions/require-staff";
+import { auditStaff } from "@/lib/audit";
 
 /** Site content kept as JSON in a reserved row of the announcements table */
 export type ConfigTitle =
   | "__SYSTEM_SETTINGS__"
   | "__HERO_SLIDERS__"
   | "__COMMITTEE_DATA__"
-  | "__ORGANIZATION_PROFILE__";
+  | "__ORGANIZATION_PROFILE__"
+  | "__CHAT_SETTINGS__";
+
+/** Names shown in the audit log. The values themselves are not logged: settings hold secret keys. */
+const CONFIG_LABELS: Record<ConfigTitle, string> = {
+  __SYSTEM_SETTINGS__: "Pengaturan portal",
+  __HERO_SLIDERS__: "Slider homepage",
+  __COMMITTEE_DATA__: "Dewan pengurus",
+  __ORGANIZATION_PROFILE__: "Visi, misi, SOP, dan sejarah",
+  __CHAT_SETTINGS__: "Batas community chat",
+};
 
 interface ConfigRow {
   id: string;
@@ -36,6 +47,11 @@ export async function readConfigRow<T>(title: ConfigTitle): Promise<T | null> {
 
 /** Replace the stored value. Throws unless the database confirms a stored row. */
 export async function writeConfigRow(title: ConfigTitle, value: unknown): Promise<void> {
+  await saveRow(title, value);
+  await auditStaff("UPDATE_SETTINGS", "site_settings", title, CONFIG_LABELS[title]);
+}
+
+async function saveRow(title: ConfigTitle, value: unknown): Promise<void> {
   const supabase = createAdminClient();
   const content = JSON.stringify(value);
   const row = await findRow(title);

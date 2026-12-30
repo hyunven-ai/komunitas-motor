@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { auditStaff } from "@/lib/audit";
 import { fetchGalleryAlbumsList, type AlbumPhotoItem } from "@/features/gallery/queries";
 import { buildAlbumDescription, parseAlbumDescription } from "@/features/gallery/album-description";
 import { deleteGalleryAlbumAction } from "@/features/cms/actions";
@@ -93,6 +94,8 @@ export async function PUT(req: NextRequest) {
         { status: taken ? 409 : 500 }
       );
     }
+
+    await auditStaff("UPDATE_ALBUM", "gallery_albums", album.id, album.title);
 
     return NextResponse.json({ success: true, message });
   } catch (err: unknown) {

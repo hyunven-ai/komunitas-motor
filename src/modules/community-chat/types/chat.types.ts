@@ -100,33 +100,3 @@ export interface ChatUserSettings {
   updated_at?: string;
 }
 
-export interface ChatReportItem {
-  id: string;
-  message_id: string;
-  message_content?: string;
-  reporter_id: string;
-  reporter_name?: string;
-  target_user_id?: string;
-  target_user_name?: string;
-  room_name?: string;
-  reason: string;
-  status: "pending" | "resolved" | "dismissed";
-  action_taken?: string | null;
-  resolved_by?: string | null;
-  created_at: string;
-}
-
-export interface ChatBanItem {
-  id: string;
-  user_id: string;
-  user_name?: string;
-  user_avatar?: string | null;
-  room_id?: string | null;
-  room_name?: string | null;
-  reason: string;
-  ban_type: "mute" | "ban";
-  expires_at?: string | null;
-  banned_by: string;
-  created_at: string;
-}
-

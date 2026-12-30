@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { auditStaff } from "@/lib/audit";
 import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { ApplicationStatus } from "@/types/database";
 
@@ -157,6 +158,13 @@ export async function PUT(req: NextRequest) {
         { status: 500 }
       );
     }
+
+    const actions: Record<string, string> = {
+      rejected: "REJECT_APPLICATION",
+      revision_requested: "REQUEST_APPLICATION_REVISION",
+      pending: "REOPEN_APPLICATION",
+    };
+    await auditStaff(actions[status], "membership_applications", id, data.full_name);
 
     return NextResponse.json({
       success: true,

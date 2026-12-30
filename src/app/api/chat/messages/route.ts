@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { AppRole } from "@/types/database";
 import type { ChatAttachment, ChatMessage, ChatReactionGroup } from "@/modules/community-chat/types/chat.types";
-import { canSendMessageInRoom } from "@/modules/community-chat/utils/chat-permissions";
+import { canSendMessageInRoom, isChatModerator } from "@/modules/community-chat/utils/chat-permissions";
 import { getAccessibleRoom, getChatCaller, UUID } from "@/lib/chat/server";
+import { getChatSettings } from "@/lib/chat/settings";
 import { getR2PublicUrl } from "@/lib/storage/r2";
 import { primaryRole } from "@/lib/permissions/primary-role";
 
@@ -184,6 +185,23 @@ export async function POST(req: NextRequest) {
       isMuted: active.some((b) => b.ban_type === "mute"),
     });
     if (!permission.allowed) return fail(permission.reason ?? "Pesan tidak bisa dikirim.", 403);
+
+    const { slowModeSeconds } = await getChatSettings();
+    if (slowModeSeconds > 0 && !isChatModerator(caller.role)) {
+      const { data: last, error: lastError } = await caller.db
+        .from("chat_messages")
+        .select("created_at")
+        .eq("room_id", roomId)
+        .eq("sender_id", caller.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (lastError) throw lastError;
+      const wait = last
+        ? Math.ceil((Date.parse(last.created_at) + slowModeSeconds * 1000 - Date.now()) / 1000)
+        : 0;
+      if (wait > 0) return fail(`Tunggu ${wait} detik sebelum mengirim pesan berikutnya.`, 429);
+    }
 
     let parentId: string | null = null;
     if (replyTo) {

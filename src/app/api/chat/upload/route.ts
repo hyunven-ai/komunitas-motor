@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
+import { getChatSettings } from "@/lib/chat/settings";
 import { uploadToR2, getR2PublicUrl } from "@/lib/storage/r2";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 
@@ -14,8 +15,6 @@ const ALLOWED_MIME_TYPES = [
   "image/avif",
   "application/pdf",
 ];
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB limit
 
 export async function POST(req: NextRequest) {
   try {
@@ -57,11 +56,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (file.size > MAX_FILE_SIZE) {
+    const { maxUploadMb } = await getChatSettings();
+    if (file.size > maxUploadMb * 1024 * 1024) {
       return NextResponse.json(
         {
           success: false,
-          message: "Ukuran berkas terlalu besar. Batas maksimal lampiran chat adalah 10MB.",
+          message: `Ukuran berkas terlalu besar. Batas lampiran chat adalah ${maxUploadMb} MB.`,
         },
         { status: 400 }
       );

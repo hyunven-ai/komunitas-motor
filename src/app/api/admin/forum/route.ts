@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { auditStaff } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -152,6 +153,11 @@ export async function GET(req: NextRequest) {
   }
 }
 
+async function topicTitle(id: string): Promise<string> {
+  const { data } = await createAdminClient().from("forum_topics").select("title").eq("id", id).maybeSingle();
+  return data?.title ?? "Topik forum";
+}
+
 export async function POST(req: NextRequest) {
   try {
     const adminSupabase = createAdminClient();
@@ -165,6 +171,7 @@ export async function POST(req: NextRequest) {
         .eq("id", topicId);
 
       if (error) throw error;
+      await auditStaff(value ? "PIN_TOPIC" : "UNPIN_TOPIC", "forum_topics", topicId, await topicTitle(topicId));
       return NextResponse.json({
         success: true,
         message: value ? "Topik berhasil di-pin di bagian atas." : "Pin topik berhasil dilepas.",
@@ -178,6 +185,7 @@ export async function POST(req: NextRequest) {
         .eq("id", topicId);
 
       if (error) throw error;
+      await auditStaff(value ? "LOCK_TOPIC" : "UNLOCK_TOPIC", "forum_topics", topicId, await topicTitle(topicId));
       return NextResponse.json({
         success: true,
         message: value ? "Topik berhasil dikunci dari balasan." : "Kunci topik berhasil dibuka.",
@@ -185,12 +193,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "deleteTopic") {
+      const title = await topicTitle(topicId);
       const { error } = await adminSupabase
         .from("forum_topics")
         .delete()
         .eq("id", topicId);
 
       if (error) throw error;
+      await auditStaff("DELETE_TOPIC", "forum_topics", topicId, title);
       return NextResponse.json({
         success: true,
         message: "Topik diskusi berhasil dihapus dari forum.",
@@ -201,6 +211,7 @@ export async function POST(req: NextRequest) {
       const { error } = await adminSupabase.from("forum_posts").delete().eq("id", postId);
 
       if (error) throw error;
+      await auditStaff("DELETE_POST", "forum_posts", postId, "Balasan forum");
       return NextResponse.json({ success: true, message: "Balasan berhasil dihapus dari forum." });
     }
 
@@ -211,6 +222,7 @@ export async function POST(req: NextRequest) {
         .eq("id", reportId);
 
       if (error) throw error;
+      await auditStaff("RESOLVE_FORUM_REPORT", "forum_reports", reportId, "Laporan forum");
       return NextResponse.json({
         success: true,
         message: "Status laporan pelanggaran berhasil diperbarui.",

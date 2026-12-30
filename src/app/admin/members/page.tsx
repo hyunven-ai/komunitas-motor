@@ -61,6 +61,7 @@ interface EditMemberForm {
 export default function AdminMembersPage() {
   const [members, setMembers] = React.useState<Member[]>([]);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
+  const [canManageAccounts, setCanManageAccounts] = React.useState(false);
   const [search, setSearch] = React.useState<string>("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [feedback, setFeedback] = React.useState<string | null>(null);
@@ -98,6 +99,7 @@ export default function AdminMembersPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setMembers(json.data);
+        setCanManageAccounts(Boolean(json.canManageAccounts));
       } else {
         setErrorFeedback("Gagal memuat data anggota dari database.");
       }
@@ -699,16 +701,18 @@ export default function AdminMembersPage() {
                           </Button>
 
                           {/* Reset Password Button */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-[11px] h-7 px-2 gap-1 text-amber-400 hover:text-amber-300 hover:bg-amber-950/40"
-                            onClick={() => openResetPasswordModal(member)}
-                            title="Reset Kata Sandi Anggota"
-                          >
-                            <KeyRound className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">Reset Sandi</span>
-                          </Button>
+                          {canManageAccounts && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-[11px] h-7 px-2 gap-1 text-amber-400 hover:text-amber-300 hover:bg-amber-950/40"
+                              onClick={() => openResetPasswordModal(member)}
+                              title="Reset Kata Sandi Anggota"
+                            >
+                              <KeyRound className="h-3.5 w-3.5" />
+                              <span className="hidden sm:inline">Reset Sandi</span>
+                            </Button>
+                          )}
 
                           {/* Edit Button */}
                           <Button
@@ -850,6 +854,8 @@ export default function AdminMembersPage() {
                   <Input
                     id="edit_email"
                     type="email"
+                    disabled={!canManageAccounts}
+                    title={canManageAccounts ? undefined : "Hanya Super Admin dan Ketua yang bisa mengubah email akun"}
                     placeholder="email@example.com"
                     value={editingMember.email || ""}
                     onChange={(e) =>
@@ -1181,19 +1187,21 @@ export default function AdminMembersPage() {
             </div>
 
             <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 text-amber-400 hover:text-amber-300 border-amber-500/30 hover:bg-amber-950/40"
-                onClick={() => {
-                  const m = selectedMember;
-                  setSelectedMember(null);
-                  openResetPasswordModal(m);
-                }}
-              >
-                <KeyRound className="h-3.5 w-3.5" />
-                <span>Reset Sandi</span>
-              </Button>
+              {canManageAccounts && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-amber-400 hover:text-amber-300 border-amber-500/30 hover:bg-amber-950/40"
+                  onClick={() => {
+                    const m = selectedMember;
+                    setSelectedMember(null);
+                    openResetPasswordModal(m);
+                  }}
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  <span>Reset Sandi</span>
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"

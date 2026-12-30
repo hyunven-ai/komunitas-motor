@@ -12,83 +12,54 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { NotConnectedNotice } from "@/components/ui/notice";
-import { IS_MOCK_MODE } from "@/lib/mock-mode";
+import { AUDIT_CATEGORIES, type AuditCategory } from "@/features/audit/labels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface AuditLogEntry {
   id: string;
   action: string;
-  category: "MEMBERSHIP" | "FINANCE" | "EVENT" | "SECURITY" | "MODERATION";
+  category: AuditCategory;
   entity: string;
   performedBy: string;
   operatorRole: string;
   timestamp: string;
   ip: string;
-  userAgent: string;
 }
 
-const INITIAL_LOGS: AuditLogEntry[] = [
-  {
-    id: "log-01",
-    action: "MEMBERSHIP_APPROVED",
-    category: "MEMBERSHIP",
-    entity: "Member: Bambang Wijaya (BMC-2026-0012)",
-    performedBy: "Farhan Ardiansyah",
-    operatorRole: "Sekretaris Jenderal",
-    timestamp: "15 Menit lalu (15 Okt 17:15)",
-    ip: "180.252.12.8",
-    userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-  },
-  {
-    id: "log-02",
-    action: "PAYMENT_ATOMIC_APPROVED",
-    category: "FINANCE",
-    entity: "Invoice #INV-202611-0012 (Rp 350.000)",
-    performedBy: "Rizky Pratama",
-    operatorRole: "Bendahara Umum",
-    timestamp: "1 Jam lalu (15 Okt 16:30)",
-    ip: "182.1.88.42",
-    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
-  },
-  {
-    id: "log-03",
-    action: "EVENT_CREATED",
-    category: "EVENT",
-    entity: "Touring Jalur Selatan Jawa: Pangandaran - Yogyakarta",
-    performedBy: "Dimas Suryo",
-    operatorRole: "Road Captain / Event Officer",
-    timestamp: "Kemarin, 14:20 WIB",
-    ip: "114.122.9.15",
-    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)",
-  },
-  {
-    id: "log-04",
-    action: "TOPIC_PINNED",
-    category: "MODERATION",
-    entity: "SOP Keselamatan Konvoi 2026",
-    performedBy: "Farhan Ardiansyah",
-    operatorRole: "Moderator / Sekjen",
-    timestamp: "2 Hari lalu",
-    ip: "180.252.12.8",
-    userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-  },
-  {
-    id: "log-05",
-    action: "SECURITY_ADMIN_LOGIN",
-    category: "SECURITY",
-    entity: "Admin Session Sesi Super Admin",
-    performedBy: "Super Administrator",
-    operatorRole: "Super Admin",
-    timestamp: "3 Hari lalu",
-    ip: "103.11.45.90",
-    userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-  },
-];
+const FILTERS: [string, string][] = [["ALL", "Semua"], ...Object.entries(AUDIT_CATEGORIES)];
+
+/** One CSV cell. A leading "=", "+", "-" or "@" would run as a formula in a spreadsheet. */
+const csvCell = (value: string) =>
+  `"${(/^[=+\-@]/.test(value) && value !== "-" ? "'" + value : value).replace(/"/g, '""')}"`;
 
 export default function AdminAuditLogsPage() {
-  const [logs] = React.useState<AuditLogEntry[]>(IS_MOCK_MODE ? INITIAL_LOGS : []);
+  const [logs, setLogs] = React.useState<AuditLogEntry[]>([]);
+  const [limit, setLimit] = React.useState(0);
+  const [loading, setLoading] = React.useState(true);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  const loadLogs = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/audit-logs");
+      const json = await res.json();
+      if (json.success) {
+        setLogs(json.data);
+        setLimit(json.limit);
+      }
+      setErrorMessage(json.success ? null : json.message);
+    } catch {
+      setErrorMessage("Gagal memuat audit log. Periksa koneksi lalu coba lagi.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    loadLogs();
+  }, [loadLogs]);
+
   const [searchQuery, setSearchQuery] = React.useState("");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("ALL");
 
@@ -107,18 +78,10 @@ export default function AdminAuditLogsPage() {
   });
 
   const handleExportCSV = () => {
-    const headers = ["ID", "Waktu", "Tindakan", "Kategori", "Entitas", "Operator", "Role", "IP Address", "User Agent"];
-    const rows = filteredLogs.map((l) => [
-      l.id,
-      `"${l.timestamp}"`,
-      l.action,
-      l.category,
-      `"${l.entity.replace(/"/g, '""')}"`,
-      `"${l.performedBy}"`,
-      `"${l.operatorRole}"`,
-      l.ip,
-      `"${l.userAgent}"`,
-    ]);
+    const headers = ["Waktu", "Tindakan", "Kategori", "Data Terkait", "Operator", "Role", "Alamat IP"];
+    const rows = filteredLogs.map((l) =>
+      [l.timestamp, l.action, AUDIT_CATEGORIES[l.category], l.entity, l.performedBy, l.operatorRole, l.ip].map(csvCell)
+    );
 
     downloadCsv(`audit_logs_brotherhood_${todayForFilename()}.csv`, [headers.join(","), ...rows.map((e) => e.join(","))].join("\n"));
   };
@@ -175,6 +138,7 @@ export default function AdminAuditLogsPage() {
           variant="outline"
           size="sm"
           onClick={handleExportCSV}
+          disabled={filteredLogs.length === 0}
           className="text-xs font-bold gap-1.5 shrink-0"
         >
           <Download className="h-3.5 w-3.5 text-muted-gold" />
@@ -182,10 +146,20 @@ export default function AdminAuditLogsPage() {
         </Button>
       </div>
 
-      <NotConnectedNotice>
-        Halaman ini belum terhubung ke catatan aktivitas yang sebenarnya. Untuk aktivitas kas, buka menu Kas & Keuangan lalu
-        Log Riwayat Aktivitas.
-      </NotConnectedNotice>
+      {errorMessage && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200"
+        >
+          <span className="flex-1">{errorMessage}</span>
+          <Button type="button" size="sm" variant="outline" onClick={loadLogs}>
+            Coba Lagi
+          </Button>
+        </div>
+      )}
+      {limit > 0 && logs.length === limit && (
+        <p className="text-xs text-bone-muted">Menampilkan {limit} catatan terbaru.</p>
+      )}
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -198,7 +172,7 @@ export default function AdminAuditLogsPage() {
 
         <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
           <Filter className="h-3.5 w-3.5 text-bone-muted mr-1 shrink-0" />
-          {["ALL", "MEMBERSHIP", "FINANCE", "EVENT", "SECURITY"].map((cat) => (
+          {FILTERS.map(([cat, label]) => (
             <button
               key={cat}
               onClick={() => setCategoryFilter(cat)}
@@ -208,7 +182,7 @@ export default function AdminAuditLogsPage() {
                   : "bg-asphalt text-bone-muted hover:text-bone border border-white/5"
               }`}
             >
-              {cat}
+              {label}
             </button>
           ))}
         </div>
@@ -223,13 +197,13 @@ export default function AdminAuditLogsPage() {
                 <th className="py-3 px-4">Tindakan Sistem</th>
                 <th className="py-3 px-4">Entitas Terkait</th>
                 <th className="py-3 px-4">Operator Pengurus</th>
-                <th className="py-3 px-4">Alamat IP & Klien</th>
+                <th className="py-3 px-4">Alamat IP</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 text-bone">
               {filteredLogs.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-8 px-4 text-center text-bone-muted">Tidak ada catatan untuk ditampilkan.</td>
+                  <td colSpan={5} className="py-8 px-4 text-center text-bone-muted">{loading ? "Memuat catatan..." : errorMessage ? "Catatan belum bisa ditampilkan." : "Belum ada catatan untuk ditampilkan."}</td>
                 </tr>
               )}
               {filteredLogs.map((log) => (
@@ -248,12 +222,7 @@ export default function AdminAuditLogsPage() {
                     </div>
                   </td>
                   <td className="py-3 px-4 font-mono text-[11px] text-bone-muted whitespace-nowrap">
-                    <div>
-                      <span>{log.ip}</span>
-                      <span className="block text-[9px] text-bone-muted/60 truncate max-w-[160px]" title={log.userAgent}>
-                        {log.userAgent}
-                      </span>
-                    </div>
+                    {log.ip}
                   </td>
                 </tr>
               ))}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ChatAttachment, ChatMessage, ChatRoom, ChatSenderProfile } from "../types/chat.types";
 import { canSendMessageInRoom } from "../utils/chat-permissions";
+import { MAX_UPLOAD_MB } from "../utils/chat-limits";
 import { EmojiPicker } from "./EmojiPicker";
 
 export function MessageInput({
@@ -77,6 +78,12 @@ export function MessageInput({
     if (!files || files.length === 0) return;
 
     const file = files[0];
+    // The hosting platform refuses larger requests before they reach the upload endpoint
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      alert(`Ukuran berkas terlalu besar. Batas lampiran chat adalah ${MAX_UPLOAD_MB} MB.`);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
     const isImage = file.type.startsWith("image/");
 
     setIsUploading(true);

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { auditStaff } from "@/lib/audit";
+import { accountChangeRefusal } from "@/lib/permissions/manage-account";
+import { currentStaff, STAFF_ONLY, staffWith } from "@/lib/permissions/require-staff";
 import { Member, MemberStatus } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const canManageAccounts = (await staffWith("manage_accounts")) !== null;
     const supabase = createAdminClient();
 
     // 1. Fetch all members
@@ -26,6 +30,7 @@ export async function GET() {
       return NextResponse.json({
         success: true,
         data: [],
+        canManageAccounts,
       });
     }
 
@@ -109,6 +114,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: combined,
+      canManageAccounts,
     });
   } catch (err: unknown) {
     console.error("GET /api/admin/members catch:", err);
@@ -215,6 +221,10 @@ export async function PUT(req: NextRequest) {
     if (accountErr) throw new Error("Akun login anggota tidak ditemukan: " + accountErr.message);
     const accountUpdate: { email?: string; email_confirm?: boolean; user_metadata?: Record<string, unknown> } = {};
     if (newEmail && newEmail !== account.user.email?.toLowerCase()) {
+      const staff = await currentStaff();
+      if (!staff) return NextResponse.json(STAFF_ONLY, { status: 401 });
+      const refusal = await accountChangeRefusal(supabase, staff, currentMember.user_id);
+      if (refusal) return NextResponse.json({ success: false, message: refusal }, { status: 403 });
       accountUpdate.email = newEmail;
       accountUpdate.email_confirm = true;
     }
@@ -297,6 +307,8 @@ export async function PUT(req: NextRequest) {
         if (error) throw new Error("Data pendaftaran gagal disamakan: " + error.message);
       }
     }
+
+    await auditStaff("UPDATE_MEMBER", "members", id, `${currentMember.member_number} ${full_name ?? ""}`.trim());
 
     return NextResponse.json({
       success: true,
@@ -387,6 +399,8 @@ export async function DELETE(req: NextRequest) {
       .eq("user_id", member.user_id)
       .eq("role", "member");
     if (roleErr) throw new Error("Anggota terhapus, tetapi aksesnya gagal dicabut: " + roleErr.message);
+
+    await auditStaff("DELETE_MEMBER", "members", id, member.member_number);
 
     return NextResponse.json({
       success: true,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { auditStaff } from "@/lib/audit";
 import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
 
 export const dynamic = "force-dynamic";
@@ -108,6 +109,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    await auditStaff("CREATE_ANNOUNCEMENT", "announcements", inserted.id, inserted.title);
+
     return NextResponse.json({
       success: true,
       message: "Pengumuman berhasil diterbitkan!",
@@ -169,6 +172,8 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    await auditStaff("UPDATE_ANNOUNCEMENT", "announcements", id, title.trim());
+
     return NextResponse.json({
       success: true,
       message: "Pengumuman berhasil diperbarui!",
@@ -198,11 +203,12 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    const { error: delErr } = await adminSupabase
+    const { data: removed, error: delErr } = await adminSupabase
       .from("announcements")
       .delete()
       .eq("id", id)
-      .not("title", "like", "\\_\\_%");
+      .not("title", "like", "\\_\\_%")
+      .select("title");
 
     if (delErr) {
       return NextResponse.json(
@@ -210,6 +216,8 @@ export async function DELETE(req: NextRequest) {
         { status: 500 }
       );
     }
+
+    if (removed.length) await auditStaff("DELETE_ANNOUNCEMENT", "announcements", id, removed[0].title);
 
     return NextResponse.json({
       success: true,

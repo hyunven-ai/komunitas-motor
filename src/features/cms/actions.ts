@@ -2,6 +2,7 @@
 
 import { currentStaffId, isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { auditStaff } from "@/lib/audit";
 import { buildAlbumDescription } from "@/features/gallery/album-description";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -93,6 +94,8 @@ export async function createNewsArticleAction(
       return { success: false, message: saveError(error) };
     }
 
+    await auditStaff("CREATE_NEWS", "news_articles", inserted.id, validation.data.title);
+
     return {
       success: true,
       message: "Artikel berita berhasil disimpan!",
@@ -145,6 +148,8 @@ export async function updateNewsArticleAction(
       return { success: false, message: saveError(error) };
     }
 
+    await auditStaff("UPDATE_NEWS", "news_articles", articleId, validation.data.title);
+
     return {
       success: true,
       message: "Perubahan artikel berhasil disimpan!",
@@ -168,16 +173,19 @@ export async function updateNewsArticleStatusAction(
   try {
     const supabase = createAdminClient();
 
-    const { error } = await supabase
+    const { data: changed, error } = await supabase
       .from("news_articles")
       .update({
         status: newStatus,
         ...(await publishDate(supabase, articleId, newStatus)),
         updated_at: new Date().toISOString(),
       })
-      .eq("id", articleId);
+      .eq("id", articleId)
+      .select("title");
 
     if (error) return { success: false, message: saveError(error) };
+    if (!changed.length) return { success: false, message: "Artikel tidak ditemukan. Muat ulang halaman." };
+    await auditStaff(newStatus === "published" ? "PUBLISH_NEWS" : "UNPUBLISH_NEWS", "news_articles", articleId, changed[0].title);
     return { success: true, message: `Status artikel diubah menjadi ${newStatus.toUpperCase()}.` };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Terjadi kesalahan";
@@ -194,8 +202,13 @@ export async function deleteNewsArticleAction(articleId: string): Promise<CmsAct
   try {
     const supabase = createAdminClient();
 
-    const { error } = await supabase.from("news_articles").delete().eq("id", articleId);
+    const { data: removed, error } = await supabase
+      .from("news_articles")
+      .delete()
+      .eq("id", articleId)
+      .select("title");
     if (error) return { success: false, message: saveError(error) };
+    if (removed.length) await auditStaff("DELETE_NEWS", "news_articles", articleId, removed[0].title);
     return { success: true, message: "Artikel berhasil dihapus." };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Terjadi kesalahan";
@@ -267,6 +280,8 @@ export async function createGalleryAlbumAction(
       return { success: false, message: saveError(error) };
     }
 
+    await auditStaff("CREATE_ALBUM", "gallery_albums", inserted.id, validation.data.title);
+
     return {
       success: true,
       message: "Album galeri berhasil dibuat dan tersimpan permanen!",
@@ -293,11 +308,12 @@ export async function deleteGalleryAlbumAction(albumId: string): Promise<CmsActi
       .from("gallery_albums")
       .delete()
       .eq(isUUID ? "id" : "slug", albumId)
-      .select("id");
+      .select("id, title");
 
     if (error) return { success: false, message: error.message };
     if (!deleted.length) return { success: false, message: "Album tidak ditemukan. Muat ulang halaman." };
 
+    await auditStaff("DELETE_ALBUM", "gallery_albums", deleted[0].id, deleted[0].title);
     return { success: true, message: "Album dokumentasi berhasil dihapus." };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat menghapus album";

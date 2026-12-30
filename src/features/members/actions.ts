@@ -115,7 +115,7 @@ export async function approveApplicationAndCreateMember(applicationId: string) {
       action: "APPROVE_APPLICATION",
       entityType: "membership_applications",
       entityId: applicationId,
-      newData: { member_number: member.member_number },
+      newData: { label: `${member.member_number} ${app.full_name}` },
     });
 
     revalidatePath("/admin/applications");

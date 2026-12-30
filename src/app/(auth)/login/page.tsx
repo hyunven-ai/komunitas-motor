@@ -36,27 +36,32 @@ export default function MemberLoginPage() {
     }
 
     try {
-      let resolvedEmail = identifier.trim();
+      const email = identifier.trim();
+      const target = new URLSearchParams(window.location.search).get("redirectTo");
+      const destination = (isStaff: boolean) =>
+        safeRedirectPath(target, ["/member", "/community"], isStaff ? "/admin" : "/member");
 
-      // If user typed a username (no @ symbol), resolve it to registered email
-      if (!resolvedEmail.includes("@")) {
-        const resolveRes = await fetch("/api/auth/resolve-identifier", {
+      // A username is signed in on the server, which keeps the email address behind it private
+      if (!email.includes("@")) {
+        const res = await fetch("/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier: resolvedEmail }),
+          body: JSON.stringify({ username: email, password }),
         });
-        const resolveJson = await resolveRes.json();
-        if (!resolveJson.success || !resolveJson.email) {
-          setErrorMessage(resolveJson.message || "Username tidak ditemukan.");
+        const json = await res.json();
+        if (!json.success) {
+          setErrorMessage(json.message);
           setLoading(false);
           return;
         }
-        resolvedEmail = resolveJson.email;
+        // A full page load, so that the browser client picks up the new session
+        window.location.assign(destination(json.isStaff));
+        return;
       }
 
       const supabase = createClient();
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: resolvedEmail,
+        email,
         password,
       });
 
@@ -77,10 +82,7 @@ export default function MemberLoginPage() {
           ["super_admin", "chairman", "admin", "treasurer", "event_officer", "moderator"].includes(r.role)
         );
 
-        const target = new URLSearchParams(window.location.search).get("redirectTo");
-        router.push(
-          safeRedirectPath(target, ["/member", "/community"], hasAdmin ? "/admin" : "/member")
-        );
+        router.push(destination(Boolean(hasAdmin)));
       }
     } catch {
       setErrorMessage("Gagal menghubungkan ke server autentikasi.");

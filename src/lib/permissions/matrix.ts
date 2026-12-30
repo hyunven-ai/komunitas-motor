@@ -3,6 +3,7 @@ import { AppRole } from "@/types/database";
 export type Permission =
   | "view_admin_dashboard"
   | "manage_members"
+  | "manage_accounts"
   | "approve_applications"
   | "assign_roles"
   | "manage_positions"
@@ -25,6 +26,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   super_admin: [
     "view_admin_dashboard",
     "manage_members",
+    "manage_accounts",
     "approve_applications",
     "assign_roles",
     "manage_positions",
@@ -46,6 +48,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   chairman: [
     "view_admin_dashboard",
     "manage_members",
+    "manage_accounts",
     "approve_applications",
     "manage_positions",
     "manage_events",

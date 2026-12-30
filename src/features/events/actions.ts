@@ -2,6 +2,7 @@
 
 import { currentStaffId, isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { auditStaff } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
 import { eventFormSchema, type EventFormInput, checkinTokenSchema, type CheckinTokenInput } from "./schemas";
 
@@ -375,6 +376,8 @@ export async function createEventAction(
       return { success: false, message: saveError(error) };
     }
 
+    await auditStaff("CREATE_EVENT", "events", inserted.id, validation.data.title);
+
     return {
       success: true,
       message: "Event berhasil dipublikasikan.",
@@ -521,10 +524,12 @@ export async function updateEventAction(
       .from("events")
       .update(updatePayload)
       .eq("id", eventId)
-      .select("id");
+      .select("title");
 
     if (error) return { success: false, message: saveError(error) };
     if (!updated.length) return { success: false, message: EVENT_MISSING };
+
+    await auditStaff("UPDATE_EVENT", "events", eventId, updated[0].title);
 
     return {
       success: true,
@@ -583,9 +588,11 @@ export async function deleteEventAction(eventId: string): Promise<ActionResult> 
       if (error) return { success: false, message: "Event belum terhapus: " + error.message };
     }
 
-    const { data: deleted, error } = await supabase.from("events").delete().eq("id", eventId).select("id");
+    const { data: deleted, error } = await supabase.from("events").delete().eq("id", eventId).select("title");
     if (error) return { success: false, message: "Event belum terhapus: " + error.message };
     if (!deleted.length) return { success: false, message: EVENT_MISSING };
+
+    await auditStaff("DELETE_EVENT", "events", eventId, deleted[0].title);
 
     return {
       success: true,

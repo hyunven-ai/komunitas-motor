@@ -1,6 +1,7 @@
 "use server";
 
 import { isStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { auditStaff } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { getSponsors, getSponsorInquiries } from "./queries";
 import { loadListRecord, saveListRecord, type ListTitle } from "./list-store";
@@ -163,6 +164,8 @@ export async function saveSponsorAction(data: SponsorFormInput): Promise<{
   revalidatePath("/admin/sponsors");
   revalidatePath("/member/perks");
 
+  await auditStaff(input.id ? "UPDATE_SPONSOR" : "CREATE_SPONSOR", "sponsors", savedItem.id, savedItem.name);
+
   return {
     success: true,
     message: input.id ? "Data sponsor berhasil diperbarui." : "Sponsor baru berhasil ditambahkan.",
@@ -188,6 +191,8 @@ export async function deleteSponsorAction(id: string): Promise<{ success: boolea
   revalidatePath("/partners");
   revalidatePath("/admin/sponsors");
   revalidatePath("/member/perks");
+
+  await auditStaff("DELETE_SPONSOR", "sponsors", id, currentSponsors.find((s) => s.id === id)?.name ?? id);
 
   return { success: true, message: "Sponsor berhasil dihapus." };
 }
@@ -219,6 +224,8 @@ export async function toggleSponsorStatusAction(
   revalidatePath("/partners");
   revalidatePath("/admin/sponsors");
   revalidatePath("/member/perks");
+
+  await auditStaff("UPDATE_SPONSOR", "sponsors", id, `${item.name}: ${newStatus === "active" ? "Aktif" : "Non-Aktif"}`);
 
   return {
     success: true,
@@ -297,6 +304,8 @@ export async function updateInquiryStatusAction(
   }
 
   revalidatePath("/admin/sponsors");
+
+  await auditStaff("UPDATE_SPONSOR_INQUIRY", "sponsors", id, `Pengajuan kemitraan: ${status}`);
 
   return {
     success: true,

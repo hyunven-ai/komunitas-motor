@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentStaffId, STAFF_ONLY } from "@/lib/permissions/require-staff";
+import { accountChangeRefusal } from "@/lib/permissions/manage-account";
+import { currentStaff, STAFF_ONLY } from "@/lib/permissions/require-staff";
 import { writeAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +18,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const staffId = await currentStaffId();
-    if (!staffId) return NextResponse.json(STAFF_ONLY, { status: 401 });
+    const staff = await currentStaff();
+    if (!staff) return NextResponse.json(STAFF_ONLY, { status: 401 });
+    const staffId = staff.id;
 
     const supabase = createAdminClient();
 
@@ -61,6 +63,9 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const refusal = await accountChangeRefusal(supabase, staff, targetUserId);
+    if (refusal) return NextResponse.json({ success: false, message: refusal }, { status: 403 });
 
     // 2. Fetch user's auth info
     const { data: userData, error: userErr } = await supabase.auth.admin.getUserById(targetUserId);
