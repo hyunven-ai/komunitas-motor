@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { KTA_FIELDS, KTA_HEIGHT, KTA_WIDTH, monoSize, nameLayout, nameWidth } from "@/lib/kta-fields";
 
 describe("Digital KTA Card Specifications & Geometry", () => {
   it("calculates correct aspect ratio matching the 1024x682 graphic template", () => {
@@ -34,33 +35,38 @@ describe("Digital KTA Card Specifications & Geometry", () => {
     expect(formatNrta(undefined)).toBe("NRTA-001");
   });
 
-  it("validates dynamic slots percentage coverage within 1024x682 canvas without truncation or overlap", () => {
-    // Exact slot coordinates matching physical/graphical template bounds
-    const nameSlot = { left: 0.310, top: 0.358, width: 0.340, height: 0.044 };
-    const noSlot = { left: 0.310, top: 0.493, width: 0.340, height: 0.052 };
-    const nrtaSlot = { left: 0.310, top: 0.619, width: 0.170, height: 0.050 };
-    const platSlot = { left: 0.532, top: 0.619, width: 0.180, height: 0.050 };
-    const masaSlot = { left: 0.202, top: 0.850, width: 0.180, height: 0.038 };
-    const joinSlot = { left: 0.176, top: 0.896, width: 0.174, height: 0.038 };
-    const qrSlot = { left: 0.8047, top: 0.6862, width: 0.1416, height: 0.2170 };
+  it("keeps every field inside the card, with NRTA and plate side by side", () => {
+    for (const box of Object.values(KTA_FIELDS)) {
+      expect(box.left + box.width).toBeLessThan(KTA_WIDTH);
+      expect(box.top + box.height).toBeLessThan(KTA_HEIGHT);
+    }
+    expect(KTA_FIELDS.nrta.top).toBe(KTA_FIELDS.plate.top);
+    expect(KTA_FIELDS.nrta.left + KTA_FIELDS.nrta.width).toBeLessThan(KTA_FIELDS.plate.left);
+  });
 
-    // All slots must be strictly within [0, 1] bounds
-    [nameSlot, noSlot, nrtaSlot, platSlot, masaSlot, joinSlot, qrSlot].forEach((slot) => {
-      expect(slot.left).toBeGreaterThan(0);
-      expect(slot.top).toBeGreaterThan(0);
-      expect(slot.left + slot.width).toBeLessThanOrEqual(1.0);
-      expect(slot.top + slot.height).toBeLessThanOrEqual(1.0);
-    });
+  it("shrinks a long plate or date until it fits, and leaves a usual one alone", () => {
+    expect(monoSize("KB 4335 BA", KTA_FIELDS.plate, 24)).toBe(24);
+    for (const text of ["KB 4335 BAX", "12 September 2026", "KB 12345 ABCDE"]) {
+      expect(monoSize(text, KTA_FIELDS.plate, 24) * 0.6 * text.length).toBeLessThanOrEqual(KTA_FIELDS.plate.width + 0.001);
+    }
+  });
 
-    // Name and No slots start at 31% to stay clear of the left slanted edge (x=306 / 29.9%)
-    expect(nameSlot.left).toBeGreaterThanOrEqual(0.31);
-    expect(noSlot.left).toBeGreaterThanOrEqual(0.31);
+  it("shrinks a long name and breaks a very long one over two lines", () => {
+    const short = nameLayout("Serravia");
+    expect(short.lines).toEqual(["SERRAVIA"]);
+    const long = nameLayout("Muhammad Rizky Pratama");
+    expect(long.lines).toHaveLength(1);
+    expect(long.size).toBeLessThan(short.size);
+    expect(nameLayout("Muhammad Rizky Aditya Pratama Wijayakusuma").lines).toEqual([
+      "MUHAMMAD RIZKY ADITYA",
+      "PRATAMA WIJAYAKUSUMA",
+    ]);
+  });
 
-    // Plat slot starts at 53.2% to stay clear of the left slanted edge (x=532 / 52.0%)
-    expect(platSlot.left).toBeGreaterThanOrEqual(0.53);
-
-    // NRTA and Plat slots should sit on the same horizontal row without overlapping
-    expect(nrtaSlot.top).toBe(platSlot.top);
-    expect(nrtaSlot.left + nrtaSlot.width).toBeLessThan(platSlot.left);
+  it("never lets a name leave its field", () => {
+    for (const name of ["", "W".repeat(60), "Muhammad ".repeat(9), "Muhammad Rizky Aditya Pratama Wijayakusuma"]) {
+      const { size, lines } = nameLayout(name);
+      for (const line of lines) expect(nameWidth(line) * size).toBeLessThanOrEqual(KTA_FIELDS.name.width + 0.001);
+    }
   });
 });

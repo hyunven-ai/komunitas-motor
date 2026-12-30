@@ -5,6 +5,21 @@ import Image from "next/image";
 import QRCode from "qrcode";
 import { QrCode } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  KTA_FIELDS,
+  KTA_HEIGHT,
+  KTA_WIDTH,
+  MONO_CAPITAL,
+  NAME_CAPITAL,
+  NAME_SPACING,
+  baseline,
+  monoSize,
+  nameLayout,
+  type KtaBox,
+} from "@/lib/kta-fields";
+
+/** Distance between the two lines of a long name, in em */
+const NAME_LINE = 1.08;
 
 export interface DigitalKtaCardProps {
   fullName?: string;
@@ -21,6 +36,33 @@ export interface DigitalKtaCardProps {
   priority?: boolean;
   /** Copy on the hidden print sheet: its pictures have to load before the sheet is shown */
   printCopy?: boolean;
+}
+
+function MonoField({
+  box,
+  size: wanted,
+  centred = false,
+  className,
+  children,
+}: {
+  box: KtaBox;
+  size: number;
+  centred?: boolean;
+  className: string;
+  children: string;
+}) {
+  const size = monoSize(children, box, wanted);
+  return (
+    <text
+      x={centred ? box.left + box.width / 2 : box.left}
+      y={baseline(box, size, MONO_CAPITAL)}
+      textAnchor={centred ? "middle" : "start"}
+      fontSize={size}
+      className={cn("font-mono", className)}
+    >
+      {children}
+    </text>
+  );
 }
 
 /**
@@ -54,6 +96,7 @@ export function DigitalKtaCard({
   }, [nrta, memberNumber]);
 
   const isActive = status?.toLowerCase() === "active";
+  const name = nameLayout(fullName);
 
   // Auto-generate high-res, edge-to-edge QR Code if not supplied externally
   const [autoQr, setAutoQr] = React.useState<string>("");
@@ -131,112 +174,48 @@ export function DigitalKtaCard({
         )}
       </div>
 
-      {/* 3. Member Name Slot ("NAMA ANGGOTA") */}
-      <div
-        className="absolute flex items-center px-1 pointer-events-none"
-        style={{
-          left: "31.0%",
-          top: "35.8%",
-          width: "34.0%",
-          height: "4.4%",
-        }}
+      {/* 3. Member details. SVG text scales with the picture, so it keeps its exact place in the
+          fields at every size and in print, where HTML text is rounded to whole pixels. */}
+      <svg
+        viewBox={`0 0 ${KTA_WIDTH} ${KTA_HEIGHT}`}
+        className="absolute inset-0 h-full w-full pointer-events-none"
+        textRendering="geometricPrecision"
       >
-        <span className="font-display font-extrabold text-white uppercase tracking-wider truncate text-[clamp(9px,2.8cqw,17px)] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-          {fullName}
-        </span>
-      </div>
-
-      {/* 4. Member Number Slot ("No. ANGGOTA") */}
-      <div
-        className="absolute flex items-center px-1 pointer-events-none"
-        style={{
-          left: "31.0%",
-          top: "49.3%",
-          width: "34.0%",
-          height: "5.2%",
-        }}
-      >
-        <span className="font-mono font-extrabold text-red-400 tracking-wider truncate text-[clamp(8px,2.4cqw,15px)] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+        <text fontSize={name.size} letterSpacing={name.size * NAME_SPACING} className="font-display fill-white font-extrabold">
+          {name.lines.map((line, index) => (
+            <tspan
+              key={index}
+              x={KTA_FIELDS.name.left}
+              y={
+                baseline(KTA_FIELDS.name, name.size, NAME_CAPITAL) +
+                (index - (name.lines.length - 1) / 2) * name.size * NAME_LINE
+              }
+            >
+              {line}
+            </tspan>
+          ))}
+        </text>
+        <MonoField box={KTA_FIELDS.number} size={25} className="fill-red-400 font-extrabold">
           {memberNumber}
-        </span>
-      </div>
-
-      {/* 5. NRTA Slot ("NRTA:") */}
-      <div
-        className="absolute flex items-center px-1 pointer-events-none"
-        style={{
-          left: "31.0%",
-          top: "61.9%",
-          width: "17.0%",
-          height: "5.0%",
-        }}
-      >
-        <span className="font-mono font-bold text-white tracking-tight sm:tracking-normal whitespace-nowrap text-[clamp(8px,2.1cqw,13px)] leading-none">
+        </MonoField>
+        <MonoField box={KTA_FIELDS.nrta} size={24} className="fill-white font-bold">
           {displayNrta}
-        </span>
-      </div>
-
-      {/* 6. Plate Number Slot ("Plat:") - Spacious & Non-Truncating */}
-      <div
-        className="absolute flex items-center px-1 pointer-events-none"
-        style={{
-          left: "53.2%",
-          top: "61.9%",
-          width: "18.0%",
-          height: "5.0%",
-        }}
-      >
-        <span className="font-mono font-bold text-white tracking-tight sm:tracking-normal whitespace-nowrap text-[clamp(8px,2.1cqw,13px)] leading-none">
+        </MonoField>
+        <MonoField box={KTA_FIELDS.plate} size={24} className="fill-white font-bold">
           {motorcyclePlate || "-"}
-        </span>
-      </div>
-
-      {/* 7. Validity Slot ("Berlaku s/d:") */}
-      <div
-        className="absolute flex items-center px-1 pointer-events-none"
-        style={{
-          left: "34.8%",
-          top: "75.4%",
-          width: "37.0%",
-          height: "5.5%",
-        }}
-      >
-        <span className="font-mono font-bold text-neutral-100 uppercase tracking-wider truncate text-[clamp(8px,2.3cqw,13px)] leading-none">
-          {validUntil}
-        </span>
-      </div>
-
-      {/* 8. Masa Berlaku Value Pill (Bottom Left) - Centered in Capsule */}
-      <div
-        className="absolute flex items-center justify-center text-center pointer-events-none"
-        style={{
-          left: "20.2%",
-          top: "85.0%",
-          width: "18.0%",
-          height: "3.8%",
-        }}
-      >
-        <span className="font-mono font-medium text-neutral-200 whitespace-nowrap text-[clamp(7px,1.8cqw,11px)] leading-none">
+        </MonoField>
+        <MonoField box={KTA_FIELDS.validUntil} size={24} className="fill-neutral-100 font-bold">
+          {validUntil.toUpperCase()}
+        </MonoField>
+        <MonoField box={KTA_FIELDS.validity} size={20} centred className="fill-neutral-200 font-medium">
           {validUntil === "SEUMUR HIDUP" ? "Seumur Hidup" : validUntil}
-        </span>
-      </div>
-
-      {/* 9. Joined Date Value Pill ("Bergabung:") - Centered in Capsule */}
-      <div
-        className="absolute flex items-center justify-center text-center pointer-events-none"
-        style={{
-          left: "17.6%",
-          top: "89.6%",
-          width: "17.4%",
-          height: "3.8%",
-        }}
-      >
-        <span className="font-mono font-medium text-neutral-300 whitespace-nowrap text-[clamp(7px,1.8cqw,11px)] leading-none">
+        </MonoField>
+        <MonoField box={KTA_FIELDS.joined} size={20} centred className="fill-neutral-300 font-medium">
           {joinedDate}
-        </span>
-      </div>
+        </MonoField>
+      </svg>
 
-      {/* 10. QR Code Frame (Bracketed Scanner Target at Bottom Right) - Full Size Fill */}
+      {/* 4. QR Code Frame (Bracketed Scanner Target at Bottom Right) - Full Size Fill */}
       <div
         className="absolute flex items-center justify-center p-[2%] pointer-events-none"
         style={{
@@ -260,7 +239,7 @@ export function DigitalKtaCard({
         )}
       </div>
 
-      {/* 11. Dynamic Status Override (If not Active) */}
+      {/* 5. Dynamic Status Override (If not Active) */}
       {!isActive && (
         <div
           className="absolute flex items-center justify-center bg-amber-950/90 border border-amber-500 rounded-full px-2"
