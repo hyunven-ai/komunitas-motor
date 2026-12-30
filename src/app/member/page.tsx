@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ChevronRight, Phone, QrCode } from "lucide-react";
 import { useMember } from "@/context/member-context";
 import { LoadError } from "@/components/ui/notice";
+import { DateBlock, Placeholder, Section, primaryButton, secondaryButton } from "@/components/member/page-parts";
+import { formatRelativeTime } from "@/lib/dates";
 import { cn, formatRupiah } from "@/lib/utils";
 import type { DashboardEvent, MemberDashboard } from "@/features/dashboard/summary";
 
@@ -17,65 +19,12 @@ const MEMBER_STATUS_LABELS: Record<string, string> = {
   suspended: "Ditangguhkan",
 };
 
-const primaryButton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-red-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-red-700";
-const secondaryButton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/20 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/5";
-
-function formatRelativeTime(dateStr: string) {
-  const mins = Math.floor(Math.max(0, Date.now() - new Date(dateStr).getTime()) / 60000);
-  if (mins < 1) return "Baru saja";
-  if (mins < 60) return `${mins} menit lalu`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} jam lalu`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} hari lalu`;
-  return new Date(dateStr).toLocaleDateString("id-ID", {
-    timeZone: "Asia/Jakarta",
-    day: "numeric",
-    month: "short",
-  });
-}
-
 function getTimeOfDayGreeting() {
   const hour = new Date().getHours();
   if (hour >= 4 && hour < 11) return "Selamat pagi";
   if (hour >= 11 && hour < 15) return "Selamat siang";
   if (hour >= 15 && hour < 18) return "Selamat sore";
   return "Selamat malam";
-}
-
-function Placeholder({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn("block rounded bg-white/[0.07]", className)} />;
-}
-
-function Section({
-  title,
-  href,
-  linkLabel,
-  children,
-}: {
-  title: string;
-  href?: string;
-  linkLabel?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <div className="flex min-h-11 items-center justify-between gap-4 border-b border-white/15">
-        <h2 className="font-display text-lg font-semibold uppercase tracking-wide text-white">{title}</h2>
-        {href && (
-          <Link
-            href={href}
-            className="inline-flex min-h-11 shrink-0 items-center text-sm text-neutral-400 underline-offset-4 hover:text-white hover:underline"
-          >
-            {linkLabel}
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
-  );
 }
 
 function SummaryItem({
@@ -116,9 +65,7 @@ const EVENT_NOTES: Partial<Record<NonNullable<DashboardEvent["invoiceStatus"]>, 
 };
 
 function NextTouring({ event }: { event: DashboardEvent }) {
-  const date = new Date(event.startTime);
-  const part = (options: Intl.DateTimeFormatOptions) =>
-    date.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", ...options });
+  const weekday = new Date(event.startTime).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", weekday: "long" });
   const mustPay = !event.isCancelled && (event.invoiceStatus === "unpaid" || event.invoiceStatus === "rejected");
   const note = event.isCancelled
     ? "Touring ini dibatalkan"
@@ -126,18 +73,11 @@ function NextTouring({ event }: { event: DashboardEvent }) {
 
   return (
     <div className="flex gap-5 py-6 sm:gap-8">
-      <p className="w-14 shrink-0 text-center sm:w-20">
-        <span className="block font-display text-5xl font-bold leading-none text-white sm:text-7xl">
-          {part({ day: "numeric" })}
-        </span>
-        <span className="mt-2 block font-display text-sm uppercase tracking-wide text-red-500 sm:text-base">
-          {part({ month: "short" })}
-        </span>
-      </p>
+      <DateBlock value={event.startTime} />
       <div className="min-w-0 flex-1">
-        <h3 className="text-lg font-semibold leading-snug text-white sm:text-xl">{event.title}</h3>
+        <h4 className="text-lg font-semibold leading-snug text-white sm:text-xl">{event.title}</h4>
         <p className="mt-1 text-sm text-neutral-400">
-          {[part({ weekday: "long" }), event.locationName].filter(Boolean).join(", ")}
+          {[weekday, event.locationName].filter(Boolean).join(", ")}
         </p>
         <p className={cn("mt-1 text-sm", mustPay || event.isCancelled ? "text-amber-300" : "text-neutral-400")}>
           {note}
@@ -201,9 +141,9 @@ export default function MemberDashboardPage() {
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         {/* The time of day is only known in the browser, so the greeting waits for the profile */}
         <div className="min-w-0">
-          <p className="min-h-10 truncate font-display text-2xl min-[400px]:text-3xl font-bold uppercase leading-10 tracking-tight text-white sm:min-h-12 sm:text-4xl sm:leading-[3rem]">
+          <h2 className="min-h-10 truncate font-display text-2xl min-[400px]:text-3xl font-bold uppercase leading-10 tracking-tight text-white sm:min-h-12 sm:text-4xl sm:leading-[3rem]">
             {memberLoading ? "Halo, Bro" : `${getTimeOfDayGreeting()}, Bro${name ? ` ${name}` : ""}`}
-          </p>
+          </h2>
           <div className="mt-1 flex h-6 items-center text-sm text-neutral-400">
             {member ? (
               <p className="truncate">

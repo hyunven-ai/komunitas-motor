@@ -5,28 +5,25 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowLeft,
-  Pin,
-  Lock,
-  MessageCircle,
-  Heart,
-  Send,
-  Flag,
-  CheckCircle2,
-  Loader2,
-  AlertCircle,
-  Eye,
-  Calendar,
-} from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Heart } from "lucide-react";
 import { LoadError } from "@/components/ui/notice";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Modal } from "@/components/member/modal";
+import {
+  BackLink,
+  Feedback,
+  Field,
+  ListPlaceholder,
+  PageHeader,
+  Section,
+  TextArea,
+  primaryButton,
+  secondaryButton,
+  textLink,
+} from "@/components/member/page-parts";
 import { replyPostSchema, type ReplyPostInput } from "@/features/forum/schemas";
 import { useMember } from "@/context/member-context";
+import { formatRelativeTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 interface PostReply {
   id: string;
@@ -62,6 +59,23 @@ interface TopicDetail {
     role: string;
   };
   replies: PostReply[];
+}
+
+function LikeButton({ liked, count, onClick }: { liked: boolean; count: number; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={liked}
+      onClick={onClick}
+      className={cn(
+        "inline-flex min-h-11 items-center gap-2 text-sm font-medium transition-colors hover:text-white",
+        liked ? "text-white" : "text-neutral-400"
+      )}
+    >
+      <Heart aria-hidden="true" className={cn("h-4 w-4", liked && "fill-red-500 text-red-500")} />
+      {count > 0 ? `${count} suka` : "Suka"}
+    </button>
+  );
 }
 
 export default function MemberTopicDetailPage() {
@@ -286,31 +300,7 @@ export default function MemberTopicDetailPage() {
     }
   };
 
-  const formatRelativeTime = (dateStr: string) => {
-    if (!dateStr) return "-";
-    try {
-      const date = new Date(dateStr);
-      const now = new Date();
-      const diffMs = now.getTime() - date.getTime();
-      const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-      const diffDays = Math.floor(diffHours / 24);
-
-      if (diffDays > 0) return `${diffDays} hari lalu`;
-      if (diffHours > 0) return `${diffHours} jam lalu`;
-      return "Baru saja";
-    } catch {
-      return dateStr;
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="p-16 text-center space-y-3">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-gold mx-auto" />
-        <p className="text-xs font-mono text-bone-muted">Memuat isi diskusi forum...</p>
-      </div>
-    );
-  }
+  if (loading) return <ListPlaceholder label="Memuat topik" />;
 
   if (loadFailed) {
     return <LoadError what="topik diskusi" onRetry={loadTopicDetail} />;
@@ -318,328 +308,135 @@ export default function MemberTopicDetailPage() {
 
   if (!topic) {
     return (
-      <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-950/40 text-red-400 border border-red-500/30">
-          <AlertCircle className="h-7 w-7" />
-        </div>
-        <h2 className="text-2xl font-serif font-black uppercase text-bone">
-          Topik Tidak Ditemukan
-        </h2>
-        <p className="text-xs text-bone-muted">
-          Topik diskusi mungkin telah dihapus oleh moderator atau tautan tidak valid.
-        </p>
-        <Link href="/member/forum">
-          <Button variant="outline" size="sm" className="mt-2 text-xs">
-            Kembali ke Katalog Forum
-          </Button>
+      <div className="space-y-6">
+        <PageHeader
+          title="Topik tidak ditemukan"
+          description="Topiknya mungkin sudah dihapus moderator, atau tautannya salah."
+        />
+        <Link href="/member/forum" className={secondaryButton}>
+          Kembali ke forum
         </Link>
       </div>
     );
   }
 
-  const authorInitials = (topic.author?.name ? topic.author.name.slice(0, 2) : "BM").toUpperCase();
+  const isStaff = (role: string) => role !== "Member";
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Back button */}
-      <div>
-        <Link
-          href="/member/forum"
-          className="inline-flex items-center gap-1.5 text-xs text-bone-muted hover:text-muted-gold transition-colors mb-2"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Kembali ke Katalog Forum</span>
-        </Link>
-      </div>
+    <div className="max-w-3xl space-y-10 text-neutral-200">
+      <article>
+        <BackLink href="/member/forum">Forum</BackLink>
+        <h2 className="mt-3 break-words text-2xl font-bold leading-snug text-white sm:text-3xl">{topic.title}</h2>
+        <p className="mt-3 text-sm text-neutral-400">
+          <span className="font-semibold text-white">{topic.author.name}</span>
+          {isStaff(topic.author.role) && <span className="text-red-400"> {topic.author.role}</span>}
+          {/* "Motor Member" is what the server sends when no motorcycle is known */}
+          {topic.author.motorcycle !== "Motor Member" && `, ${topic.author.motorcycle}`}
+        </p>
+        <p className="mt-1 text-sm text-neutral-400">
+          {[
+            formatRelativeTime(topic.createdAt),
+            topic.category,
+            topic.isPinned && "disematkan",
+            topic.isLocked && "dikunci",
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </p>
 
-      {/* Main Topic Card */}
-      <Card className="border-muted-gold/30 bg-asphalt/80 shadow-xl">
-        <CardHeader className="space-y-3 pb-4 border-b border-white/5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {topic.isPinned && (
-                <Badge variant="gold" className="text-xs gap-1 py-0 px-2 font-bold">
-                  <Pin className="h-2.5 w-2.5" /> PINNED
-                </Badge>
-              )}
-              {topic.isLocked && (
-                <Badge variant="destructive" className="text-xs gap-1 py-0 px-2 font-bold">
-                  <Lock className="h-2.5 w-2.5" /> LOCKED
-                </Badge>
-              )}
-              <Badge variant="secondary" className="text-xs">
-                {topic.category}
-              </Badge>
-            </div>
+        <div className="mt-6 whitespace-pre-line break-words text-base leading-relaxed text-neutral-100">
+          {topic.content}
+        </div>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowReportModal(true)}
-              className="text-xs text-bone-muted hover:text-red-400 gap-1.5 h-7"
-            >
-              <Flag className="h-3 w-3" />
-              <span>Laporkan</span>
-            </Button>
+        <div className="mt-6 flex items-center justify-between gap-6 border-t border-white/10 pt-2">
+          <div className="flex items-center gap-6">
+            <LikeButton liked={isTopicLiked} count={topicLikes} onClick={toggleTopicLike} />
+            <span className="text-sm text-neutral-400">{topic.viewCount} kali dilihat</span>
           </div>
+          <button type="button" onClick={() => setShowReportModal(true)} className={textLink}>
+            Laporkan
+          </button>
+        </div>
+      </article>
 
-          <CardTitle className="text-xl sm:text-2xl font-serif font-black uppercase text-bone leading-tight">
-            {topic.title}
-          </CardTitle>
-
-          {/* Author Badge */}
-          <div className="flex items-center gap-3 pt-2">
-            <div className="h-10 w-10 rounded-full bg-charcoal border border-muted-gold/40 flex items-center justify-center text-muted-gold font-bold">
-              {authorInitials}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-bone text-sm">{topic.author.name}</span>
-                <Badge variant="gold" className="text-xs py-0 px-1 font-mono">
-                  {topic.author.memberNumber}
-                </Badge>
-                <Badge variant="outline" className="text-xs py-0 px-1 text-muted-gold border-muted-gold/30">
-                  {topic.author.role}
-                </Badge>
-              </div>
-              <p className="text-xs text-bone-muted mt-0.5">
-                {topic.author.motorcycle} &bull; Diposting {formatRelativeTime(topic.createdAt)}
-              </p>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="pt-4 space-y-4">
-          <div className="text-xs sm:text-sm text-bone leading-relaxed whitespace-pre-line">
-            {topic.content}
-          </div>
-
-          {/* Footer: Likes, Replies, Views */}
-          <div className="flex flex-wrap items-center justify-between border-t border-white/5 pt-3 text-xs text-bone-muted gap-3">
-            <div className="flex items-center gap-4">
-              {/* Suka Topik Utama */}
-              <button
-                onClick={toggleTopicLike}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all ${
-                  isTopicLiked
-                    ? "bg-red-950/60 border-red-500/40 text-red-300 font-bold shadow-sm shadow-red-500/20"
-                    : "bg-charcoal border-white/10 text-bone hover:border-red-400/50 hover:text-red-300"
-                }`}
-              >
-                <Heart className={`h-3.5 w-3.5 ${isTopicLiked ? "fill-red-400 text-red-400" : ""}`} />
-                <span>{topicLikes > 0 ? `${topicLikes} Suka` : "Suka Topik"}</span>
-              </button>
-
-              <span className="flex items-center gap-1.5 text-bone-muted">
-                <MessageCircle className="h-4 w-4 text-muted-gold" />
-                <span>{replies.length} Tanggapan Anggota</span>
-              </span>
-            </div>
-
-            <span className="flex items-center gap-1.5 text-bone font-medium">
-              <Eye className="h-4 w-4 text-muted-gold" />
-              <span>{topic.viewCount} Kali Dilihat</span>
-            </span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Replies List */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-serif font-bold uppercase tracking-wider text-muted-gold flex items-center gap-2">
-          <span>Tanggapan & Diskusi Saudara ({replies.length})</span>
-        </h3>
-
+      <Section title={replies.length > 0 ? `${replies.length} balasan` : "Balasan"}>
         {replies.length === 0 ? (
-          <div className="p-8 rounded-lg bg-asphalt/50 border border-white/5 text-center text-xs text-bone-muted">
-            Belum ada balasan pada topik ini. Jadilah yang pertama memberikan tanggapan!
-          </div>
+          <p className="py-5 text-sm text-neutral-400">Belum ada balasan.</p>
         ) : (
-          replies.map((reply) => {
-            const replyInitials = (reply.author ? reply.author.slice(0, 2) : "BM").toUpperCase();
-            const isLiked = !!likedPosts[reply.id];
-
-            return (
-              <Card
-                key={reply.id}
-                className="border-white/10 bg-asphalt/50 hover:border-white/15 transition-colors p-4"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="h-8 w-8 rounded-full bg-charcoal border border-white/10 flex items-center justify-center text-xs font-bold text-bone-muted shrink-0 mt-0.5">
-                    {replyInitials}
-                  </div>
-                  <div className="flex-1 space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-xs text-bone">{reply.author}</span>
-                        <span className="text-xs font-mono text-muted-gold">
-                          {reply.authorNumber}
-                        </span>
-                        <span className="text-xs text-bone-muted">
-                          &bull; {reply.motorcycle}
-                        </span>
-                      </div>
-                      <span className="text-xs text-bone-muted">
-                        {formatRelativeTime(reply.createdAt)}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-bone/90 leading-relaxed whitespace-pre-line">
-                      {reply.content}
-                    </p>
-
-                    <div className="flex items-center justify-between pt-1">
-                      <button
-                        onClick={() => togglePostLike(reply.id)}
-                        className={`text-xs flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition-all ${
-                          isLiked
-                            ? "bg-red-950/50 border-red-500/30 text-red-300 font-bold"
-                            : "bg-charcoal/60 border-white/5 text-bone-muted hover:text-red-300 hover:border-red-400/30"
-                        }`}
-                      >
-                        <Heart className={`h-3 w-3 ${isLiked ? "fill-red-400 text-red-400" : ""}`} />
-                        <span>{reply.likes > 0 ? `${reply.likes} Suka` : "Suka"}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            );
-          })
+          <ul className="divide-y divide-white/10">
+            {replies.map((reply) => (
+              <li key={reply.id} className="pb-2 pt-5">
+                <p className="text-sm text-neutral-400">
+                  <span className="font-semibold text-white">{reply.author}</span>
+                  {isStaff(reply.authorRole) && <span className="text-red-400"> {reply.authorRole}</span>},{" "}
+                  {formatRelativeTime(reply.createdAt)}
+                </p>
+                <p className="mt-2 whitespace-pre-line break-words leading-relaxed text-neutral-100">
+                  {reply.content}
+                </p>
+                <LikeButton
+                  liked={!!likedPosts[reply.id]}
+                  count={reply.likes}
+                  onClick={() => togglePostLike(reply.id)}
+                />
+              </li>
+            ))}
+          </ul>
         )}
-      </div>
+      </Section>
 
-      {/* Reply Box */}
       {topic.isLocked ? (
-        <Card className="border-red-500/30 bg-asphalt/60 p-4 text-center space-y-1">
-          <p className="font-bold text-xs text-red-300 flex items-center justify-center gap-1.5">
-            <Lock className="h-4 w-4" />
-            <span>Topik Telah Dikunci oleh Moderator</span>
-          </p>
-          <p className="text-xs text-bone-muted">
-            Diskusi ini telah ditutup dan tidak dapat menerima balasan tambahan.
-          </p>
-        </Card>
+        <p className="border-y border-white/10 py-5 text-sm text-neutral-300">
+          Moderator mengunci topik ini, jadi balasan baru tidak bisa dikirim.
+        </p>
       ) : (
-        <Card className="border-white/10 bg-asphalt/70 p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="font-serif font-bold text-xs uppercase tracking-wider text-bone">
-              Tulis Tanggapan Anda
-            </h4>
-            <span className="text-xs text-bone-muted">
-              Menanggapi sebagai: <strong className="text-muted-gold">{member?.fullName}</strong>
-            </span>
-          </div>
-
-          {replyError && (
-            <div className="flex items-center gap-2 rounded-md border border-red-500/40 bg-red-950/60 p-2.5 text-xs text-red-200">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-              <span>{replyError}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit(onSubmitReply)} className="space-y-3">
-            <Textarea
-              rows={3}
-              placeholder="Berikan saran, masukan, atau pengalaman Anda seputar topik ini..."
-              {...register("content")}
-              className="text-xs"
-            />
-            {errors.content && (
-              <p className="text-xs text-red-400">{errors.content.message}</p>
-            )}
-
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                disabled={isSubmittingReply}
-                size="sm"
-                className="font-bold text-xs gap-1.5"
-              >
-                {isSubmittingReply ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Mengirim...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-3.5 w-3.5" />
-                    <span>Kirim Balasan</span>
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
-        </Card>
+        <form onSubmit={handleSubmit(onSubmitReply)} className="space-y-4">
+          <Field id="reply" label="Balasan Anda" error={errors.content?.message}>
+            <TextArea id="reply" rows={4} {...register("content")} />
+          </Field>
+          {replyError && <Feedback type="error">{replyError}</Feedback>}
+          <button type="submit" disabled={isSubmittingReply} className={cn(primaryButton, "w-full sm:w-auto")}>
+            {isSubmittingReply ? "Mengirim..." : "Kirim balasan"}
+          </button>
+        </form>
       )}
 
-      {/* REPORT MODAL */}
       {showReportModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-asphalt border border-red-500/40 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="border-b border-white/10 pb-2">
-              <Badge variant="destructive">LAPORAN MODERATOR</Badge>
-              <h3 className="text-lg font-serif font-black uppercase text-bone mt-1">
-                Laporkan Topik / Konten
-              </h3>
-              <p className="text-xs text-bone-muted">
-                Bantu kami menjaga etika dan ketertiban ruang diskusi komunitas.
-              </p>
+        <Modal title="Laporkan topik" busy={isReporting} onClose={() => setShowReportModal(false)}>
+          {reportSuccess ? (
+            <Feedback type="success">Laporan terkirim. Moderator akan memeriksanya.</Feedback>
+          ) : (
+            <div className="space-y-5">
+              <Field id="reportReason" label="Apa masalahnya?" hint="Minimal 5 huruf.">
+                <TextArea
+                  id="reportReason"
+                  rows={4}
+                  value={reportReason}
+                  onChange={(e) => setReportReason(e.target.value)}
+                />
+              </Field>
+              {reportError && <Feedback type="error">{reportError}</Feedback>}
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  disabled={isReporting}
+                  onClick={() => setShowReportModal(false)}
+                  className={secondaryButton}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={isReporting || reportReason.trim().length < 5}
+                  onClick={handleSendReport}
+                  className={primaryButton}
+                >
+                  {isReporting ? "Mengirim..." : "Kirim laporan"}
+                </button>
+              </div>
             </div>
-
-            {reportSuccess ? (
-              <div className="p-4 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-center space-y-2">
-                <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
-                <p className="text-xs font-bold text-bone">Laporan Berhasil Terkirim</p>
-                <p className="text-xs text-bone-muted">
-                  Tim moderator akan meninjau postingan ini secepatnya.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <Label htmlFor="reportReason">Alasan Pelaporan *</Label>
-                  <Textarea
-                    id="reportReason"
-                    rows={3}
-                    placeholder="Contoh: Mengandung unsur knalpot brong ilegal, penipuan jual-beli, ujaran kebencian..."
-                    value={reportReason}
-                    onChange={(e) => setReportReason(e.target.value)}
-                    className="text-xs"
-                  />
-                </div>
-
-                {reportError && (
-                  <p role="alert" className="text-xs text-red-300">
-                    {reportError}
-                  </p>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-white/5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowReportModal(false)}
-                    disabled={isReporting}
-                  >
-                    Batal
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={handleSendReport}
-                    disabled={isReporting || reportReason.trim().length < 5}
-                    className="text-xs font-bold"
-                  >
-                    {isReporting ? "Mengirim..." : "Kirim Laporan"}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+          )}
+        </Modal>
       )}
     </div>
   );

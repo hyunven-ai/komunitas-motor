@@ -1,16 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { User, Bike, CheckCircle2, Save, Loader2, AlertCircle } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { LoadError } from "@/components/ui/notice";
 import { ChangePasswordCard } from "@/components/member/change-password-card";
+import {
+  Feedback,
+  Field,
+  ListPlaceholder,
+  PageHeader,
+  Section,
+  TextArea,
+  TextInput,
+  primaryButton,
+} from "@/components/member/page-parts";
 import { useMember } from "@/context/member-context";
-import { createClient } from "@/lib/supabase/client";
 
 export default function MemberProfilePage() {
   const { member, loading: memberLoading, refreshMember } = useMember();
@@ -59,21 +62,9 @@ export default function MemberProfilePage() {
     setErrorMsg(null);
 
     try {
-      const supabase = createClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (session?.access_token) {
-        headers["Authorization"] = `Bearer ${session.access_token}`;
-      }
-
       const res = await fetch("/api/member/profile", {
         method: "PUT",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
 
@@ -93,180 +84,129 @@ export default function MemberProfilePage() {
     }
   };
 
-  if (memberLoading && !member) {
-    return (
-      <div className="flex flex-col items-center justify-center p-20 space-y-3">
-        <Loader2 className="h-8 w-8 text-muted-gold animate-spin" />
-        <p className="text-xs text-bone-muted">Memuat data profil akun Anda...</p>
-      </div>
+  if (!member) {
+    return memberLoading ? (
+      <ListPlaceholder label="Memuat profil" />
+    ) : (
+      // Saving an empty form would overwrite the stored profile
+      <LoadError what="profil Anda" onRetry={refreshMember} />
     );
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="border-b border-white/10 pb-6">
-        <Badge variant="gold">PENGATURAN PROFIL</Badge>
-        <h1 className="text-3xl font-serif font-black uppercase text-bone mt-1">
-          Profil Pribadi & Data Rider
-        </h1>
-        <p className="text-xs text-bone-muted mt-0.5">
-          Perbarui informasi kontak, data motor, kontak darurat, dan kata sandi Anda.
-        </p>
-      </div>
+    <div className="max-w-4xl space-y-10 text-neutral-200">
+      <PageHeader
+        title="Profil Anda"
+        description="Pastikan nomor WhatsApp dan kontak darurat selalu benar. Pengurus memakainya saat touring."
+      />
 
-      {saved && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/60 p-4 text-xs text-emerald-300 shadow-md">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>Profil Anda berhasil diperbarui dan tersinkronisasi ke sistem!</span>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-950/60 p-4 text-xs text-red-300 shadow-md">
-          <AlertCircle className="h-4 w-4 text-red-400 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Identitas Dasar */}
-        <Card className="border-white/10 bg-asphalt/60">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <User className="h-4 w-4 text-muted-gold" />
-              <span>Identitas Rider & Akun</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="fullName">Nama Lengkap *</Label>
-              <Input
+      <form onSubmit={handleSubmit} className="space-y-10">
+        <Section title="Data diri">
+          <div className="grid grid-cols-1 gap-6 pt-5 sm:grid-cols-2">
+            <Field id="fullName" label="Nama lengkap">
+              <TextInput
                 id="fullName"
                 required
+                autoComplete="name"
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="displayName">Nama Panggilan / Alias</Label>
-              <Input
+            </Field>
+            <Field id="displayName" label="Nama panggilan (opsional)">
+              <TextInput
                 id="displayName"
                 value={form.displayName}
                 onChange={(e) => setForm({ ...form, displayName: e.target.value })}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email Terdaftar</Label>
-              <Input
-                id="email"
-                value={form.email}
-                disabled
-                className="opacity-70 cursor-not-allowed font-mono bg-charcoal"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="phoneNumber">Nomor WhatsApp / HP *</Label>
-              <Input
+            </Field>
+            <Field id="email" label="Email" hint="Hubungi pengurus untuk mengganti email.">
+              <TextInput id="email" value={form.email} disabled />
+            </Field>
+            <Field id="phoneNumber" label="Nomor WhatsApp">
+              <TextInput
                 id="phoneNumber"
+                type="tel"
                 required
+                autoComplete="tel"
                 value={form.phoneNumber}
                 onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="city">Kota Domisili *</Label>
-              <Input
+            </Field>
+            <Field id="city" label="Kota domisili">
+              <TextInput
                 id="city"
                 required
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="bloodType">Golongan Darah</Label>
-              <Input
+            </Field>
+            <Field id="bloodType" label="Golongan darah (opsional)">
+              <TextInput
                 id="bloodType"
-                placeholder="Contoh: O+, A+, B+, AB+"
+                placeholder="Contoh: O+"
                 value={form.bloodType}
                 onChange={(e) => setForm({ ...form, bloodType: e.target.value })}
               />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="bio">Tentang Anda (Bio Singkat)</Label>
-              <Textarea
+            </Field>
+            <Field id="bio" label="Tentang Anda (opsional)" className="sm:col-span-2">
+              <TextArea
                 id="bio"
                 rows={3}
-                placeholder="Tuliskan pengalaman berkendara atau moto hidup Anda..."
                 value={form.bio}
                 onChange={(e) => setForm({ ...form, bio: e.target.value })}
               />
-            </div>
-          </CardContent>
-        </Card>
+            </Field>
+          </div>
+        </Section>
 
-        {/* Data Motor & Kontak Darurat */}
-        <Card className="border-white/10 bg-asphalt/60">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Bike className="h-4 w-4 text-muted-gold" />
-              <span>Data Motor & Kontak Darurat Medis</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="motorcycleModel">Tipe & Merk Motor Touring</Label>
-              <Input
+        <Section title="Motor">
+          <div className="grid grid-cols-1 gap-6 pt-5 sm:grid-cols-2">
+            <Field id="motorcycleModel" label="Merek dan tipe">
+              <TextInput
                 id="motorcycleModel"
                 placeholder="Contoh: Kawasaki Versys 650"
                 value={form.motorcycleModel}
                 onChange={(e) => setForm({ ...form, motorcycleModel: e.target.value })}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="motorcyclePlate">Nomor Polisi (Plat Motor)</Label>
-              <Input
+            </Field>
+            <Field id="motorcyclePlate" label="Nomor polisi">
+              <TextInput
                 id="motorcyclePlate"
-                placeholder="Contoh: B 1234 ABC"
+                placeholder="Contoh: KB 1234 AB"
                 value={form.motorcyclePlate}
                 onChange={(e) => setForm({ ...form, motorcyclePlate: e.target.value })}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="emergencyContactName">Nama Kontak Darurat</Label>
-              <Input
+            </Field>
+          </div>
+        </Section>
+
+        <Section title="Kontak darurat">
+          <div className="grid grid-cols-1 gap-6 pt-5 sm:grid-cols-2">
+            <Field id="emergencyContactName" label="Nama">
+              <TextInput
                 id="emergencyContactName"
-                placeholder="Nama keluarga / kerabat terdekat"
+                placeholder="Keluarga atau kerabat terdekat"
                 value={form.emergencyContactName}
                 onChange={(e) => setForm({ ...form, emergencyContactName: e.target.value })}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="emergencyContactPhone">Nomor Telepon Darurat</Label>
-              <Input
+            </Field>
+            <Field id="emergencyContactPhone" label="Nomor telepon">
+              <TextInput
                 id="emergencyContactPhone"
-                placeholder="Nomor telepon yang dapat dihubungi saat darurat"
+                type="tel"
                 value={form.emergencyContactPhone}
                 onChange={(e) => setForm({ ...form, emergencyContactPhone: e.target.value })}
               />
-            </div>
-          </CardContent>
-        </Card>
+            </Field>
+          </div>
+        </Section>
 
-        <div className="flex justify-end">
-          <Button type="submit" disabled={saving} className="gap-2 font-bold px-6">
-            {saving ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Menyimpan Perubahan...</span>
-              </>
-            ) : (
-              <>
-                <Save className="h-4 w-4" />
-                <span>Simpan Perubahan Profil</span>
-              </>
-            )}
-          </Button>
+        <div className="space-y-4">
+          {saved && <Feedback type="success">Profil tersimpan.</Feedback>}
+          {errorMsg && <Feedback type="error">{errorMsg}</Feedback>}
+          <button type="submit" disabled={saving} className={`${primaryButton} min-h-12 w-full sm:w-auto`}>
+            {saving ? "Menyimpan..." : "Simpan profil"}
+          </button>
         </div>
       </form>
 

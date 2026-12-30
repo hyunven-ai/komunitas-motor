@@ -2,11 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Feedback,
+  Field,
+  Section,
+  TextInput,
+  secondaryButton,
+  textLink,
+} from "@/components/member/page-parts";
 import { authErrorMessage } from "@/lib/auth/messages";
 import { newPasswordProblem } from "@/lib/auth/password";
 import { createClient } from "@/lib/supabase/client";
@@ -14,9 +17,9 @@ import { createClient } from "@/lib/supabase/client";
 const EMPTY = { current: "", next: "", confirmation: "" };
 
 const FIELDS = [
-  { key: "current", label: "Kata Sandi Saat Ini", autoComplete: "current-password" },
-  { key: "next", label: "Kata Sandi Baru", autoComplete: "new-password" },
-  { key: "confirmation", label: "Ulangi Kata Sandi Baru", autoComplete: "new-password" },
+  { key: "current", label: "Kata sandi saat ini", autoComplete: "current-password" },
+  { key: "next", label: "Kata sandi baru", autoComplete: "new-password" },
+  { key: "confirmation", label: "Ulangi kata sandi baru", autoComplete: "new-password" },
 ] as const;
 
 /** Change the password. Returns the problem to show, or null when it was changed. */
@@ -70,53 +73,35 @@ export function ChangePasswordCard() {
   };
 
   return (
-    <Card id="kata-sandi" className="border-white/10 bg-asphalt/60 scroll-mt-24">
-      <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-muted-gold" />
-          <span>Ganti Kata Sandi</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {saved && (
-            <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/60 p-3 text-xs text-emerald-300">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Kata sandi berhasil diganti. Perangkat lain perlu masuk kembali.
-            </p>
-          )}
-          {problem && (
-            <p role="alert" className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-950/60 p-3 text-xs text-red-300">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              {problem}
-            </p>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {FIELDS.map(({ key, label, autoComplete }) => (
-              <div key={key} className="space-y-1.5">
-                <Label htmlFor={`password-${key}`}>{label}</Label>
-                <Input
-                  id={`password-${key}`}
-                  type="password"
-                  autoComplete={autoComplete}
-                  required
-                  value={values[key]}
-                  onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link href="/forgot-password" className="text-xs text-muted-gold hover:underline">
-              Lupa kata sandi saat ini?
-            </Link>
-            <Button type="submit" disabled={saving} className="gap-2 font-bold">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-              <span>Simpan Kata Sandi</span>
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <Section id="kata-sandi" title="Ganti kata sandi">
+      <form onSubmit={handleSubmit} className="space-y-6 pt-5">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          {FIELDS.map(({ key, label, autoComplete }) => (
+            <Field key={key} id={`password-${key}`} label={label}>
+              <TextInput
+                id={`password-${key}`}
+                type="password"
+                autoComplete={autoComplete}
+                required
+                value={values[key]}
+                onChange={(e) => setValues({ ...values, [key]: e.target.value })}
+              />
+            </Field>
+          ))}
+        </div>
+        {saved && (
+          <Feedback type="success">Kata sandi berhasil diganti. Perangkat lain perlu masuk kembali.</Feedback>
+        )}
+        {problem && <Feedback type="error">{problem}</Feedback>}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+          <button type="submit" disabled={saving} className={secondaryButton}>
+            {saving ? "Menyimpan..." : "Simpan kata sandi"}
+          </button>
+          <Link href="/forgot-password" className={textLink}>
+            Lupa kata sandi saat ini?
+          </Link>
+        </div>
+      </form>
+    </Section>
   );
 }

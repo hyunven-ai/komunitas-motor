@@ -10,3 +10,22 @@ export function firstValidDate(...values: Array<string | null | undefined>): Dat
   }
   return null;
 }
+
+/** "5 menit lalu" up to 30 days, then a short date. */
+export function formatRelativeTime(value: string, now: Date = new Date()): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  const mins = Math.floor(Math.max(0, now.getTime() - date.getTime()) / 60000);
+  if (mins < 1) return "Baru saja";
+  if (mins < 60) return `${mins} menit lalu`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} jam lalu`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} hari lalu`;
+  return date.toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
+}

@@ -4,28 +4,21 @@ import * as React from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Pin,
-  Eye,
-  MessageCircle,
-  PlusCircle,
-  Lock,
-  Filter,
-  CheckCircle2,
-  Loader2,
-  Search,
-  AlertCircle,
-  Heart,
-} from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { LoadError } from "@/components/ui/notice";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Modal } from "@/components/member/modal";
+import {
+  Feedback,
+  Field,
+  ListPlaceholder,
+  PageHeader,
+  TextArea,
+  TextInput,
+  primaryButton,
+  secondaryButton,
+} from "@/components/member/page-parts";
 import { createTopicSchema, type CreateTopicInput } from "@/features/forum/schemas";
-import { useMember } from "@/context/member-context";
+import { formatRelativeTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 interface CategoryItem {
   id: string;
@@ -53,7 +46,6 @@ interface TopicItem {
 }
 
 export default function MemberForumPage() {
-  const { member } = useMember();
   const [loading, setLoading] = React.useState(true);
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [topics, setTopics] = React.useState<TopicItem[]>([]);
@@ -139,7 +131,7 @@ export default function MemberForumPage() {
       setShowCreateModal(false);
       reset();
       await loadForumData();
-      setSuccessToast("Topik diskusi berhasil diterbitkan ke forum!");
+      setSuccessToast("Topik Anda sudah terbit.");
       setTimeout(() => setSuccessToast(null), 4000);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Terjadi kesalahan sistem.");
@@ -148,268 +140,138 @@ export default function MemberForumPage() {
     }
   };
 
-  const formatRelativeTime = (dateStr: string) => {
-    if (!dateStr) return "-";
-    try {
-      const date = new Date(dateStr);
-      const now = new Date();
-      const diffMs = now.getTime() - date.getTime();
-      const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-      const diffDays = Math.floor(diffHours / 24);
-
-      if (diffDays > 0) return `${diffDays} hari lalu`;
-      if (diffHours > 0) return `${diffHours} jam lalu`;
-      return "Baru saja";
-    } catch {
-      return dateStr;
-    }
+  const openCreateModal = () => {
+    setErrorMessage(null);
+    setShowCreateModal(true);
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div>
-          <Badge variant="gold">FORUM INTERNAL ANGGOTA</Badge>
-          <h1 className="text-2xl sm:text-3xl font-serif font-black uppercase text-bone mt-1">
-            Ruang Diskusi & Persaudaraan
-          </h1>
-          <p className="text-xs text-bone-muted mt-0.5">
-            Wadah diskusi tertutup khusus anggota terverifikasi Brotherhood Community.
-          </p>
-        </div>
+    <div className="space-y-8 text-neutral-200">
+      <PageHeader
+        title="Forum anggota"
+        description="Tanya jawab soal rute, motor, dan touring. Hanya anggota yang bisa membaca."
+        action={
+          <button type="button" onClick={openCreateModal} className={cn(primaryButton, "w-full sm:w-auto")}>
+            Buat topik
+          </button>
+        }
+      />
 
-        <Button
-          size="sm"
-          variant="default"
-          onClick={() => {
-            setErrorMessage(null);
-            setShowCreateModal(true);
-          }}
-          className="text-xs font-bold gap-1.5 shrink-0"
-        >
-          <PlusCircle className="h-4 w-4" />
-          <span>Buat Topik Baru</span>
-        </Button>
-      </div>
+      {successToast && <Feedback type="success">{successToast}</Feedback>}
 
-      {successToast && (
-        <div className="flex items-center gap-2 p-3.5 rounded-lg border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 text-xs">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{successToast}</span>
-        </div>
-      )}
-
-      {/* Filter and Search Bar */}
       <div className="space-y-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-bone-muted" />
-          <Input
-            aria-label="Cari topik"
-            placeholder="Cari judul topik, nama pembuat, atau kata kunci..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 bg-asphalt/60 border-white/10"
-          />
-        </div>
-
-        {/* Category Pills */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button
-            size="sm"
-            variant={selectedCategory === "all" ? "default" : "outline"}
-            onClick={() => setSelectedCategory("all")}
-            className="h-9 text-xs rounded-full px-3"
-          >
-            Semua Kategori
-          </Button>
-          {categories.map((cat) => (
-            <Button
-              key={cat.id}
-              size="sm"
-              variant={selectedCategory === cat.id ? "default" : "outline"}
-              onClick={() => setSelectedCategory(cat.id)}
-              className="h-9 text-xs rounded-full px-3"
-            >
-              {cat.name}
-            </Button>
-          ))}
-        </div>
+        <TextInput
+          type="search"
+          aria-label="Cari topik"
+          placeholder="Cari topik atau nama anggota"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        {categories.length > 0 && (
+          <div role="group" aria-label="Kategori" className="flex gap-6 overflow-x-auto border-b border-white/15">
+            {[{ id: "all", name: "Semua" }, ...categories].map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={selectedCategory === cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={cn(
+                  "min-h-11 shrink-0 border-b-2 text-sm font-medium transition-colors",
+                  selectedCategory === cat.id
+                    ? "border-red-600! text-white"
+                    : "border-transparent! text-neutral-400 hover:text-white"
+                )}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Topics List */}
       {loading ? (
-        <div className="p-16 text-center space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-gold mx-auto" />
-          <p className="text-xs font-mono text-bone-muted">Memuat daftar topik diskusi...</p>
-        </div>
+        <ListPlaceholder label="Memuat topik" />
       ) : loadFailed ? (
         <LoadError what="forum" onRetry={loadForumData} />
       ) : filteredTopics.length === 0 ? (
-        <Card className="border-dashed border-white/15 bg-asphalt/40 p-12 text-center space-y-3">
-          <MessageCircle className="h-10 w-10 text-bone-muted mx-auto" />
-          <h3 className="font-serif font-bold text-lg text-bone">Belum Ada Topik Diskusi</h3>
-          <p className="text-xs text-bone-muted max-w-sm mx-auto">
-            Jadilah yang pertama memulai obrolan atau ajukan pertanyaan seputar motor dan touring kepada saudara lainnya.
+        <div>
+          <p className="text-lg font-semibold text-white">
+            {topics.length === 0 ? "Belum ada topik." : "Tidak ada topik yang cocok."}
           </p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setShowCreateModal(true)}
-            className="text-xs gap-1.5"
-          >
-            <PlusCircle className="h-3.5 w-3.5 text-muted-gold" />
-            <span>Mulai Topik Pertama</span>
-          </Button>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {filteredTopics.map((topic) => (
-            <Link
-              key={topic.id}
-              href={`/member/forum/${topic.slug || topic.id}`}
-              className="block group"
-            >
-              <Card className="border-white/10 bg-asphalt/60 hover:border-muted-gold/40 hover:bg-asphalt transition-all p-4 sm:p-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {topic.isPinned && (
-                        <Badge variant="gold" className="text-xs gap-1 py-0 px-2 font-bold">
-                          <Pin className="h-2.5 w-2.5" /> PINNED
-                        </Badge>
-                      )}
-                      {topic.isLocked && (
-                        <Badge variant="destructive" className="text-xs gap-1 py-0 px-2 font-bold">
-                          <Lock className="h-2.5 w-2.5" /> LOCKED
-                        </Badge>
-                      )}
-                      <Badge variant="secondary" className="text-xs">
-                        {topic.category}
-                      </Badge>
-                    </div>
-
-                    <h3 className="font-serif font-bold text-base text-bone group-hover:text-muted-gold transition-colors">
-                      {topic.title}
-                    </h3>
-
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-bone-muted">
-                      <span>Oleh: <strong className="text-bone">{topic.author}</strong></span>
-                      <span>&bull;</span>
-                      <span className="font-mono text-muted-gold">{topic.authorNumber}</span>
-                      <span>&bull;</span>
-                      <span>{formatRelativeTime(topic.createdAt)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3.5 text-xs text-bone-muted shrink-0 sm:border-l sm:border-white/5 sm:pl-4">
-                    <span className="flex items-center gap-1">
-                      <Heart className="h-3.5 w-3.5 text-red-400" />
-                      <span>{topic.likes || 0} suka</span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MessageCircle className="h-3.5 w-3.5 text-muted-gold" />
-                      <span>{topic.replies} balasan</span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Eye className="h-3.5 w-3.5 text-bone-muted" />
-                      <span>{topic.views} dilihat</span>
-                    </span>
-                  </div>
-                </div>
-              </Card>
-            </Link>
-          ))}
+          <p className="mt-1 text-sm text-neutral-400">
+            {topics.length === 0
+              ? "Mulai obrolan pertama lewat tombol Buat topik."
+              : "Coba kata lain atau pilih kategori Semua."}
+          </p>
         </div>
+      ) : (
+        <ul className="-mt-6 divide-y divide-white/10">
+          {filteredTopics.map((topic) => (
+            <li key={topic.id}>
+              <Link
+                href={`/member/forum/${topic.slug || topic.id}`}
+                className="group flex flex-col gap-2 py-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8"
+              >
+                <div className="min-w-0">
+                  <h3 className="break-words font-semibold leading-snug text-white underline-offset-4 group-hover:underline">
+                    {topic.title}
+                  </h3>
+                  <p className="mt-1 text-sm text-neutral-400">
+                    {topic.author}, {formatRelativeTime(topic.createdAt)}
+                  </p>
+                  <p className="mt-1 text-sm text-neutral-400">
+                    {[topic.isPinned && "Disematkan", topic.isLocked && "Dikunci", topic.category]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                </div>
+                <p className="shrink-0 text-sm tabular-nums text-neutral-400">
+                  <span className="font-semibold text-white">{topic.replies}</span> balasan, {topic.likes || 0} suka
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
 
-      {/* CREATE TOPIC MODAL */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-asphalt border border-muted-gold/40 rounded-xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative my-8">
-            <div className="border-b border-white/10 pb-3">
-              <Badge variant="gold">DISKUSI BARU</Badge>
-              <h3 className="text-xl font-serif font-black uppercase text-bone mt-1">
-                Buat Topik Pembahasan
-              </h3>
-              <p className="text-xs text-bone-muted">
-                Posting topik baru ke ruang forum komunitas.
-              </p>
+        <Modal title="Buat topik" busy={isSubmitting} onClose={() => setShowCreateModal(false)}>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            <Field id="title" label="Judul" error={errors.title?.message}>
+              <TextInput id="title" placeholder="Contoh: Rute touring yang aman saat musim hujan" {...register("title")} />
+            </Field>
+            <Field id="categoryId" label="Kategori" error={errors.categoryId?.message}>
+              <select
+                id="categoryId"
+                {...register("categoryId")}
+                className="h-11 w-full rounded-md border border-white/10 px-3 text-base md:text-sm"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id="content" label="Isi" error={errors.content?.message}>
+              <TextArea id="content" rows={6} {...register("content")} />
+            </Field>
+            {errorMessage && <Feedback type="error">{errorMessage}</Feedback>}
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setShowCreateModal(false)}
+                className={secondaryButton}
+              >
+                Batal
+              </button>
+              <button type="submit" disabled={isSubmitting} className={primaryButton}>
+                {isSubmitting ? "Menerbitkan..." : "Terbitkan"}
+              </button>
             </div>
-
-            {errorMessage && (
-              <div className="flex items-center gap-2 rounded-md border border-red-500/40 bg-red-950/60 p-3 text-xs text-red-200">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="title">Judul Topik *</Label>
-                <Input
-                  id="title"
-                  placeholder="Contoh: Rekomendasi Rute Pantura vs Jalur Tengah"
-                  {...register("title")}
-                />
-                {errors.title && <p className="text-xs text-red-400">{errors.title.message}</p>}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="categoryId">Kategori Diskusi *</Label>
-                <select
-                  id="categoryId"
-                  {...register("categoryId")}
-                  className="w-full h-10 rounded-md border border-white/15 bg-charcoal px-3 text-xs text-bone focus:outline-none focus:ring-1 focus:ring-muted-gold"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                {errors.categoryId && (
-                  <p className="text-xs text-red-400">{errors.categoryId.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="content">Isi Pembahasan *</Label>
-                <Textarea
-                  id="content"
-                  rows={5}
-                  placeholder="Uraikan pertanyaan, pengalaman, atau informasi yang ingin Anda bagikan..."
-                  {...register("content")}
-                />
-                {errors.content && (
-                  <p className="text-xs text-red-400">{errors.content.message}</p>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-white/5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowCreateModal(false)}
-                  disabled={isSubmitting}
-                >
-                  Batal
-                </Button>
-                <Button type="submit" size="sm" disabled={isSubmitting} className="font-bold gap-1.5">
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Menerbitkan...</span>
-                    </>
-                  ) : (
-                    <span>Terbitkan Topik</span>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
     </div>
   );
