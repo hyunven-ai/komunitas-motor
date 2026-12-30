@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { LoadError } from "@/components/ui/notice";
-import { BankAccounts, type BankAccountsData } from "@/components/member/bank-accounts";
+import { BankAccounts, type BankAccountInfo } from "@/components/member/bank-accounts";
 import {
   ListPlaceholder,
   PageHeader,
@@ -37,7 +37,7 @@ const INVOICES_URL = "/api/member/invoices";
 
 interface InvoicesData {
   invoices: InvoiceItem[];
-  bankAccounts: BankAccountsData | null;
+  transferAccounts: BankAccountInfo[] | null;
 }
 
 export default function MemberPaymentsPage() {
@@ -118,7 +118,7 @@ export default function MemberPaymentsPage() {
           </Section>
         </div>
         <div className="lg:col-span-2">
-          <BankAccounts accounts={data?.bankAccounts ?? null} loading={loading} />
+          <BankAccounts accounts={data?.transferAccounts ?? null} loading={loading} />
         </div>
       </div>
     </div>

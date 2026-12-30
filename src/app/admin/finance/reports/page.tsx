@@ -735,7 +735,7 @@ export default function AdminFinanceReportsPage() {
                     onChange={(e) => setFormAccountId(e.target.value)}
                     className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
-                    {accounts.map((acc) => (
+                    {accounts.filter((acc) => acc.is_active).map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.name} {acc.account_number ? `(${acc.account_number})` : ""}
                       </option>
@@ -875,7 +875,7 @@ export default function AdminFinanceReportsPage() {
                     onChange={(e) => setFormAccountId(e.target.value)}
                     className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
-                    {accounts.map((acc) => (
+                    {accounts.filter((acc) => acc.is_active || acc.id === editingExpense?.accountId).map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.name} {acc.account_number ? `(${acc.account_number})` : ""}
                       </option>

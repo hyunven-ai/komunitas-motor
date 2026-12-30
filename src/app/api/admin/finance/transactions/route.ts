@@ -75,7 +75,9 @@ export async function GET() {
     const netBalance = totalIncome - totalExpense;
 
     // Per-account breakdown
-    const accountBalances = (accounts || []).map((acc) => {
+    // A hidden account stays visible here for as long as it has entries
+    const used = accounts.filter((acc) => acc.is_active || formatted.some((t) => t.accountId === acc.id));
+    const accountBalances = used.map((acc) => {
       const accTx = formatted.filter((t) => t.accountId === acc.id);
       const inc = accTx.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
       const exp = accTx.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);

@@ -1,4 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
+import { bankAccountsOf, type BankAccount } from "@/features/settings/bank-accounts";
 import { getSystemSettings } from "@/features/settings/queries";
 
 export interface EnrichedFinanceAccount {
@@ -6,85 +7,84 @@ export interface EnrichedFinanceAccount {
   name: string;
   account_number?: string | null;
   accountHolder?: string;
+  /** False when the account is hidden: it keeps its history but takes no new entries */
   is_active: boolean;
   created_at?: string;
 }
 
+type Row = Omit<EnrichedFinanceAccount, "accountHolder">;
+
+/** The first two accounts of the site are linked by name, later ones by id */
+function rowOf(account: BankAccount, rows: Row[], bankIds: string[]): Row | undefined {
+  return account.id === "bca" || account.id === "mandiri"
+    ? rows.find((r) => !bankIds.includes(r.id) && r.name.toLowerCase().includes(account.id))
+    : rows.find((r) => r.id === account.id);
+}
+
 /**
- * Synchronizes finance_accounts table in Supabase with Portal Settings (Pengaturan Rekening)
+ * The cash accounts: every bank account from Pengaturan Portal, then the others such as cash.
+ * Missing ones are created. Hidden accounts come last.
  */
 export async function syncFinanceAccountsWithSettings(
   supabase: SupabaseClient
 ): Promise<EnrichedFinanceAccount[]> {
-    // 1. Settings and current accounts
-    const [settings, { data, error }] = await Promise.all([
-      getSystemSettings(),
-      supabase.from("finance_accounts").select("*").order("created_at", { ascending: true }),
-    ]);
-    if (error) throw new Error("Gagal memuat rekening kas: " + error.message);
+  const [settings, { data, error }] = await Promise.all([
+    getSystemSettings(),
+    supabase.from("finance_accounts").select("*").order("created_at", { ascending: true }),
+  ]);
+  if (error) throw new Error("Gagal memuat rekening kas: " + error.message);
 
-    let accounts = data ?? [];
-    if (accounts.length === 0) {
-      const defaultAccounts = [
-        {
-          name: "BCA (Rekening Utama)",
-          account_number: settings.bcaAccountNumber || "3710335752",
-          is_active: true,
-        },
-        {
-          name: "Mandiri (Kas Operasional)",
-          account_number: settings.mandiriAccountNumber || "133-00-29381-11",
-          is_active: true,
-        },
-        {
-          name: "Kas Tunai / Bendahara Cash",
-          account_number: "CASH-HQ",
-          is_active: true,
-        },
-      ];
-      await supabase.from("finance_accounts").insert(defaultAccounts);
-      const { data: refetched } = await supabase.from("finance_accounts").select("*");
-      accounts = refetched || [];
-    }
+  const banks = bankAccountsOf(settings);
+  const bankIds = banks.map((b) => b.id as string);
+  let rows = (data ?? []) as Row[];
 
-    // 2. Ensure BCA account matches settings
-    const bcaAcc = accounts.find((a) => a.name.toLowerCase().includes("bca"));
-    if (bcaAcc && settings.bcaAccountNumber && bcaAcc.account_number !== settings.bcaAccountNumber) {
-      await supabase
-        .from("finance_accounts")
-        .update({ account_number: settings.bcaAccountNumber })
-        .eq("id", bcaAcc.id);
-      bcaAcc.account_number = settings.bcaAccountNumber;
-    }
+  const missing = banks
+    .filter((b) => b.number && !rowOf(b, rows, bankIds))
+    .map((b) => ({
+      id: b.id === "bca" || b.id === "mandiri" ? crypto.randomUUID() : b.id,
+      name: b.id === "bca" || b.id === "mandiri" ? b.id.toUpperCase() : b.bank,
+      account_number: b.number,
+      is_active: true,
+    }));
+  if (rows.length === 0) {
+    missing.push({ id: crypto.randomUUID(), name: "Kas Tunai / Bendahara Cash", account_number: "CASH-HQ", is_active: true });
+  }
+  if (missing.length) {
+    const { data: created, error: createError } = await supabase
+      .from("finance_accounts")
+      .upsert(missing, { onConflict: "id" })
+      .select("*");
+    if (createError) throw new Error("Gagal membuat rekening kas: " + createError.message);
+    rows = [...rows, ...((created ?? []) as Row[])];
+  }
 
-    // 3. Ensure Mandiri account matches settings
-    const mandiriAcc = accounts.find((a) => a.name.toLowerCase().includes("mandiri"));
-    if (
-      mandiriAcc &&
-      settings.mandiriAccountNumber &&
-      mandiriAcc.account_number !== settings.mandiriAccountNumber
-    ) {
-      await supabase
-        .from("finance_accounts")
-        .update({ account_number: settings.mandiriAccountNumber })
-        .eq("id", mandiriAcc.id);
-      mandiriAcc.account_number = settings.mandiriAccountNumber;
-    }
+  const linked = banks.flatMap((bank) => {
+    const row = rowOf(bank, rows, bankIds);
+    return row ? [{ bank, row }] : [];
+  });
+  await Promise.all(
+    linked
+      .filter(({ bank, row }) => bank.number && row.account_number !== bank.number)
+      .map(async ({ bank, row }) => {
+        const { error: updateError } = await supabase
+          .from("finance_accounts")
+          .update({ account_number: bank.number })
+          .eq("id", row.id);
+        if (updateError) console.error("Cash account number not updated:", updateError);
+      })
+  );
 
-    // 4. Return enriched accounts with account holders
-    return accounts.map((acc) => {
-      let holder = "";
-      if (acc.name.toLowerCase().includes("bca")) {
-        holder = settings.bcaAccountHolder || "Steven Fo";
-      } else if (acc.name.toLowerCase().includes("mandiri")) {
-        holder = settings.mandiriAccountHolder || "Steven Fo";
-      } else {
-        holder = "Bendahara Umum";
-      }
-
-      return {
-        ...acc,
-        accountHolder: holder,
-      };
-    });
+  const accounts: EnrichedFinanceAccount[] = [
+    ...linked.map(({ bank, row }) => ({
+      ...row,
+      name: bank.bank,
+      account_number: bank.number || null,
+      accountHolder: bank.holder,
+      is_active: bank.active,
+    })),
+    ...rows
+      .filter((row) => !linked.some((l) => l.row.id === row.id))
+      .map((row) => ({ ...row, accountHolder: "Bendahara Umum" })),
+  ];
+  return accounts.sort((a, b) => Number(b.is_active) - Number(a.is_active));
 }

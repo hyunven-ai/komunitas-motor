@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoadError } from "@/components/ui/notice";
-import { BankAccounts, type BankAccountsData } from "@/components/member/bank-accounts";
+import { BankAccounts, type BankAccountInfo } from "@/components/member/bank-accounts";
 import {
   BackLink,
   Feedback,
@@ -45,7 +45,7 @@ export default function MemberInvoicePaymentPage() {
   const [loading, setLoading] = React.useState(true);
   const [invoice, setInvoice] = React.useState<InvoiceData | null>(null);
   // Never show an account number that did not come from the server
-  const [bankAccounts, setBankAccounts] = React.useState<BankAccountsData | null>(null);
+  const [bankAccounts, setBankAccounts] = React.useState<BankAccountInfo[] | null>(null);
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [reloadKey, setReloadKey] = React.useState(0);
 
@@ -88,8 +88,8 @@ export default function MemberInvoicePaymentPage() {
 
         if (isMounted) setLoadFailed(!json.success);
         if (isMounted && json.success) {
-          if (json.data?.bankAccounts) {
-            setBankAccounts(json.data.bankAccounts);
+          if (json.data?.transferAccounts) {
+            setBankAccounts(json.data.transferAccounts);
           }
           const found = (json.data?.invoices || []).find(
             (inv: InvoiceData) => inv.id === invoiceId || inv.invoiceNumber === invoiceId

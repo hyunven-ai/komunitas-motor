@@ -1,3 +1,5 @@
+import type { BankAccount } from "./bank-accounts";
+
 export interface SystemSettings {
   siteName: string;
   siteUrl?: string;
@@ -10,6 +12,8 @@ export interface SystemSettings {
   adminWhatsApp: string;
   secretariatEmail?: string;
   whatsAppGreeting?: string;
+  bankAccounts?: BankAccount[];
+  // The two accounts from before bankAccounts existed; read them through bankAccountsOf()
   bcaAccountNumber?: string;
   bcaAccountHolder?: string;
   mandiriAccountNumber?: string;
@@ -51,10 +55,6 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   secretariatEmail: "sekretariat@borneobikers.com",
   whatsAppGreeting:
     "Halo Admin Brotherhood Community,\nSaya telah berhasil mengisi formulir pendaftaran calon anggota baru di website dengan rincian berikut:",
-  bcaAccountNumber: "8839-0192-81",
-  bcaAccountHolder: "Borneo Brotherhood Community",
-  mandiriAccountNumber: "133-00-29381-00",
-  mandiriAccountHolder: "Borneo Brotherhood Kas",
   foundedYear: "2026",
   riderCount: "20+",
   touringCount: "8",

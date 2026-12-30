@@ -4,19 +4,15 @@ import * as React from "react";
 import { Section, textLink } from "@/components/member/page-parts";
 
 export interface BankAccountInfo {
+  id: string;
   bankName: string;
   accountNumber: string;
   accountHolder: string;
 }
 
-export interface BankAccountsData {
-  bca: BankAccountInfo;
-  mandiri: BankAccountInfo;
-}
-
 /** `accounts` stays null until the server sends them: never show a number from anywhere else. */
-export function BankAccounts({ accounts, loading = false }: { accounts: BankAccountsData | null; loading?: boolean }) {
-  const [copied, setCopied] = React.useState<{ bank: string; ok: boolean } | null>(null);
+export function BankAccounts({ accounts, loading = false }: { accounts: BankAccountInfo[] | null; loading?: boolean }) {
+  const [copied, setCopied] = React.useState<{ id: string; ok: boolean } | null>(null);
 
   const copy = async (account: BankAccountInfo) => {
     let ok = true;
@@ -25,16 +21,16 @@ export function BankAccounts({ accounts, loading = false }: { accounts: BankAcco
     } catch {
       ok = false;
     }
-    setCopied({ bank: account.bankName, ok });
+    setCopied({ id: account.id, ok });
     setTimeout(() => setCopied(null), 2500);
   };
 
   return (
     <Section title="Rekening komunitas">
-      {accounts ? (
+      {accounts?.length ? (
         <ul className="divide-y divide-white/10">
-          {[accounts.bca, accounts.mandiri].map((account) => (
-            <li key={account.bankName} className="py-4">
+          {accounts.map((account) => (
+            <li key={account.id} className="py-4">
               <p className="text-sm text-neutral-400">{account.bankName}</p>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xl font-semibold tabular-nums text-white">{account.accountNumber}</p>
@@ -45,7 +41,7 @@ export function BankAccounts({ accounts, loading = false }: { accounts: BankAcco
                   className={textLink}
                 >
                   <span aria-live="polite">
-                    {copied?.bank === account.bankName ? (copied.ok ? "Tersalin" : "Gagal menyalin") : "Salin"}
+                    {copied?.id === account.id ? (copied.ok ? "Tersalin" : "Gagal menyalin") : "Salin"}
                   </span>
                 </button>
               </div>
@@ -57,7 +53,9 @@ export function BankAccounts({ accounts, loading = false }: { accounts: BankAcco
         <p className="py-4 text-sm leading-relaxed text-neutral-400">
           {loading
             ? "Memuat nomor rekening..."
-            : "Nomor rekening belum bisa ditampilkan. Jangan transfer sebelum nomor muncul di sini."}
+            : accounts
+              ? "Belum ada rekening yang aktif. Tanyakan dulu ke Bendahara sebelum transfer."
+              : "Nomor rekening belum bisa ditampilkan. Jangan transfer sebelum nomor muncul di sini."}
         </p>
       )}
       <p className="border-t border-white/10 pt-4 text-sm leading-relaxed text-neutral-400">

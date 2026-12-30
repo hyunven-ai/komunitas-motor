@@ -52,6 +52,7 @@ export async function GET() {
       CREATE_EVENT_EXPENSE: { label: "Pengeluaran Event", badge: "warning" },
       UPDATE_EVENT_EXPENSE: { label: "Perubahan Catatan Event", badge: "warning" },
       DELETE_EVENT_EXPENSE: { label: "Penghapusan Catatan Event", badge: "destructive" },
+      UPDATE_BANK_ACCOUNTS: { label: "Rekening Komunitas Diubah", badge: "warning" },
       INIT_FINANCE_SYSTEM: { label: "Inisialisasi Sistem Kas", badge: "outline" },
     };
 

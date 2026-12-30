@@ -659,7 +659,7 @@ export default function AdminTransactionsPage() {
                     {...registerAdd("accountId")}
                     className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
-                    {accounts.map((acc) => (
+                    {accounts.filter((acc) => acc.is_active).map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.name} {acc.account_number ? `(${acc.account_number}${acc.accountHolder ? ` a.n. ${acc.accountHolder}` : ""})` : ""}
                       </option>
@@ -793,7 +793,7 @@ export default function AdminTransactionsPage() {
                     {...registerEdit("accountId")}
                     className="w-full rounded-md border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                   >
-                    {accounts.map((acc) => (
+                    {accounts.filter((acc) => acc.is_active || acc.id === editingTransaction?.accountId).map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.name} {acc.account_number ? `(${acc.account_number}${acc.accountHolder ? ` a.n. ${acc.accountHolder}` : ""})` : ""}
                       </option>

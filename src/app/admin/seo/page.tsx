@@ -79,6 +79,8 @@ export default function AdminSeoPage() {
 
     const payload: SystemSettings = {
       ...settings,
+      // Not edited here, and this page may have been open since before they changed
+      bankAccounts: undefined,
       siteName: customTitleId,
       siteDescription: customDescId,
       siteDescriptionEn: customDescEn,

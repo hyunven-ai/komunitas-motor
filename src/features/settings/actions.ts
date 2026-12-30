@@ -3,7 +3,9 @@
 import { checkAccess, NO_ACCESS } from "@/lib/permissions/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readConfigRow, writeConfigRow } from "@/lib/config-row";
-import { settingsAccessNeeded } from "./access";
+import { writeAudit } from "@/lib/audit";
+import { changedSettings, OLD_BANK_FIELDS, settingsAccessNeeded } from "./access";
+import { bankAccountsOf, bankAccountsSchema } from "./bank-accounts";
 import { getSystemSettings } from "./queries";
 import { SystemSettings } from "./types";
 import fs from "fs";
@@ -20,8 +22,23 @@ export async function saveSystemSettingsAction(
   if ("refusal" in access) return access.refusal;
 
   try {
-    const needed = settingsAccessNeeded(await getSystemSettings(), settings);
+    const saved = await getSystemSettings();
+    const current = { ...saved, bankAccounts: bankAccountsOf(saved) };
+    const needed = settingsAccessNeeded(current, settings);
     if (!needed.every((anyOf) => anyOf.some((p) => access.staff.permissions.includes(p)))) return NO_ACCESS;
+
+    const changed = changedSettings(current, settings);
+    const bankAccountsChanged = changed.includes("bankAccounts");
+    const outdated = { success: false, message: "Rekening sudah berubah sejak halaman ini dibuka. Muat ulang halaman, lalu coba lagi." };
+    if (OLD_BANK_FIELDS.some((field) => changed.includes(field))) return outdated;
+    if (bankAccountsChanged) {
+      const parsed = bankAccountsSchema.safeParse(settings.bankAccounts);
+      if (!parsed.success) return { success: false, message: parsed.error.issues[0].message };
+      // An account can be hidden but not dropped: the cash book refers to it
+      const ids = parsed.data.map((a) => a.id);
+      if (!current.bankAccounts.every((a) => ids.includes(a.id))) return outdated;
+      settings = { ...settings, bankAccounts: parsed.data };
+    }
 
     const stored = await readConfigRow<Partial<SystemSettings>>("__SYSTEM_SETTINGS__");
     const updatedSettings: Partial<SystemSettings> = {
@@ -29,6 +46,7 @@ export async function saveSystemSettingsAction(
       ...settings,
       updatedAt: new Date().toISOString(),
     };
+    if (updatedSettings.bankAccounts) for (const field of OLD_BANK_FIELDS) delete updatedSettings[field];
     const serialized = JSON.stringify(updatedSettings, null, 2);
 
     // 1. Save to local JSON backup
@@ -44,6 +62,19 @@ export async function saveSystemSettingsAction(
 
     // 2. Save to Supabase (table: announcements)
     await writeConfigRow("__SYSTEM_SETTINGS__", updatedSettings);
+    if (bankAccountsChanged) {
+      const list = settings.bankAccounts!.map((a) =>
+        [a.bank, a.number, a.holder && `a.n. ${a.holder}`, !a.active && "(disembunyikan)"].filter(Boolean).join(" ")
+      );
+      await writeAudit(createAdminClient(), {
+        userId: access.staff.id,
+        action: "UPDATE_BANK_ACCOUNTS",
+        entityType: "finance_accounts",
+        entityId: "bankAccounts",
+        oldData: { bankAccounts: current.bankAccounts },
+        newData: { bankAccounts: settings.bankAccounts, label: list.join("; "), description: list.join("; ") },
+      });
+    }
 
     // 3. Automatically sync finance_accounts with updated bank account numbers
     try {

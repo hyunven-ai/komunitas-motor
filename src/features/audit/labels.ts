@@ -45,6 +45,7 @@ const ACTIONS: Record<string, [AuditCategory, string]> = {
   UPDATE_SPONSOR: ["CONTENT", "Sponsor diubah"],
   DELETE_SPONSOR: ["CONTENT", "Sponsor dihapus"],
   UPDATE_SPONSOR_INQUIRY: ["CONTENT", "Status pengajuan mitra diubah"],
+  UPDATE_BANK_ACCOUNTS: ["FINANCE", "Rekening komunitas diubah"],
   UPDATE_ROLE_ACCESS: ["SECURITY", "Hak akses peran diubah"],
   CHANGE_STAFF_ROLE: ["SECURITY", "Peran pengurus diubah"],
   UPDATE_SETTINGS: ["CONTENT", "Pengaturan disimpan"],

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSystemSettings } from "@/features/settings/queries";
 import { saveSystemSettingsAction } from "@/features/settings/actions";
-import { BANK_FIELDS } from "@/features/settings/access";
+import { bankAccountsOf } from "@/features/settings/bank-accounts";
+import { readConfigRow } from "@/lib/config-row";
 import { checkAccess } from "@/lib/permissions/require-staff";
 import { SystemSettings } from "@/features/settings/types";
 
@@ -14,11 +15,15 @@ export async function GET() {
     const { permissions } = access.staff;
     const canEditPortal = permissions.includes("manage_settings");
 
+    // getSystemSettings() falls back to defaults when the read fails. Here that would show empty
+    // accounts, and saving them would wipe the real ones, so let a failed read throw instead.
+    await readConfigRow("__SYSTEM_SETTINGS__");
     const settings = await getSystemSettings();
+    const bankAccounts = bankAccountsOf(settings);
     return NextResponse.json({
       success: true,
       // The settings hold secret keys, so someone who only edits the bank accounts gets just those
-      data: canEditPortal ? settings : Object.fromEntries(BANK_FIELDS.map((field) => [field, settings[field]])),
+      data: canEditPortal ? { ...settings, bankAccounts } : { bankAccounts },
       access: { portal: canEditPortal, bank: permissions.includes("manage_bank_accounts") },
     });
   } catch (err: unknown) {

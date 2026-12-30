@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { BANK_FIELDS } from "./access";
 import { SystemSettings, DEFAULT_SYSTEM_SETTINGS } from "./types";
 import fs from "fs";
 import path from "path";
@@ -53,6 +54,8 @@ export async function getSystemSettings(): Promise<SystemSettings> {
     if (fs.existsSync(LOCAL_BACKUP_PATH)) {
       const fileData = fs.readFileSync(LOCAL_BACKUP_PATH, "utf-8");
       const parsed = JSON.parse(fileData) as Partial<SystemSettings>;
+      // An account number from a backup may be out of date, and members would transfer to it
+      for (const field of BANK_FIELDS) delete parsed[field];
       return {
         ...baseDefaults,
         ...parsed,

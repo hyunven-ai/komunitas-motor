@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { accountsForTransfer } from "@/features/settings/bank-accounts";
 import { getSystemSettings } from "@/features/settings/queries";
 import { isStaff } from "@/lib/permissions/require-staff";
 import { paymentSubmissionSchema } from "@/features/finance/schemas";
@@ -33,18 +34,7 @@ export async function GET(req: NextRequest) {
 
     // 1. The member, and the settings that hold the bank accounts
     const [user, settings] = await Promise.all([resolveUser(req), getSystemSettings()]);
-    const bankAccounts = {
-      bca: {
-        bankName: "BANK CENTRAL ASIA (BCA)",
-        accountNumber: settings.bcaAccountNumber || "8839-0192-81",
-        accountHolder: settings.bcaAccountHolder || "Brotherhood Motorcycle Community",
-      },
-      mandiri: {
-        bankName: "BANK MANDIRI",
-        accountNumber: settings.mandiriAccountNumber || "133-00-29381-00",
-        accountHolder: settings.mandiriAccountHolder || "Brotherhood Community Kas",
-      },
-    };
+    const transferAccounts = accountsForTransfer(settings);
 
     if (!user) {
       return NextResponse.json(
@@ -66,7 +56,7 @@ export async function GET(req: NextRequest) {
         success: true,
         data: {
           invoices: [],
-          bankAccounts: (await isStaff()) ? bankAccounts : null,
+          transferAccounts: (await isStaff()) ? transferAccounts : null,
         },
       });
     }
@@ -128,7 +118,7 @@ export async function GET(req: NextRequest) {
       success: true,
       data: {
         invoices: formattedInvoices,
-        bankAccounts,
+        transferAccounts,
       },
     });
   } catch (err: unknown) {

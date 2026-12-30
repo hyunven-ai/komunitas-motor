@@ -21,6 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CommunityStatsFields } from "@/components/admin/community-stats-fields";
+import { BankAccountsFields } from "@/components/admin/bank-accounts-fields";
+import type { BankAccount } from "@/features/settings/bank-accounts";
 import { BANK_FIELDS } from "@/features/settings/access";
 import { SystemSettings, DEFAULT_SYSTEM_SETTINGS } from "@/features/settings/types";
 
@@ -28,6 +30,7 @@ export default function AdminSettingsPage() {
   const [settings, setSettings] = React.useState<SystemSettings>(DEFAULT_SYSTEM_SETTINGS);
   // Two separate kinds of access; the endpoint checks them again
   const [access, setAccess] = React.useState({ portal: false, bank: false });
+  const [savedBankIds, setSavedBankIds] = React.useState<string[]>([]);
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [isSaving, setIsSaving] = React.useState<boolean>(false);
@@ -44,6 +47,7 @@ export default function AdminSettingsPage() {
       if (json.success && json.data) {
         setSettings((prev) => ({ ...prev, ...json.data }));
         setAccess(json.access);
+        setSavedBankIds(json.data.bankAccounts.map((a: BankAccount) => a.id));
         setLoadFailed(false);
       } else {
         setLoadFailed(true);
@@ -99,6 +103,7 @@ export default function AdminSettingsPage() {
       const json = await res.json();
       if (json.success) {
         if (access.portal) setSettings(full);
+        setSavedBankIds((full.bankAccounts ?? []).map((a) => a.id));
         setSavedSuccess("Pengaturan tersimpan.");
         setTimeout(() => setSavedSuccess(null), 5000);
       } else {
@@ -326,55 +331,18 @@ export default function AdminSettingsPage() {
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-neutral-500" />
-                <span>Rekening Resmi Penampung Kas Komunitas</span>
+                <span>Rekening komunitas</span>
               </CardTitle>
+              <CardDescription>
+                Anggota hanya melihat rekening yang dicentang. Rekening yang disembunyikan tetap tercatat di buku kas.
+              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="py-3 border-t border-white/10 space-y-2">
-                  <Badge variant="default">Rekening utama (BCA)</Badge>
-                  <div className="space-y-1">
-                    <Label htmlFor="bcaNumber" className="text-xs text-neutral-400">Nomor Rekening BCA</Label>
-                    <Input
-                      id="bcaNumber"
-                      value={settings.bcaAccountNumber || ""}
-                      onChange={(e) => setSettings({ ...settings, bcaAccountNumber: e.target.value })}
-                      className="text-sm tabular-nums border-white/10"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="bcaHolder" className="text-xs text-neutral-400">Atas Nama (A.N.)</Label>
-                    <Input
-                      id="bcaHolder"
-                      value={settings.bcaAccountHolder || ""}
-                      onChange={(e) => setSettings({ ...settings, bcaAccountHolder: e.target.value })}
-                      className="text-sm border-white/10"
-                    />
-                  </div>
-                </div>
-
-                <div className="py-3 border-t border-white/10 space-y-2">
-                  <Badge variant="secondary">Rekening operasional (mandiri)</Badge>
-                  <div className="space-y-1">
-                    <Label htmlFor="mandiriNumber" className="text-xs text-neutral-400">Nomor Rekening Mandiri</Label>
-                    <Input
-                      id="mandiriNumber"
-                      value={settings.mandiriAccountNumber || ""}
-                      onChange={(e) => setSettings({ ...settings, mandiriAccountNumber: e.target.value })}
-                      className="text-sm tabular-nums border-white/10"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="mandiriHolder" className="text-xs text-neutral-400">Atas Nama (A.N.)</Label>
-                    <Input
-                      id="mandiriHolder"
-                      value={settings.mandiriAccountHolder || ""}
-                      onChange={(e) => setSettings({ ...settings, mandiriAccountHolder: e.target.value })}
-                      className="text-sm border-white/10"
-                    />
-                  </div>
-                </div>
-              </div>
+            <CardContent>
+              <BankAccountsFields
+                value={settings.bankAccounts ?? []}
+                savedIds={savedBankIds}
+                onChange={(bankAccounts) => setSettings((prev) => ({ ...prev, bankAccounts }))}
+              />
             </CardContent>
           </Card>
         )}

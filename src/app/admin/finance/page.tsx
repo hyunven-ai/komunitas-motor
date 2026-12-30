@@ -75,7 +75,7 @@ export default function AdminFinancePage() {
       if (json.success && json.data) {
         setCanManage(json.data.canManage);
         setPayments(json.data.payments || []);
-        setAccounts(json.data.accounts || []);
+        setAccounts((json.data.accounts || []).filter((a) => a.is_active));
       } else {
         setNotification({
           type: "error",
