@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { toMemberAnnouncement } from "@/lib/announcements";
 
 export const dynamic = "force-dynamic";
 
@@ -33,37 +34,7 @@ export async function GET() {
       );
     }
 
-    const announcements = (rows || []).map((row: any) => {
-      let text = row.content;
-      let division = "Sekretariat Pengurus";
-      let badgeColor = "gold";
-
-      try {
-        const parsed = JSON.parse(row.content);
-        if (parsed && typeof parsed === "object") {
-          text = parsed.text || row.content;
-          division = parsed.division || division;
-          badgeColor = parsed.badgeColor || (row.priority === "urgent" || row.priority === "high" ? "gold" : "emerald");
-        }
-      } catch {
-        // Plain text fallback
-        if (row.priority === "high" || row.priority === "urgent") {
-          badgeColor = "gold";
-        } else {
-          badgeColor = "emerald";
-        }
-      }
-
-      return {
-        id: row.id,
-        title: row.title,
-        content: text,
-        division,
-        priority: row.priority || "normal",
-        badgeColor,
-        createdAt: row.created_at,
-      };
-    });
+    const announcements = (rows || []).map(toMemberAnnouncement);
 
     const response = NextResponse.json({
       success: true,

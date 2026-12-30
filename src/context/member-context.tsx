@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { createClient } from "@/lib/supabase/client";
 
 export interface CurrentMember {
   id: string;
@@ -45,20 +44,8 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProfile = React.useCallback(async () => {
     try {
-      const supabase = createClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      const headers: Record<string, string> = {};
-      if (session?.access_token) {
-        headers["Authorization"] = `Bearer ${session.access_token}`;
-      }
-
-      const res = await fetch("/api/member/profile", {
-        headers,
-        cache: "no-store",
-      });
+      // The session cookie identifies the member, so the login library is not needed first
+      const res = await fetch("/api/member/profile", { cache: "no-store" });
 
       const json = await res.json();
       if (json.success && json.data) {
@@ -72,7 +59,12 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   React.useEffect(() => {
-    fetchProfile();
+    // The login library renews the session while the portal stays open. It is large, so it
+    // loads after the profile instead of delaying the first screen.
+    fetchProfile()
+      .then(() => import("@/lib/supabase/client"))
+      .then(({ createClient }) => createClient())
+      .catch((err) => console.error("Gagal memuat pembaruan sesi:", err));
   }, [fetchProfile]);
 
   const updateMemberLocal = (data: Partial<CurrentMember>) => {

@@ -26,7 +26,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { createClient } from "@/lib/supabase/client";
 import { MemberProvider, useMember } from "@/context/member-context";
 
 interface NavItem {
@@ -90,6 +89,7 @@ function MemberPortalContent({ children }: { children: React.ReactNode }) {
 
   const handleLogout = async () => {
     try {
+      const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       await supabase.auth.signOut();
       router.push("/login");
@@ -128,10 +128,6 @@ function MemberPortalContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="member-portal-theme flex min-h-screen bg-[#0b0d14] text-[#f1f5f9] selection:bg-red-600 selection:text-white relative">
-      {/* Cosmic background glow matching image */}
-      <div className="pointer-events-none fixed top-0 right-0 w-[600px] h-[500px] bg-gradient-to-bl from-red-600/10 via-sky-500/5 to-transparent blur-3xl z-0" />
-      <div className="pointer-events-none fixed bottom-0 left-64 w-[450px] h-[450px] bg-gradient-to-tr from-red-950/10 via-transparent to-transparent blur-3xl z-0" />
-
       {/* DESKTOP MEMBER SIDEBAR (MATCHING SCREENSHOT) */}
       <aside className="hidden lg:flex w-64 xl:w-72 flex-col shrink-0 border-r border-white/[0.07] bg-[#0e111b] relative z-20">
         {/* Brand / Logo Header */}
@@ -195,7 +191,7 @@ function MemberPortalContent({ children }: { children: React.ReactNode }) {
                       aria-current={isActive ? "page" : undefined}
                       className={`group flex items-center justify-between rounded-lg px-3 py-2.5 text-xs font-medium transition-all duration-150 ${
                         isActive
-                          ? "bg-[#1f1518] text-white font-semibold border border-red-500/40 shadow-[0_0_15px_rgba(220,38,38,0.22)]"
+                          ? "bg-white/[0.06] text-white font-semibold"
                           : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                       }`}
                     >
@@ -203,7 +199,7 @@ function MemberPortalContent({ children }: { children: React.ReactNode }) {
                         <Icon
                           className={`h-4 w-4 transition-colors ${
                             isActive
-                              ? "text-red-400 drop-shadow-[0_0_8px_rgba(220,38,38,0.5)]"
+                              ? "text-red-500"
                               : "text-slate-500 group-hover:text-slate-300"
                           }`}
                         />
@@ -265,9 +261,9 @@ function MemberPortalContent({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex flex-1 flex-col overflow-hidden relative z-10">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden relative z-10">
         {/* TOPBAR (MATCHING SCREENSHOT) */}
-        <header className="flex h-16 items-center justify-between border-b border-white/[0.07] bg-[#0e111b]/80 px-4 sm:px-6 backdrop-blur-md">
+        <header className="flex h-16 items-center justify-between border-b border-white/[0.07] bg-[#0e111b] px-4 sm:px-6">
           {/* Mobile Menu Trigger & Title */}
           <div className="flex items-center gap-3">
             <button
@@ -302,7 +298,7 @@ function MemberPortalContent({ children }: { children: React.ReactNode }) {
         {mobileSidebarOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
             <div
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/80"
               onClick={() => setMobileSidebarOpen(false)}
             />
             <div
